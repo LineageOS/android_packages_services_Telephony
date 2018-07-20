@@ -72,6 +72,7 @@ import android.util.Pair;
 import android.view.WindowManager;
 import android.widget.Toast;
 
+import com.android.ims.ImsCall;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.telephony.Call;
 import com.android.internal.telephony.CallFailCause;
@@ -1990,7 +1991,11 @@ public class TelephonyConnectionService extends ConnectionService {
         }
 
         Log.i(this, "Setting the call to be answered with RTT on.");
-        imsOriginalConnection.getImsCall().setAnswerWithRtt();
+        // Fix race condition issue. getImsCall() might be null.
+        ImsCall call = imsOriginalConnection.getImsCall();
+        if (call != null) {
+            call.setAnswerWithRtt();
+        }
     }
 
     /**
