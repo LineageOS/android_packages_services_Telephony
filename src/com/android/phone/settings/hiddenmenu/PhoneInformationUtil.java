@@ -491,6 +491,15 @@ public class PhoneInformationUtil {
                 ServiceState.RIL_RADIO_TECHNOLOGY_NR
             };
 
+    public static final int SATELLITE_DATA_SUPPORT_ONLY_RESTRICTED =
+            CarrierConfigManager.SATELLITE_DATA_SUPPORT_ONLY_RESTRICTED;
+    public static final int SATELLITE_DATA_SUPPORT_BANDWIDTH_CONSTRAINED =
+            CarrierConfigManager.SATELLITE_DATA_SUPPORT_BANDWIDTH_CONSTRAINED;
+    public static final int SATELLITE_DATA_SUPPORT_ALL =
+            CarrierConfigManager.SATELLITE_DATA_SUPPORT_ALL;
+    public static final int SATELLITE_DATA_SUPPORT_PURCHASE_ONLY =
+            CarrierConfigManager.SATELLITE_DATA_SUPPORT_PURCHASE_ONLY;
+
     /**
      * Uncaps the maximum allowed data mode for satellite communication.
      *

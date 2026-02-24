@@ -2073,6 +2073,7 @@
     <string name="satellite_data_restricted_string">Restricted</string>
     <string name="satellite_data_constrained_string">Limited</string>
     <string name="satellite_data_unConstrained_string">UnLimited</string>
+    <string name="satellite_data_purchaseMode_string">Purchase Mode</string>
     <!-- Title for trigger real satellite eSOS. -->
     <string name="esos_satellite_string">Test real satellite eSOS mode (Debug Build only)</string>
     <string name="esos_satellite_label">Test real satellite eSOS mode</string>
