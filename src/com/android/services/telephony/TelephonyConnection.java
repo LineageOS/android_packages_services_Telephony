@@ -1346,13 +1346,41 @@ abstract class TelephonyConnection extends Connection implements Holdable, Commu
                 // could "fake" hold by silencing the audio and microphone streams for this call
                 // instead of actually putting it on hold.
                 if (ringingCall.getState() != Call.State.WAITING) {
-                    // New behavior for IMS -- don't use the clunky switchHoldingAndActive logic.
                     if (phone.getPhoneType() == PhoneConstants.PHONE_TYPE_IMS) {
-                        ImsPhone imsPhone = (ImsPhone) phone;
-                        imsPhone.holdActiveCall();
-                        return;
+                        if (Flags.supportTargetedHoldActions()) {
+                            // New behavior for IMS -- use targeted hold to avoid race conditions.
+                            try {
+                                Log.d(LOG_TAG, "performHold calling hold for conn = "
+                                        + mOriginalConnection);
+                                phone.hold(mOriginalConnection);
+                                return;
+                            } catch (UnsupportedOperationException e) {
+                                Log.w(this, "performHold - falling back to legacy behavior since " +
+                                        "an UnsupportedOperationException was thrown");
+                                // Fallback to legacy behavior if targeted hold is not supported.
+                                if (phone.getPhoneType() == PhoneConstants.PHONE_TYPE_IMS) {
+                                    ImsPhone imsPhone = (ImsPhone) phone;
+                                    // Ensure we only hold if this connection's internal call is
+                                    // actually in the foreground.
+                                    if (mOriginalConnection.getCall() ==
+                                            imsPhone.getForegroundCall()) {
+                                        imsPhone.holdActiveCall();
+                                    } else {
+                                        Log.i(this, "performHold - skipping hold as this " +
+                                                "connection is not in the foreground");
+                                    }
+                                    return;
+                                }
+                                phone.switchHoldingAndActive();
+                            }
+                        } else {
+                            ImsPhone imsPhone = (ImsPhone) phone;
+                            imsPhone.holdActiveCall();
+                            return;
+                        }
+                    } else {
+                        phone.switchHoldingAndActive();
                     }
-                    phone.switchHoldingAndActive();
                 }
 
                 // TODO: Cdma calls are slightly different.
@@ -1376,12 +1404,43 @@ abstract class TelephonyConnection extends Connection implements Holdable, Commu
     private void sendUnhold() {
         try {
             Phone phone = mOriginalConnection.getCall().getPhone();
-            // New behavior for IMS -- don't use the clunky switchHoldingAndActive logic.
             if (phone.getPhoneType() == PhoneConstants.PHONE_TYPE_IMS) {
-                ImsPhone imsPhone = (ImsPhone) phone;
-                imsPhone.unholdHeldCall();
-                return;
+                if (Flags.supportTargetedHoldActions()) {
+                    // New behavior for IMS -- use targeted unhold to avoid race conditions.
+                    com.android.internal.telephony.Connection unholdConn = mOriginalConnection;
+                    // If this is an auto-unhold triggered by a remote disconnect, we may be calling
+                    // sendUnhold on the disconnected connection. Target the BG call instead.
+                    if (mConnectionState == Call.State.DISCONNECTED) {
+                        Call bgCall = phone.getBackgroundCall();
+                        if (bgCall != null && !bgCall.isIdle()) {
+                            com.android.internal.telephony.Connection earliest =
+                                    bgCall.getEarliestConnection();
+                            if (earliest != null) {
+                                unholdConn = earliest;
+                            }
+                        }
+                    }
+                    try {
+                        Log.d(LOG_TAG, "sendUnhold calling unhold for conn = " + unholdConn);
+                        phone.unhold(unholdConn);
+                        return;
+                    } catch (UnsupportedOperationException e) {
+                        Log.w(this, "sendUnhold - falling back to legacy behavior since an " +
+                                "UnsupportedOperationException was thrown");
+                        // Fallback to legacy behavior if targeted unhold is not supported.
+                        if (phone.getPhoneType() == PhoneConstants.PHONE_TYPE_IMS) {
+                            ImsPhone imsPhone = (ImsPhone) phone;
+                            imsPhone.unholdHeldCall();
+                            return;
+                        }
+                    }
+                } else {
+                    ImsPhone imsPhone = (ImsPhone) phone;
+                    imsPhone.unholdHeldCall();
+                    return;
+                }
             }
+
             // Here's the deal--Telephony hold/unhold is weird because whenever there exists
             // more than one call, one of them must always be active. In other words, if you
             // have an active call and holding call, and you put the active call on hold, it
