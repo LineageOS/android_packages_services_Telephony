@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="colorPrimary">#2196F3</color>
+    <color name="colorPrimaryDark">#1976D2</color>
+    <color name="colorAccent">#FF4081</color>
+    <color name="backgroundLight">#FAFAFA</color>
+    <color name="surfaceWhite">#FFFFFF</color>
+    <color name="textPrimary">#212121</color>
+    <color name="textSecondary">#757575</color>
+    <color name="statusAvailable">#4CAF50</color>
+    <color name="statusError">#F44336</color>
+    <color name="statusPending">#2196F3</color>
+    <color name="divider">#BDBDBD</color>
+    <color name="badgeBackground">#E3F2FD</color>
+    <color name="badgeTextColor">#0D47A1</color>
+</resources>

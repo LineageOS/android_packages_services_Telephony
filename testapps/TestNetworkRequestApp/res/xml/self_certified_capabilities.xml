@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copyright (C) 2024 The Android Open Source Project
+-->
+<network-capabilities-declaration xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-network-capability android:name="NET_CAPABILITY_PRIORITIZE_LATENCY"/>
+    <uses-network-capability android:name="NET_CAPABILITY_PRIORITIZE_BANDWIDTH"/>
+    <uses-network-capability android:name="NET_CAPABILITY_PRIORITIZE_UNIFIED_COMMUNICATIONS"/>
+    <uses-network-capability android:name="NET_CAPABILITY_ENTERPRISE"/>
+</network-capabilities-declaration>

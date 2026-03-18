@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:padding="16dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Capability (Single Choice)"
+            android:textStyle="bold"
+            android:paddingBottom="8dp" />
+
+        <GridLayout
+            android:id="@+id/gl_capabilities"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:columnCount="2">
+
+            <RadioButton android:id="@+id/rb_internet" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_columnWeight="1" android:text="INTERNET" android:checked="true" android:drawableStart="@drawable/ic_cap_internet" android:drawablePadding="8dp" />
+            <RadioButton android:id="@+id/rb_mms" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_columnWeight="1" android:text="MMS" android:drawableStart="@drawable/ic_cap_mms" android:drawablePadding="8dp" />
+            <RadioButton android:id="@+id/rb_supl" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_columnWeight="1" android:text="SUPL" android:drawableStart="@drawable/ic_cap_supl" android:drawablePadding="8dp" />
+            <RadioButton android:id="@+id/rb_dun" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_columnWeight="1" android:text="DUN" android:drawableStart="@drawable/ic_cap_dun" android:drawablePadding="8dp" />
+            <RadioButton android:id="@+id/rb_fota" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_columnWeight="1" android:text="FOTA" android:drawableStart="@drawable/ic_cap_fota" android:drawablePadding="8dp" />
+            <RadioButton android:id="@+id/rb_ims" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_columnWeight="1" android:text="IMS" android:drawableStart="@drawable/ic_cap_ims" android:drawablePadding="8dp" />
+            <RadioButton android:id="@+id/rb_cbs" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_columnWeight="1" android:text="CBS" android:drawableStart="@drawable/ic_cap_cbs" android:drawablePadding="8dp" />
+            <RadioButton android:id="@+id/rb_rcs" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_columnWeight="1" android:text="RCS" android:drawableStart="@drawable/ic_cap_rcs" android:drawablePadding="8dp" />
+            <RadioButton android:id="@+id/rb_xcap" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_columnWeight="1" android:text="XCAP" android:drawableStart="@drawable/ic_cap_xcap" android:drawablePadding="8dp" />
+            <RadioButton android:id="@+id/rb_eims" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_columnWeight="1" android:text="EIMS" android:drawableStart="@drawable/ic_cap_eims" android:drawablePadding="8dp" />
+            <RadioButton android:id="@+id/rb_mcx" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_columnWeight="1" android:text="MCX" android:drawableStart="@drawable/ic_cap_mcx" android:drawablePadding="8dp" />
+            <RadioButton android:id="@+id/rb_enterprise" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_columnWeight="1" android:text="ENTERPRISE" android:drawableStart="@drawable/ic_cap_enterprise" android:drawablePadding="8dp" />
+            <RadioButton android:id="@+id/rb_vsim" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_columnWeight="1" android:text="VSIM" android:drawableStart="@drawable/ic_cap_vsim" android:drawablePadding="8dp" />
+            <RadioButton android:id="@+id/rb_bip" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_columnWeight="1" android:text="BIP" android:drawableStart="@drawable/ic_cap_bip" android:drawablePadding="8dp" />
+            <RadioButton android:id="@+id/rb_prioritize_latency" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_columnWeight="1" android:text="PRIORITIZE_LATENCY" android:drawableStart="@drawable/ic_cap_latency" android:drawablePadding="8dp" />
+            <RadioButton android:id="@+id/rb_prioritize_bandwidth" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_columnWeight="1" android:text="PRIORITIZE_BANDWIDTH" android:drawableStart="@drawable/ic_cap_bandwidth" android:drawablePadding="8dp" />
+            <RadioButton android:id="@+id/rb_prioritize_unified_communications" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_columnWeight="1" android:text="PRIORITIZE_UNIFIED_COMMUNICATIONS" android:drawableStart="@drawable/ic_cap_unified" android:drawablePadding="8dp" />
+        </GridLayout>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Transports (Multi Select)"
+            android:textStyle="bold"
+            android:paddingTop="16dp"
+            android:paddingBottom="8dp" />
+
+        <CheckBox android:id="@+id/cb_cellular" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="CELLULAR" android:checked="true" />
+        <CheckBox android:id="@+id/cb_wifi" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="WIFI" />
+        <CheckBox android:id="@+id/cb_bluetooth" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="BLUETOOTH" />
+        <CheckBox android:id="@+id/cb_ethernet" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="ETHERNET" />
+        <CheckBox android:id="@+id/cb_satellite" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="SATELLITE" />
+
+        <Button
+            android:id="@+id/btn_request"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Request Network"
+            android:layout_marginTop="24dp" />
+
+    </LinearLayout>
+</ScrollView>
