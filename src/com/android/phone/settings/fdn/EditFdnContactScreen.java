@@ -89,6 +89,9 @@ public class EditFdnContactScreen extends BaseFdnContactScreen {
     @Override
     protected void onCreate(Bundle icicle) {
         super.onCreate(icicle);
+        if (isFinishing()) {
+            return;
+        }
         getWindow().addSystemFlags(
                 android.view.WindowManager.LayoutParams
                         .SYSTEM_FLAG_HIDE_NON_SYSTEM_OVERLAY_WINDOWS);
@@ -231,9 +234,12 @@ public class EditFdnContactScreen extends BaseFdnContactScreen {
     }
 
     @Override
-    protected void resolveIntent() {
-        super.resolveIntent();
+    protected boolean resolveIntent() {
+        if (!super.resolveIntent()) {
+            return false;
+        }
         mAddContact = TextUtils.isEmpty(mNumber);
+        return true;
     }
 
     /**

@@ -31,6 +31,9 @@ public class DeleteFdnContactScreen extends BaseFdnContactScreen {
     @Override
     protected void onCreate(Bundle icicle) {
         super.onCreate(icicle);
+        if (isFinishing()) {
+            return;
+        }
 
         getWindow().addSystemFlags(
                 android.view.WindowManager.LayoutParams
@@ -62,12 +65,8 @@ public class DeleteFdnContactScreen extends BaseFdnContactScreen {
     }
 
     @Override
-    protected void resolveIntent() {
-        super.resolveIntent();
-
-        if (TextUtils.isEmpty(mNumber)) {
-            finish();
-        }
+    protected boolean resolveIntent() {
+        return super.resolveIntent() && !TextUtils.isEmpty(mNumber);
     }
 
     private void deleteContact() {
