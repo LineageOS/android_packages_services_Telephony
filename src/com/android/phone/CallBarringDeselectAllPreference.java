@@ -22,6 +22,7 @@ import android.util.AttributeSet;
 import android.view.View;
 import android.widget.EditText;
 
+import com.android.internal.telephony.Phone;
 import com.android.phone.settings.fdn.EditPinPreference;
 
 /**
@@ -30,6 +31,9 @@ import com.android.phone.settings.fdn.EditPinPreference;
 public class CallBarringDeselectAllPreference extends EditPinPreference {
     private static final String LOG_TAG = "CallBarringDeselectAllPreference";
     private static final boolean DBG = (PhoneGlobals.DBG_LEVEL >= 2);
+
+    private Phone mPhone;
+    private OnPinEnteredListener mPinListener;
 
     /**
      * CallBarringDeselectAllPreference constructor.
@@ -41,8 +45,35 @@ public class CallBarringDeselectAllPreference extends EditPinPreference {
         super(context, attrs);
     }
 
+    /**
+     * Sets the Phone instance associated with this preference.
+     *
+     * This ensures the correct subscription is used for call barring operations
+     * in multi-SIM scenarios.
+     *
+     * @param phone The Phone instance associated with the current settings screen.
+     */
+    public void setPhone(Phone phone) {
+        this.mPhone = phone;
+    }
+
+    @Override
+    public void setOnPinEnteredListener(OnPinEnteredListener listener) {
+        super.setOnPinEnteredListener(listener);
+        mPinListener = listener;
+    }
+
     @Override
     protected void showDialog(Bundle state) {
+        // If mPhone is null, we cannot determine if a password is required. To be safe,
+        // we assume a password is required and proceed to show the dialog.
+        if (mPhone != null
+                && !PhoneUtils.requiresPasswordForCallBarring(mPhone.getSubId())) {
+            if (mPinListener != null) {
+                mPinListener.onPinEntered(this, true);
+            }
+            return;
+        }
         setDialogMessage(getContext().getString(R.string.messageCallBarring));
         super.showDialog(state);
     }
