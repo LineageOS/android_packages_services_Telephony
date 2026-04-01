@@ -399,20 +399,29 @@ public class PhoneUtils {
 
         if (callsRingerMode == AudioManager.RINGER_MODE_NORMAL) {
             log("playSound : RINGER_MODE_NORMAL");
+            MediaPlayer mediaPlayer = null;
             try {
                 Uri notificationUri = RingtoneManager.getDefaultUri(
                         RingtoneManager.TYPE_NOTIFICATION);
-                MediaPlayer mediaPlayer = new MediaPlayer();
-                mediaPlayer.setDataSource(context, notificationUri);
-                AudioAttributes aa = new AudioAttributes.Builder()
-                        .setLegacyStreamType(AudioManager.STREAM_NOTIFICATION)
-                        .setUsage(AudioAttributes.USAGE_NOTIFICATION)
-                        .build();
-                mediaPlayer.setAudioAttributes(aa);
-                mediaPlayer.setLooping(false);
-                mediaPlayer.prepare();
-                mediaPlayer.start();
-            } catch (IOException e) {
+                if (notificationUri != null) {
+                    mediaPlayer = new MediaPlayer();
+                    mediaPlayer.setDataSource(context, notificationUri);
+                    AudioAttributes aa = new AudioAttributes.Builder()
+                            .setLegacyStreamType(AudioManager.STREAM_NOTIFICATION)
+                            .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                            .build();
+                    mediaPlayer.setAudioAttributes(aa);
+                    mediaPlayer.setLooping(false);
+                    mediaPlayer.setOnCompletionListener(MediaPlayer::release);
+                    mediaPlayer.prepare();
+                    mediaPlayer.start();
+                } else {
+                    log("playSound : notificationUri is null");
+                }
+            } catch (Exception e) {
+                if (mediaPlayer != null) {
+                    mediaPlayer.release();
+                }
                 log("playSound exception : " + e);
             }
         } else if (callsRingerMode == AudioManager.RINGER_MODE_VIBRATE) {
