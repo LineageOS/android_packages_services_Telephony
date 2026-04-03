@@ -1245,6 +1245,10 @@ public class TelecomAccountRegistry {
                             ImsRegistrationImplBase.REGISTRATION_TECH_CROSS_SIM,
                     MmTelFeature.MmTelCapabilities.CAPABILITY_TYPE_VOICE);
         }
+
+        public Set<Integer> getSimultaneousCallSupportedSubIds() {
+            return mSimultaneousCallSupportedSubIds;
+        }
     }
 
     private OnSubscriptionsChangedListener mOnSubscriptionsChangedListener =
@@ -1719,7 +1723,9 @@ public class TelecomAccountRegistry {
      *               calling.
      */
     public void refreshAdhocConference(boolean isEnableAdhocConf, PhoneAccountHandle handle) {
-        if (!isSimultaneousCallingEnabled() || handle == null) {
+        boolean simultaneousCallingEnabled = isSimultaneousCallingSupported()
+                && isSimultaneousCallingEnabled();
+        if (!simultaneousCallingEnabled || handle == null) {
             refreshAdhocConference(isEnableAdhocConf);
         } else { // For simultaneous calling, we will allow adhoc conferences to be added per
             // subscription.
@@ -1745,7 +1751,7 @@ public class TelecomAccountRegistry {
         }
     }
 
-    private boolean isSimultaneousCallingEnabled() {
+    private boolean isSimultaneousCallingSupported() {
         try {
             return mTelephonyManager.getMaxNumberOfSimultaneouslyActiveSims() > 1
                     || mTelephonyManager.getPhoneCapability().getMaxActiveVoiceSubscriptions() > 1;
@@ -1753,8 +1759,24 @@ public class TelecomAccountRegistry {
             Log.w(this, "Telephony not supported");
             return false;
         } catch (Exception e) {
-            Log.w(this, "exception in isSimultaneousCallingEnabled(): ", e);
+            Log.w(this, "exception in isSimultaneousCallingSupported(): ", e);
             return false;
+        }
+    }
+
+    /**
+     * Checks the simultaneous call supported subscription id list to determine whether
+     * simultaneous calling is enabled (different from supported). If any of the entries has an
+     * empty list, we will consider simultaneous calling to be disabled.
+     * @return {@code true} if enabled, {@code false} otherwise.
+     */
+    private boolean isSimultaneousCallingEnabled() {
+        if (!Flags.dsdaAdhocFiltering()) {
+            return true;
+        }
+        synchronized (mAccountsLock) {
+            return mAccounts.stream().noneMatch(
+                    entry -> entry.getSimultaneousCallSupportedSubIds().isEmpty());
         }
     }
 
