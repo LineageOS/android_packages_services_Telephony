@@ -750,11 +750,7 @@ public class ImsConference extends TelephonyConferenceBase implements Holdable {
         if (mConferenceHost == null) {
             return;
         }
-        if (Flags.conferenceHoldUnholdChangedToSendMessage()) {
-            mConferenceHost.onHold();
-        } else {
-            mConferenceHost.performHold();
-        }
+        mConferenceHost.onHold();
     }
 
     /**
@@ -765,11 +761,7 @@ public class ImsConference extends TelephonyConferenceBase implements Holdable {
         if (mConferenceHost == null) {
             return;
         }
-        if (Flags.conferenceHoldUnholdChangedToSendMessage()) {
-            mConferenceHost.onUnhold();
-        } else {
-            mConferenceHost.performUnhold();
-        }
+        mConferenceHost.onUnhold();
     }
 
     /**
