@@ -94,6 +94,7 @@ public class ImsProvisioningController {
     protected static final int EVENT_MULTI_SIM_CONFIGURATION_CHANGE = 3;
     private static final int EVENT_PROVISIONING_VALUE_CHANGED = 4;
     private static final int EVENT_NOTIFY_INIT_PROVISIONED_VALUE = 5;
+    private static final int EVENT_INITIALIZE = 6;
 
     // Provisioning Keys that are handled via AOSP cache and not sent to the ImsService
     private static final int[] LOCAL_IMS_CONFIG_KEYS = {
@@ -188,6 +189,7 @@ public class ImsProvisioningController {
 
     private static ImsProvisioningController sInstance;
 
+    private final Object mLock = new Object();
     private final PhoneGlobals mApp;
     private final Handler mHandler;
     private final CarrierConfigManager mCarrierConfigManager;
@@ -242,11 +244,19 @@ public class ImsProvisioningController {
                 case EVENT_SUB_CHANGED:
                     onSubscriptionsChanged();
                     break;
+                case EVENT_INITIALIZE:
+                    connectListeners();
+                    break;
                 case EVENT_PROVISIONING_CAPABILITY_CHANGED:
                     try {
-                        mProvisioningCallbackManagersSlotMap.get(msg.arg1)
-                                .notifyProvisioningCapabilityChanged(
+                        ProvisioningCallbackManager manager;
+                        synchronized (mLock) {
+                            manager = mProvisioningCallbackManagersSlotMap.get(msg.arg1);
+                        }
+                        if (manager != null) {
+                            manager.notifyProvisioningCapabilityChanged(
                                         (FeatureProvisioningData) msg.obj);
+                        }
                     } catch (NullPointerException e) {
                         logw(LOG_PREFIX, msg.arg1,
                                 "can not find callback manager, message" + msg.what);
@@ -389,9 +399,9 @@ public class ImsProvisioningController {
 
     private final class MmTelFeatureListener implements FeatureConnector.Listener<ImsManager> {
         private static final String LOG_PREFIX = "MmTelFeatureListener";
-        private FeatureConnector<ImsManager> mConnector;
-        private ImsManager mImsManager;
-        private boolean mReady = false;
+        private volatile FeatureConnector<ImsManager> mConnector;
+        private volatile ImsManager mImsManager;
+        private volatile boolean mReady = false;
         // stores whether the initial provisioning key value should be notified to ImsService
         private boolean mRequiredNotify = false;
         private int mSubId;
@@ -407,7 +417,16 @@ public class ImsProvisioningController {
 
             mConnector = mMmTelFeatureConnector.create(
                     mApp, slotId, TAG, this, new HandlerExecutor(mHandler));
-            mConnector.connect();
+            if (!mFeatureFlags.initImsProvisioningControllerAsync()) {
+                mConnector.connect();
+            }
+        }
+
+        void connect() {
+            FeatureConnector<ImsManager> connector = mConnector;
+            if (connector != null) {
+                connector.connect();
+            }
         }
 
         public void setSubId(int subId) {
@@ -437,8 +456,10 @@ public class ImsProvisioningController {
                 }
             }
             mConfigCallback = null;
-            mConnector.disconnect();
-            mConnector = null;
+            if (mConnector != null) {
+                mConnector.disconnect();
+                mConnector = null;
+            }
             mReady = false;
             mImsManager = null;
         }
@@ -531,8 +552,10 @@ public class ImsProvisioningController {
                 setInitialProvisioningKeys(mSubId);
 
                 // Notify MmTel provisioning value based on capability and radio tech.
-                ProvisioningCallbackManager p =
-                        mProvisioningCallbackManagersSlotMap.get(mSlotId);
+                ProvisioningCallbackManager p;
+                synchronized (mLock) {
+                    p = mProvisioningCallbackManagersSlotMap.get(mSlotId);
+                }
                 if (p != null && p.hasCallblacks()) {
                     notifyMmTelProvisioningStatus(mSlotId, mSubId, null);
                 }
@@ -545,10 +568,14 @@ public class ImsProvisioningController {
         public void onMmTelUnavailable() {
             log(LOG_PREFIX, mSlotId, "onMmTelUnavailable");
 
-            try {
+            ProvisioningCallbackManager p;
+            synchronized (mLock) {
+                p = mProvisioningCallbackManagersSlotMap.get(getSlotId(mSubId));
+            }
+            if (p != null) {
                 // delete all callbacks reference from ProvisioningManager
-                mProvisioningCallbackManagersSlotMap.get(getSlotId(mSubId)).clear();
-            } catch (NullPointerException e) {
+                p.clear();
+            } else {
                 logw(LOG_PREFIX, getSlotId(mSubId), "can not find callback manager to clear");
             }
         }
@@ -627,9 +654,9 @@ public class ImsProvisioningController {
 
     private final class RcsFeatureListener implements FeatureConnector.Listener<RcsFeatureManager> {
         private static final String LOG_PREFIX = "RcsFeatureListener";
-        private FeatureConnector<RcsFeatureManager> mConnector;
-        private RcsFeatureManager mRcsFeatureManager;
-        private boolean mReady = false;
+        private volatile FeatureConnector<RcsFeatureManager> mConnector;
+        private volatile RcsFeatureManager mRcsFeatureManager;
+        private volatile boolean mReady = false;
         // stores whether the initial provisioning key value should be notified to ImsService
         private boolean mRequiredNotify = false;
         private int mSubId;
@@ -645,7 +672,16 @@ public class ImsProvisioningController {
 
             mConnector = mRcsFeatureConnector.create(
                     mApp, slotId, this, new HandlerExecutor(mHandler), TAG);
-            mConnector.connect();
+            if (!mFeatureFlags.initImsProvisioningControllerAsync()) {
+                mConnector.connect();
+            }
+        }
+
+        void connect() {
+            FeatureConnector<RcsFeatureManager> connector = mConnector;
+            if (connector != null) {
+                connector.connect();
+            }
         }
 
         public void setSubId(int subId) {
@@ -675,8 +711,10 @@ public class ImsProvisioningController {
                 }
             }
             mConfigCallback = null;
-            mConnector.disconnect();
-            mConnector = null;
+            if (mConnector != null) {
+                mConnector.disconnect();
+                mConnector = null;
+            }
             mReady = false;
             mRcsFeatureManager = null;
         }
@@ -768,8 +806,10 @@ public class ImsProvisioningController {
                 // notify provisioning key value to ImsService
                 setInitialProvisioningKeys(mSubId);
 
-                ProvisioningCallbackManager p =
-                        mProvisioningCallbackManagersSlotMap.get(mSlotId);
+                ProvisioningCallbackManager p;
+                synchronized (mLock) {
+                    p = mProvisioningCallbackManagersSlotMap.get(mSlotId);
+                }
                 if (p != null && p.hasCallblacks()) {
                     // Notify RCS provisioning value based on capability and radio tech.
                     notifyRcsProvisioningStatus(mSlotId, mSubId, null);
@@ -783,10 +823,14 @@ public class ImsProvisioningController {
         public void onRcsUnavailable() {
             log(LOG_PREFIX, mSlotId, "onRcsUnavailable");
 
-            try {
+            ProvisioningCallbackManager p;
+            synchronized (mLock) {
+                p = mProvisioningCallbackManagersSlotMap.get(getSlotId(mSubId));
+            }
+            if (p != null) {
                 // delete all callbacks reference from ProvisioningManager
-                mProvisioningCallbackManagersSlotMap.get(getSlotId(mSubId)).clear();
-            } catch (NullPointerException e) {
+                p.clear();
+            } else {
                 logw(LOG_PREFIX, getSlotId(mSubId), "can not find callback manager to clear");
             }
         }
@@ -881,18 +925,22 @@ public class ImsProvisioningController {
                 EVENT_MULTI_SIM_CONFIGURATION_CHANGE, null);
 
         initialize(numSlot);
+        if (mFeatureFlags.initImsProvisioningControllerAsync()) {
+            mHandler.sendMessage(mHandler.obtainMessage(EVENT_INITIALIZE));
+        }
     }
 
     private void initialize(int numSlot) {
         for (int i = 0; i < numSlot; i++) {
             MmTelFeatureListener m = new MmTelFeatureListener(i);
-            mMmTelFeatureListenersSlotMap.put(i, m);
-
             RcsFeatureListener r = new RcsFeatureListener(i);
-            mRcsFeatureListenersSlotMap.put(i, r);
-
             ProvisioningCallbackManager p = new ProvisioningCallbackManager(i);
-            mProvisioningCallbackManagersSlotMap.put(i, p);
+
+            synchronized (mLock) {
+                mMmTelFeatureListenersSlotMap.put(i, m);
+                mRcsFeatureListenersSlotMap.put(i, r);
+                mProvisioningCallbackManagersSlotMap.put(i, p);
+            }
         }
     }
 
@@ -902,31 +950,58 @@ public class ImsProvisioningController {
         if (mNumSlot < newNumSlot) {
             for (int i = mNumSlot; i < newNumSlot; i++) {
                 MmTelFeatureListener m = new MmTelFeatureListener(i);
-                mMmTelFeatureListenersSlotMap.put(i, m);
-
                 RcsFeatureListener r = new RcsFeatureListener(i);
-                mRcsFeatureListenersSlotMap.put(i, r);
-
                 ProvisioningCallbackManager p = new ProvisioningCallbackManager(i);
-                mProvisioningCallbackManagersSlotMap.put(i, p);
+
+                synchronized (mLock) {
+                    mMmTelFeatureListenersSlotMap.put(i, m);
+                    mRcsFeatureListenersSlotMap.put(i, r);
+                    mProvisioningCallbackManagersSlotMap.put(i, p);
+                }
+
+                if (mFeatureFlags.initImsProvisioningControllerAsync()) {
+                    m.connect();
+                    r.connect();
+                }
             }
         } else if (mNumSlot > newNumSlot) {
             for (int i = (mNumSlot - 1); i > (newNumSlot - 1); i--) {
-                MmTelFeatureListener m = mMmTelFeatureListenersSlotMap.get(i);
-                mMmTelFeatureListenersSlotMap.remove(i);
-                m.destroy();
+                MmTelFeatureListener m;
+                RcsFeatureListener r;
+                ProvisioningCallbackManager p;
+                synchronized (mLock) {
+                    m = mMmTelFeatureListenersSlotMap.get(i);
+                    mMmTelFeatureListenersSlotMap.remove(i);
+                    r = mRcsFeatureListenersSlotMap.get(i);
+                    mRcsFeatureListenersSlotMap.remove(i);
+                    p = mProvisioningCallbackManagersSlotMap.get(i);
+                    mProvisioningCallbackManagersSlotMap.remove(i);
+                }
 
-                RcsFeatureListener r = mRcsFeatureListenersSlotMap.get(i);
-                mRcsFeatureListenersSlotMap.remove(i);
-                r.destroy();
-
-                ProvisioningCallbackManager p = mProvisioningCallbackManagersSlotMap.get(i);
-                mProvisioningCallbackManagersSlotMap.remove(i);
-                p.clear();
+                if (m != null) m.destroy();
+                if (r != null) r.destroy();
+                if (p != null) p.clear();
             }
         }
 
         mNumSlot = newNumSlot;
+    }
+
+    private void connectListeners() {
+        for (int i = 0; i < mNumSlot; i++) {
+            MmTelFeatureListener m;
+            RcsFeatureListener r;
+            synchronized (mLock) {
+                m = mMmTelFeatureListenersSlotMap.get(i);
+                r = mRcsFeatureListenersSlotMap.get(i);
+            }
+            if (m != null) {
+                m.connect();
+            }
+            if (r != null) {
+                r.connect();
+            }
+        }
     }
 
     /**
@@ -940,18 +1015,28 @@ public class ImsProvisioningController {
 
         mTelephonyRegistryManager.removeOnSubscriptionsChangedListener(mSubChangedListener);
 
-        for (int i = 0; i < mMmTelFeatureListenersSlotMap.size(); i++) {
-            mMmTelFeatureListenersSlotMap.get(i).destroy();
-        }
-        mMmTelFeatureListenersSlotMap.clear();
+        for (int i = (mNumSlot - 1); i >= 0; i--) {
+            MmTelFeatureListener m;
+            RcsFeatureListener r;
+            ProvisioningCallbackManager p;
+            synchronized (mLock) {
+                m = mMmTelFeatureListenersSlotMap.get(i);
+                mMmTelFeatureListenersSlotMap.remove(i);
+                r = mRcsFeatureListenersSlotMap.get(i);
+                mRcsFeatureListenersSlotMap.remove(i);
+                p = mProvisioningCallbackManagersSlotMap.get(i);
+                mProvisioningCallbackManagersSlotMap.remove(i);
+            }
 
-        for (int i = 0; i < mRcsFeatureListenersSlotMap.size(); i++) {
-            mRcsFeatureListenersSlotMap.get(i).destroy();
+            if (m != null) m.destroy();
+            if (r != null) r.destroy();
+            if (p != null) p.clear();
         }
-        mRcsFeatureListenersSlotMap.clear();
 
-        for (int i = 0; i < mProvisioningCallbackManagersSlotMap.size(); i++) {
-            mProvisioningCallbackManagersSlotMap.get(i).clear();
+        synchronized (mLock) {
+            mMmTelFeatureListenersSlotMap.clear();
+            mRcsFeatureListenersSlotMap.clear();
+            mProvisioningCallbackManagersSlotMap.clear();
         }
     }
 
@@ -1001,11 +1086,21 @@ public class ImsProvisioningController {
 
 
         try {
-            mProvisioningCallbackManagersSlotMap.get(slotId).registerCallback(callback);
-            log("Feature Provisioning Callback registered.");
+            ProvisioningCallbackManager manager;
+            synchronized (mLock) {
+                manager = mProvisioningCallbackManagersSlotMap.get(slotId);
+            }
+            if (manager != null) {
+                manager.registerCallback(callback);
+                log("Feature Provisioning Callback registered.");
 
-            mHandler.sendMessage(mHandler.obtainMessage(EVENT_NOTIFY_INIT_PROVISIONED_VALUE,
-                    getSlotId(subId), subId, (Object) callback));
+                mHandler.sendMessage(
+                        mHandler.obtainMessage(
+                                EVENT_NOTIFY_INIT_PROVISIONED_VALUE,
+                                getSlotId(subId),
+                                subId,
+                                (Object) callback));
+            }
         } catch (NullPointerException e) {
             logw("can not access callback manager to add callback");
         }
@@ -1027,8 +1122,14 @@ public class ImsProvisioningController {
         }
 
         try {
-            mProvisioningCallbackManagersSlotMap.get(slotId).unregisterCallback(callback);
-            log("Feature Provisioning Callback removed.");
+            ProvisioningCallbackManager manager;
+            synchronized (mLock) {
+                manager = mProvisioningCallbackManagersSlotMap.get(slotId);
+            }
+            if (manager != null) {
+                manager.unregisterCallback(callback);
+                log("Feature Provisioning Callback removed.");
+            }
         } catch (NullPointerException e) {
             logw("can not access callback manager to remove callback");
         }
@@ -1194,10 +1295,14 @@ public class ImsProvisioningController {
         if (key != INVALID_VALUE) {
             logAttr(attributionPackage, "setImsProvisioningStatusForCapability", subId,
                     "matched key " + key);
-            try {
+            MmTelFeatureListener listener;
+            synchronized (mLock) {
+                listener = mMmTelFeatureListenersSlotMap.get(slotId);
+            }
+            if (listener != null) {
                 // set key and value to vendor ImsService for MmTel
-                mMmTelFeatureListenersSlotMap.get(slotId).setProvisioningValue(key, value);
-            } catch (NullPointerException e) {
+                listener.setProvisioningValue(key, value);
+            } else {
                 loge("can not access MmTelFeatureListener with capability " + capability);
             }
         }
@@ -1260,20 +1365,30 @@ public class ImsProvisioningController {
         int slotId = getSlotId(subId);
         int key =  ProvisioningManager.KEY_EAB_PROVISIONING_STATUS;
         int value = getIntValue(isProvisioned);
+
+        RcsFeatureListener rcsListener;
+        MmTelFeatureListener mmTelListener;
+        synchronized (mLock) {
+            rcsListener = mRcsFeatureListenersSlotMap.get(slotId);
+            mmTelListener = mMmTelFeatureListenersSlotMap.get(slotId);
+        }
+
         try {
             // On some older devices, EAB is managed on the MmTel ImsService when the RCS
             // ImsService is not configured. If there is no RCS ImsService defined, fallback to
             // MmTel. In the rare case that we hit a race condition where the RCS ImsService has
             // crashed or has not come up yet, the value will be synchronized via
             // setInitialProvisioningKeys().
-            if (mRcsFeatureListenersSlotMap.get(slotId).isConnectionReady()) {
-                mRcsFeatureListenersSlotMap.get(slotId).setProvisioningValue(key, value);
+            if (rcsListener != null && rcsListener.isConnectionReady()) {
+                rcsListener.setProvisioningValue(key, value);
             }
 
             // EAB provisioning status should be updated to both the Rcs and MmTel ImsService,
             // because the provisioning callback is listening to only MmTel provisioning key
             // changes.
-            mMmTelFeatureListenersSlotMap.get(slotId).setProvisioningValue(key, value);
+            if (mmTelListener != null) {
+                mmTelListener.setProvisioningValue(key, value);
+            }
         } catch (NullPointerException e) {
             loge("can not access RcsFeatureListener with capability " + capability);
         }
@@ -1311,22 +1426,32 @@ public class ImsProvisioningController {
             return ImsConfigImplBase.CONFIG_RESULT_FAILED;
         }
 
+        MmTelFeatureListener mmTelListener;
+        RcsFeatureListener rcsListener;
+        synchronized (mLock) {
+            mmTelListener = mMmTelFeatureListenersSlotMap.get(slotId);
+            rcsListener = mRcsFeatureListenersSlotMap.get(slotId);
+        }
+
         try {
             // set key and value to vendor ImsService for MmTel
             // EAB provisioning status should be updated to both the Rcs and MmTel ImsService,
             // because the provisioning callback is listening to only MmTel provisioning key
             // changes.
-            retVal = mMmTelFeatureListenersSlotMap.get(slotId).setProvisioningValue(key, value);
+            if (mmTelListener != null) {
+                retVal = mmTelListener.setProvisioningValue(key, value);
+            }
 
             // If the  Rcs ImsService is not available, the EAB provisioning status will be written
             // to the MmTel ImsService for backwards compatibility. In the rare case that this is
             // hit due to RCS ImsService temporarily unavailable, the value will be synchronized
             // via setInitialProvisioningKeys() when the RCS ImsService comes back up.
             if (key == KEY_EAB_PROVISIONING_STATUS
-                    && mRcsFeatureListenersSlotMap.get(slotId).isConnectionReady()) {
+                    && rcsListener != null
+                    && rcsListener.isConnectionReady()) {
                 // set key and value to vendor ImsService for RCS and use retVal from RCS if
                 // related to EAB when possible.
-                retVal = mRcsFeatureListenersSlotMap.get(slotId).setProvisioningValue(key, value);
+                retVal = rcsListener.setProvisioningValue(key, value);
             }
         } catch (NullPointerException e) {
             logAttrE(attributionPackage, "setProvisioningValue", subId,
@@ -1477,6 +1602,17 @@ public class ImsProvisioningController {
 
     private int getValueFromImsService(int subId, int capability, int tech) {
         int config = ImsConfigImplBase.CONFIG_RESULT_UNKNOWN;
+        int slotId = getSlotId(subId);
+
+        MmTelFeatureListener listener;
+        synchronized (mLock) {
+            listener = mMmTelFeatureListenersSlotMap.get(slotId);
+        }
+
+        if (listener == null) {
+            logw("getValueFromImsService: MmTelFeatureListener is null for slot " + slotId);
+            return config;
+        }
 
         // operation is based on capability
         switch (capability) {
@@ -1485,13 +1621,13 @@ public class ImsProvisioningController {
                         ? ProvisioningManager.KEY_VOICE_OVER_WIFI_ENABLED_OVERRIDE
                         : ProvisioningManager.KEY_VOLTE_PROVISIONING_STATUS;
                 // read data from vendor ImsService
-                config = mMmTelFeatureListenersSlotMap.get(getSlotId(subId))
-                        .getProvisioningValue(item);
+                config = listener.getProvisioningValue(item);
                 break;
             case CAPABILITY_TYPE_VIDEO:
                 // read data from vendor ImsService
-                config = mMmTelFeatureListenersSlotMap.get(getSlotId(subId))
-                        .getProvisioningValue(ProvisioningManager.KEY_VT_PROVISIONING_STATUS);
+                config =
+                        listener.getProvisioningValue(
+                                ProvisioningManager.KEY_VT_PROVISIONING_STATUS);
                 break;
             default:
                 log("Capability " + capability + " has been provisioning");
@@ -1509,15 +1645,25 @@ public class ImsProvisioningController {
             log("Capability " + capability + " has been provisioning");
             return config;
         }
+
+        RcsFeatureListener rcsListener;
+        MmTelFeatureListener mmTelListener;
+        synchronized (mLock) {
+            rcsListener = mRcsFeatureListenersSlotMap.get(slotId);
+            mmTelListener = mMmTelFeatureListenersSlotMap.get(slotId);
+        }
+
         try {
-            if (mRcsFeatureListenersSlotMap.get(slotId).isConnectionReady()) {
-                config = mRcsFeatureListenersSlotMap.get(slotId)
-                        .getProvisioningValue(ProvisioningManager.KEY_EAB_PROVISIONING_STATUS);
-            } else {
+            if (rcsListener != null && rcsListener.isConnectionReady()) {
+                config =
+                        rcsListener.getProvisioningValue(
+                                ProvisioningManager.KEY_EAB_PROVISIONING_STATUS);
+            } else if (mmTelListener != null) {
                 log("Rcs ImsService is not available, "
                         + "EAB provisioning status should be read from MmTel ImsService");
-                config = mMmTelFeatureListenersSlotMap.get(slotId)
-                        .getProvisioningValue(ProvisioningManager.KEY_EAB_PROVISIONING_STATUS);
+                config =
+                        mmTelListener.getProvisioningValue(
+                                ProvisioningManager.KEY_EAB_PROVISIONING_STATUS);
             }
         } catch (NullPointerException e) {
             logw("can not access FeatureListener : " + e.getMessage());
@@ -1527,17 +1673,19 @@ public class ImsProvisioningController {
     }
 
     private void onSubscriptionsChanged() {
-        for (int index = 0; index < mMmTelFeatureListenersSlotMap.size(); index++) {
-            MmTelFeatureListener m = mMmTelFeatureListenersSlotMap.get(index);
-            m.setSubId(getSubId(index));
-        }
-        for (int index = 0; index < mRcsFeatureListenersSlotMap.size(); index++) {
-            RcsFeatureListener r = mRcsFeatureListenersSlotMap.get(index);
-            r.setSubId(getSubId(index));
-        }
-        for (int index = 0; index < mProvisioningCallbackManagersSlotMap.size(); index++) {
-            ProvisioningCallbackManager m = mProvisioningCallbackManagersSlotMap.get(index);
-            m.setSubId(getSubId(index));
+        for (int i = 0; i < mNumSlot; i++) {
+            MmTelFeatureListener m;
+            RcsFeatureListener r;
+            ProvisioningCallbackManager p;
+            synchronized (mLock) {
+                m = mMmTelFeatureListenersSlotMap.get(i);
+                r = mRcsFeatureListenersSlotMap.get(i);
+                p = mProvisioningCallbackManagersSlotMap.get(i);
+            }
+            int subId = getSubId(i);
+            if (m != null) m.setSubId(subId);
+            if (r != null) r.setSubId(subId);
+            if (p != null) p.setSubId(subId);
         }
     }
 
@@ -1732,13 +1880,18 @@ public class ImsProvisioningController {
 
                 // Notify all registered callbacks
                 if (callback == null) {
-                    mProvisioningCallbackManagersSlotMap.get(slotId)
-                            .notifyProvisioningCapabilityChanged(
-                                    new FeatureProvisioningData(
-                                            capability,
-                                            radioTech,
-                                            getBoolValue(value),
-                                            /*isMmTle*/true));
+                    ProvisioningCallbackManager manager;
+                    synchronized (mLock) {
+                        manager = mProvisioningCallbackManagersSlotMap.get(slotId);
+                    }
+                    if (manager != null) {
+                        manager.notifyProvisioningCapabilityChanged(
+                                new FeatureProvisioningData(
+                                        capability,
+                                        radioTech,
+                                        getBoolValue(value),
+                                        /*isMmTle*/ true));
+                    }
                 } else {
                     try {
                         callback.onFeatureProvisioningChanged(capability, radioTech,
@@ -1774,13 +1927,18 @@ public class ImsProvisioningController {
 
                 // Notify all registered callbacks
                 if (callback == null) {
-                    mProvisioningCallbackManagersSlotMap.get(slotId)
-                            .notifyProvisioningCapabilityChanged(
-                                    new FeatureProvisioningData(
-                                            capability,
-                                            radioTech,
-                                            getBoolValue(value),
-                                            /*isMmTle*/false));
+                    ProvisioningCallbackManager manager;
+                    synchronized (mLock) {
+                        manager = mProvisioningCallbackManagersSlotMap.get(slotId);
+                    }
+                    if (manager != null) {
+                        manager.notifyProvisioningCapabilityChanged(
+                                new FeatureProvisioningData(
+                                        capability,
+                                        radioTech,
+                                        getBoolValue(value),
+                                        /*isMmTle*/ false));
+                    }
                 } else {
                     try {
                         callback.onRcsFeatureProvisioningChanged(capability, radioTech,

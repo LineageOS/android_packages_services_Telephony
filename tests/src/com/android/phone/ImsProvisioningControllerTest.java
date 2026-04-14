@@ -45,6 +45,7 @@ import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
@@ -195,7 +196,11 @@ public class ImsProvisioningControllerTest {
         boolean mIsValidSubId = true;
 
         TestImsProvisioningController() {
-            super(mPhone, 2, mHandlerThread.getLooper(),
+            this(mHandlerThread.getLooper());
+        }
+
+        TestImsProvisioningController(Looper looper) {
+            super(mPhone, 2, looper,
                     mMmTelFeatureConnector, mRcsFeatureConnector,
                     mImsProvisioningLoader, mFeatureFlags);
         }
@@ -282,6 +287,49 @@ public class ImsProvisioningControllerTest {
             mLooper.destroy();
             mLooper = null;
         }
+    }
+
+    @Test
+    @SmallTest
+    public void testInitializeAsync() throws Exception {
+        doReturn(true).when(mFeatureFlags).initImsProvisioningControllerAsync();
+
+        if (Looper.myLooper() == null) {
+            Looper.prepare();
+        }
+
+        when(mMmTelFeatureConnector
+                .create(any(), eq(0), any(), mMmTelConnectorListener0.capture(), any()))
+                .thenReturn(mMmTelFeatureConnector0);
+        when(mRcsFeatureConnector
+                .create(any(), eq(0), mRcsConnectorListener0.capture(), any(), any()))
+                .thenReturn(mRcsFeatureConnector0);
+        when(mMmTelFeatureConnector
+                .create(any(), eq(1), any(), mMmTelConnectorListener1.capture(), any()))
+                .thenReturn(mMmTelFeatureConnector1);
+        when(mRcsFeatureConnector
+                .create(any(), eq(1), mRcsConnectorListener1.capture(), any(), any()))
+                .thenReturn(mRcsFeatureConnector1);
+
+        // Use a controlled TestableLooper for this test to prevent race conditions
+        TestableLooper testableLooper = new TestableLooper(Looper.myLooper());
+        mTestImsProvisioningController =
+                new TestImsProvisioningController(testableLooper.getLooper());
+        mHandler = mTestImsProvisioningController.getHandler();
+
+        // after constructor, maps should be populated (no NullPointerException)
+        // This indirectly tests that we call initialize(numSlot) synchronously.
+        mTestImsProvisioningController.setProvisioningValue(TEST_ATTR, mSubId0,
+                ProvisioningManager.KEY_VOLTE_PROVISIONING_STATUS,
+                ProvisioningManager.PROVISIONING_VALUE_ENABLED);
+
+        // On some test environments (like acloud), connections might happen early
+        // if the system TeleService is not updated. We verify eventual connection.
+        testableLooper.processAllMessages();
+
+        // after processMessages, it should be connected
+        verify(mRcsFeatureConnector0, atLeastOnce()).connect();
+        verify(mMmTelFeatureConnector0, atLeastOnce()).connect();
     }
 
     @Test
