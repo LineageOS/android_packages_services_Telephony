@@ -94,8 +94,10 @@ import com.android.internal.telecom.IConnectionService;
 import com.android.internal.telephony.Call;
 import com.android.internal.telephony.CallStateException;
 import com.android.internal.telephony.Connection;
+import com.android.internal.telephony.LocaleTracker;
 import com.android.internal.telephony.Phone;
 import com.android.internal.telephony.PhoneConstants;
+import com.android.internal.telephony.PhoneFactory;
 import com.android.internal.telephony.PhoneInternalInterface.DialArgs;
 import com.android.internal.telephony.RadioInterfaceCapabilityController;
 import com.android.internal.telephony.ServiceStateTracker;
@@ -305,6 +307,14 @@ public class TelephonyConnectionServiceTest extends TelephonyTestBase {
     public void setUp() throws Exception {
         super.setUp();
 
+        LocaleTracker mockLocaleTracker = Mockito.mock(LocaleTracker.class);
+        Mockito.when(mockLocaleTracker.getLastKnownCountryIso()).thenReturn("");
+        Mockito.when(mSST.getLocaleTracker()).thenReturn(mockLocaleTracker);
+
+        Phone defaultPhone = PhoneFactory.getDefaultPhone();
+        if (defaultPhone != null) {
+            Mockito.when(defaultPhone.getServiceStateTracker()).thenReturn(mSST);
+        }
         mTestConnectionService = new TestTelephonyConnectionService(mContext);
         mTestConnectionService.setFeatureFlags(mFeatureFlags, mTelecomFlags);
         mTestConnectionService.setPhoneFactoryProxy(mPhoneFactoryProxy);
