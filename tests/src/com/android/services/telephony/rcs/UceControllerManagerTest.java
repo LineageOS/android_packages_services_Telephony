@@ -19,12 +19,15 @@ package com.android.services.telephony.rcs;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.fail;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 import android.net.Uri;
+import android.platform.test.annotations.EnableFlags;
+import android.platform.test.flag.junit.SetFlagsRule;
 import android.telephony.ims.ImsException;
 import android.telephony.ims.aidl.IRcsUceControllerCallback;
 import android.telephony.ims.aidl.IRcsUcePublishStateCallback;
@@ -36,6 +39,7 @@ import com.android.TestExecutorService;
 import com.android.ims.RcsFeatureManager;
 import com.android.ims.rcs.uce.UceController;
 import com.android.internal.telephony.flags.FeatureFlags;
+import com.android.internal.telephony.flags.Flags;
 
 import org.junit.After;
 import org.junit.Before;
@@ -51,11 +55,12 @@ import java.util.concurrent.ExecutorService;
 @RunWith(AndroidJUnit4.class)
 public class UceControllerManagerTest extends TelephonyTestBase {
 
+    @org.junit.Rule
+    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
+
     @Mock private UceController mUceController;
     @Mock private RcsFeatureManager mRcsFeatureManager;
     @Mock private FeatureFlags mFeatureFlags;
-
-    private final ExecutorService mExecutorService = new TestExecutorService();
 
     private int mSlotId = 1;
     private int mSubId = 1;
@@ -73,47 +78,59 @@ public class UceControllerManagerTest extends TelephonyTestBase {
 
     @Test
     public void testRcsConnected() throws Exception {
-        UceControllerManager controllerManager = getUceControllerManager();
+        UceController uceController = Mockito.mock(UceController.class);
+        doReturn(mSubId).when(uceController).getSubId();
+        UceControllerManager controllerManager = new UceControllerManager(mContext, mSlotId,
+                new TestExecutorService(), uceController, mFeatureFlags);
 
         controllerManager.onRcsConnected(mRcsFeatureManager);
 
-        verify(mUceController).onRcsConnected(mRcsFeatureManager);
+        verify(uceController).onRcsConnected(mRcsFeatureManager);
     }
 
     @Test
     public void testRcsDisconnected() throws Exception {
-        UceControllerManager uceCtrlManager = getUceControllerManager();
+        UceController uceController = Mockito.mock(UceController.class);
+        doReturn(mSubId).when(uceController).getSubId();
+        UceControllerManager uceCtrlManager = new UceControllerManager(mContext, mSlotId,
+                new TestExecutorService(), uceController, mFeatureFlags);
 
         uceCtrlManager.onRcsDisconnected();
 
-        verify(mUceController).onRcsDisconnected();
+        verify(uceController).onRcsDisconnected();
     }
 
     @Test
     public void testDestroy() throws Exception {
-        UceControllerManager uceCtrlManager = getUceControllerManager();
+        UceController uceController = Mockito.mock(UceController.class);
+        doReturn(mSubId).when(uceController).getSubId();
+        UceControllerManager uceCtrlManager = new UceControllerManager(mContext, mSlotId,
+                new TestExecutorService(), uceController, mFeatureFlags);
 
         uceCtrlManager.onDestroy();
 
-        verify(mUceController).onDestroy();
+        verify(uceController).onDestroy();
     }
 
     @Test
     public void testSubIdAndCarrierConfigUpdate() throws Exception {
-        UceControllerManager uceCtrlManager = getUceControllerManager();
+        UceController uceController = Mockito.mock(UceController.class);
+        doReturn(mSubId).when(uceController).getSubId();
+        UceControllerManager uceCtrlManager = new UceControllerManager(mContext, mSlotId,
+                new TestExecutorService(), uceController, mFeatureFlags);
 
         // Updates with the same subId should not destroy the UceController
         uceCtrlManager.onCarrierConfigChanged();
-        verify(mUceController, never()).onDestroy();
+        verify(uceController, never()).onDestroy();
 
         // Updates with different subIds should trigger the creation of a new controller.
         uceCtrlManager.onAssociatedSubscriptionUpdated(mSubId + 1);
-        verify(mUceController).onDestroy();
+        verify(uceController).onDestroy();
     }
 
     @Test
     public void testSubIdAndCarrierConfigUpdateWithInvalidSubId() throws Exception {
-        UceControllerManager uceCtrlManager = getUceControllerManager();
+        UceControllerManager uceCtrlManager = getUceControllerManager(new TestExecutorService());
 
         // Updates with the same subId should not destroy the UceController
         uceCtrlManager.onCarrierConfigChanged();
@@ -128,8 +145,9 @@ public class UceControllerManagerTest extends TelephonyTestBase {
 
     @Test
     public void testRequestCapabilitiesWithRcsUnavailable() throws Exception {
-        UceControllerManager uceCtrlManager = getUceControllerManager();
+        UceControllerManager uceCtrlManager = getUceControllerManager(new TestExecutorService());
         doReturn(true).when(mUceController).isUnavailable();
+        // Trigger onRcsDisconnected synchronously
         uceCtrlManager.onRcsDisconnected();
 
         try {
@@ -148,7 +166,7 @@ public class UceControllerManagerTest extends TelephonyTestBase {
 
     @Test
     public void testRequestCapabilitiesWithRcsConnected() throws Exception {
-        UceControllerManager uceCtrlManager = getUceControllerManager();
+        UceControllerManager uceCtrlManager = getUceControllerManager(new TestExecutorService());
         doReturn(false).when(mUceController).isUnavailable();
         uceCtrlManager.onRcsConnected(mRcsFeatureManager);
 
@@ -166,7 +184,7 @@ public class UceControllerManagerTest extends TelephonyTestBase {
 
     @Test
     public void testRequestNetworkAvailability() throws Exception {
-        UceControllerManager uceCtrlManager = getUceControllerManager();
+        UceControllerManager uceCtrlManager = getUceControllerManager(new TestExecutorService());
         doReturn(false).when(mUceController).isUnavailable();
         uceCtrlManager.onRcsConnected(mRcsFeatureManager);
 
@@ -180,7 +198,7 @@ public class UceControllerManagerTest extends TelephonyTestBase {
 
     @Test
     public void testRequestNetworkAvailabilityWithRcsUnavailable() throws Exception {
-        UceControllerManager uceCtrlManager = getUceControllerManager();
+        UceControllerManager uceCtrlManager = getUceControllerManager(new TestExecutorService());
         doReturn(true).when(mUceController).isUnavailable();
         uceCtrlManager.onRcsDisconnected();
 
@@ -198,7 +216,7 @@ public class UceControllerManagerTest extends TelephonyTestBase {
 
     @Test
     public void testGetPublishState() throws Exception {
-        UceControllerManager uceCtrlManager = getUceControllerManager();
+        UceControllerManager uceCtrlManager = getUceControllerManager(new TestExecutorService());
         doReturn(false).when(mUceController).isUnavailable();
         uceCtrlManager.onRcsConnected(mRcsFeatureManager);
 
@@ -209,7 +227,7 @@ public class UceControllerManagerTest extends TelephonyTestBase {
 
     @Test
     public void testGetPublishStateWithRcsUnavailable() throws Exception {
-        UceControllerManager uceCtrlManager = getUceControllerManager();
+        UceControllerManager uceCtrlManager = getUceControllerManager(new TestExecutorService());
         doReturn(true).when(mUceController).isUnavailable();
         uceCtrlManager.onRcsDisconnected();
 
@@ -225,7 +243,7 @@ public class UceControllerManagerTest extends TelephonyTestBase {
 
     @Test
     public void testRegisterPublishStateCallback() throws Exception {
-        UceControllerManager uceCtrlManager = getUceControllerManager();
+        UceControllerManager uceCtrlManager = getUceControllerManager(new TestExecutorService());
         IRcsUcePublishStateCallback callback = Mockito.mock(IRcsUcePublishStateCallback.class);
 
         uceCtrlManager.registerPublishStateCallback(callback, true);
@@ -235,7 +253,7 @@ public class UceControllerManagerTest extends TelephonyTestBase {
 
     @Test
     public void testRegisterPublishStateCallbackWithRcsUnavailable() throws Exception {
-        UceControllerManager uceCtrlManager = getUceControllerManager();
+        UceControllerManager uceCtrlManager = getUceControllerManager(new TestExecutorService());
         doReturn(true).when(mUceController).isUnavailable();
         uceCtrlManager.onRcsDisconnected();
 
@@ -251,8 +269,36 @@ public class UceControllerManagerTest extends TelephonyTestBase {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_SYNCHRONOUS_RCS_UCE_CALLBACK_REGISTRATION)
+    public void testRcsConnected_synchronousRegistration() throws Exception {
+        UceController uceController = Mockito.mock(UceController.class);
+        doReturn(mSubId).when(uceController).getSubId();
+        UceControllerManager controllerManager = new UceControllerManager(mContext, mSlotId,
+                new TestExecutorService(), uceController, mFeatureFlags);
+
+        controllerManager.onRcsConnected(mRcsFeatureManager);
+
+        verify(uceController).setupCapabilityEventCallback(mRcsFeatureManager);
+        verify(uceController).onRcsConnected(mRcsFeatureManager);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_SYNCHRONOUS_RCS_UCE_CALLBACK_REGISTRATION)
+    public void testRcsDisconnected_synchronousRegistration() throws Exception {
+        UceController uceController = Mockito.mock(UceController.class);
+        doReturn(mSubId).when(uceController).getSubId();
+        UceControllerManager uceCtrlManager = new UceControllerManager(mContext, mSlotId,
+                new TestExecutorService(), uceController, mFeatureFlags);
+
+        uceCtrlManager.onRcsDisconnected();
+
+        verify(uceController).removeCapabilityEventCallback();
+        verify(uceController).onRcsDisconnected();
+    }
+
+    @Test
     public void testUnregisterPublishStateCallback() throws Exception {
-        UceControllerManager uceCtrlManager = getUceControllerManager();
+        UceControllerManager uceCtrlManager = getUceControllerManager(new TestExecutorService());
         IRcsUcePublishStateCallback callback = Mockito.mock(IRcsUcePublishStateCallback.class);
 
         uceCtrlManager.unregisterPublishStateCallback(callback);
@@ -260,9 +306,9 @@ public class UceControllerManagerTest extends TelephonyTestBase {
         verify(mUceController).unregisterPublishStateCallback(callback);
     }
 
-    private UceControllerManager getUceControllerManager() {
+    private UceControllerManager getUceControllerManager(ExecutorService executor) {
         UceControllerManager manager = new UceControllerManager(mContext, mSlotId,
-                mExecutorService, mUceController, mFeatureFlags);
+                executor, mUceController, mFeatureFlags);
         return manager;
     }
 }

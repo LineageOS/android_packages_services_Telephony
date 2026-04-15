@@ -33,6 +33,7 @@ import com.android.ims.RcsFeatureManager;
 import com.android.ims.rcs.uce.UceController;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.telephony.flags.FeatureFlags;
+import com.android.internal.telephony.flags.Flags;
 
 import java.io.PrintWriter;
 import java.util.List;
@@ -83,8 +84,16 @@ public class UceControllerManager implements RcsFeatureController.Feature {
 
     @Override
     public void onRcsConnected(RcsFeatureManager manager) {
-        mExecutorService.submit(() -> {
+        if (Flags.synchronousRcsUceCallbackRegistration()) {
             mRcsFeatureManager = manager;
+            if (mUceController != null) {
+                mUceController.setupCapabilityEventCallback(manager);
+            }
+        }
+        mExecutorService.submit(() -> {
+            if (!Flags.synchronousRcsUceCallbackRegistration()) {
+                mRcsFeatureManager = manager;
+            }
             if (mUceController != null) {
                 mUceController.onRcsConnected(manager);
             } else {
@@ -95,8 +104,16 @@ public class UceControllerManager implements RcsFeatureController.Feature {
 
     @Override
     public void onRcsDisconnected() {
-        mExecutorService.submit(() -> {
+        if (Flags.synchronousRcsUceCallbackRegistration()) {
             mRcsFeatureManager = null;
+            if (mUceController != null) {
+                mUceController.removeCapabilityEventCallback();
+            }
+        }
+        mExecutorService.submit(() -> {
+            if (!Flags.synchronousRcsUceCallbackRegistration()) {
+                mRcsFeatureManager = null;
+            }
             if (mUceController != null) {
                 mUceController.onRcsDisconnected();
             } else {
@@ -133,6 +150,9 @@ public class UceControllerManager implements RcsFeatureController.Feature {
             // The RCS should be connected when the mRcsFeatureManager is not null. Set it to the
             // new UceController instance.
             if (mUceController != null && mRcsFeatureManager != null) {
+                if (Flags.synchronousRcsUceCallbackRegistration()) {
+                    mUceController.setupCapabilityEventCallback(mRcsFeatureManager);
+                }
                 mUceController.onRcsConnected(mRcsFeatureManager);
             }
         });
