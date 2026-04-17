@@ -1698,6 +1698,7 @@ public class TelephonyConnectionServiceTest extends TelephonyTestBase {
         verify(testPhone0, never()).dial(anyString(), any(DialArgs.class), any(Consumer.class));
     }
 
+    @EnableFlags(Flags.FLAG_KEY_2G_TOGGLE_EMERGENCY)
     @Test
     @SmallTest
     public void testCreateOutgoingConnection_emergencyCall_verifyByCarrierConfig()
@@ -1777,6 +1778,7 @@ public class TelephonyConnectionServiceTest extends TelephonyTestBase {
         verify(testPhone0, never()).dial(anyString(), any(DialArgs.class), any(Consumer.class));
     }
 
+    @EnableFlags(Flags.FLAG_KEY_2G_TOGGLE_EMERGENCY)
     @Test
     @SmallTest
     public void testCreateOutgoingConnection_emergencyCall_phoneCountryIsoMatched()
@@ -1860,6 +1862,7 @@ public class TelephonyConnectionServiceTest extends TelephonyTestBase {
         verify(testPhone0, never()).dial(anyString(), any(DialArgs.class), any(Consumer.class));
     }
 
+    @EnableFlags(Flags.FLAG_KEY_2G_TOGGLE_EMERGENCY)
     @Test
     @SmallTest
     public void testCreateOutgoingConnection_emergencyCall_callCanceledByUserBeforeDialExecuted()
@@ -1945,6 +1948,7 @@ public class TelephonyConnectionServiceTest extends TelephonyTestBase {
         verify(testPhone0, never()).dial(anyString(), any(DialArgs.class), any(Consumer.class));
     }
 
+    @EnableFlags(Flags.FLAG_KEY_2G_TOGGLE_EMERGENCY)
     @Test
     @SmallTest
     public void testCreateOutgoingConnection_emergencyCall_phoneCountryIsoNotMatch()
