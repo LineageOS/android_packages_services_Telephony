@@ -2108,7 +2108,7 @@
     <string name="radio_info_ims_feature_status_unavailable">Unavailable</string>
 
     <!-- Phone Info screen. IMS Registration.  Used for diagnostic info screens, precise translation isn't needed -->
-    <string name="radio_info_ims_reg_status">IMS Registration: <xliff:g id="status" example="registered">%1$s</xliff:g>\u000AVoice over LTE: <xliff:g id="availability" example="available">%2$s</xliff:g>\u000AVoice over WiFi: <xliff:g id="availability" example="available">%3$s</xliff:g>\u000AVideo Calling: <xliff:g id="availability" example="available">%4$s</xliff:g>\u000AUT Interface: <xliff:g id="availability" example="available">%5$s</xliff:g></string>
+    <string name="radio_info_ims_reg_status">IMS Registration: <xliff:g id="status" example="registered">%1$s</xliff:g>\u000AVoice over LTE: <xliff:g id="availability" example="available">%2$s</xliff:g>\u000AVoice over NR: <xliff:g id="availability" example="available">%3$s</xliff:g>\u000AVoice over Cross SIM: <xliff:g id="availability" example="available">%4$s</xliff:g>\u000AVoice over WiFi: <xliff:g id="availability" example="available">%5$s</xliff:g>\u000AVideo Calling: <xliff:g id="availability" example="available">%6$s</xliff:g>\u000AUT Interface: <xliff:g id="availability" example="available">%7$s</xliff:g></string>
 
     <!-- Phone Info screen. Status label.  Used for diagnostic info screens, precise translation isn't needed -->
     <string name="radioInfo_service_in">In Service</string>
@@ -2341,6 +2341,8 @@
     <!-- IMS Details  -->
     <string name="ims_registration_value">IMS Registration: </string>
     <string name="voice_over_lte_value">Voice Over LTE: </string>
+    <string name="voice_over_nr_value">Voice Over NR: </string>
+    <string name="voice_over_xsim_value">Voice Over Cross SIM: </string>
     <string name="voice_over_wifi_value">Voice Over Wi-Fi: </string>
     <string name="video_calling_value">Video Calling: </string>
     <string name="ut_interface_value">UT interface: </string>

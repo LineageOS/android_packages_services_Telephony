@@ -107,6 +107,18 @@
                 <TextView android:id="@+id/voice_over_lte" style="@style/info_value" />
             </LinearLayout>
 
+            <!-- Voice over NR -->
+            <LinearLayout style="@style/RadioInfo_entry_layout">
+                <TextView android:text="@string/voice_over_nr_value" style="@style/info_label" />
+                <TextView android:id="@+id/voice_over_nr" style="@style/info_value" />
+            </LinearLayout>
+
+            <!-- Voice over Cross SIM -->
+            <LinearLayout style="@style/RadioInfo_entry_layout">
+                <TextView android:text="@string/voice_over_xsim_value" style="@style/info_label" />
+                <TextView android:id="@+id/voice_over_xsim" style="@style/info_value" />
+            </LinearLayout>
+
             <!-- Voice over Wi-Fi -->
             <LinearLayout style="@style/RadioInfo_entry_layout">
                 <TextView android:text="@string/voice_over_wifi_value" style="@style/info_label" />

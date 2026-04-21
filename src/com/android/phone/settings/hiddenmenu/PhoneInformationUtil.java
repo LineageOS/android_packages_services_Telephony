@@ -321,39 +321,6 @@ public class PhoneInformationUtil {
     }
 
     /**
-     * Returns whether voice service is available over IMS.
-     *
-     * @param imsMmTelManager The {@link ImsMmTelManager} instance.
-     * @return {@code true} if voice service is available, {@code false} otherwise.
-     */
-    public static boolean isVoiceServiceAvailable(ImsMmTelManager imsMmTelManager) {
-        if (imsMmTelManager == null) {
-            return false;
-        }
-
-        final int[] radioTechs = {
-            ImsRegistrationImplBase.REGISTRATION_TECH_LTE,
-            ImsRegistrationImplBase.REGISTRATION_TECH_CROSS_SIM,
-            ImsRegistrationImplBase.REGISTRATION_TECH_NR,
-            ImsRegistrationImplBase.REGISTRATION_TECH_3G
-        };
-
-        boolean isAvailable = false;
-        for (int tech : radioTechs) {
-            try {
-                isAvailable |= imsMmTelManager.isAvailable(
-                        MmTelFeature.MmTelCapabilities.CAPABILITY_TYPE_VOICE, tech);
-                if (isAvailable) {
-                    break;
-                }
-            } catch (Exception e) {
-                loge("isVoiceServiceAvailable: exception=" + e);
-            }
-        }
-        return isAvailable;
-    }
-
-    /**
      * Returns whether video service is available over IMS.
      *
      * @param imsMmTelManager The {@link ImsMmTelManager} instance.
@@ -374,14 +341,10 @@ public class PhoneInformationUtil {
 
         boolean isAvailable = false;
         for (int tech : radioTechs) {
-            try {
-                isAvailable |= imsMmTelManager.isAvailable(
-                        MmTelFeature.MmTelCapabilities.CAPABILITY_TYPE_VIDEO, tech);
-                if (isAvailable) {
-                    break;
-                }
-            } catch (Exception e) {
-                loge("isVideoServiceAvailable: exception=" + e);
+            isAvailable = isImsCapabilityAvailable(imsMmTelManager,
+                    MmTelFeature.MmTelCapabilities.CAPABILITY_TYPE_VIDEO, tech);
+            if (isAvailable) {
+                break;
             }
         }
         return isAvailable;
@@ -394,19 +357,59 @@ public class PhoneInformationUtil {
      * @return {@code true} if Wi-Fi calling is available, {@code false} otherwise.
      */
     public static boolean isWfcServiceAvailable(ImsMmTelManager imsMmTelManager) {
+        return isImsCapabilityAvailable(imsMmTelManager,
+                MmTelFeature.MmTelCapabilities.CAPABILITY_TYPE_VOICE,
+                ImsRegistrationImplBase.REGISTRATION_TECH_IWLAN);
+    }
+
+    /**
+     * Returns whether VoLTE service is available.
+     *
+     * @param imsMmTelManager The {@link ImsMmTelManager} instance.
+     * @return {@code true} if VoLTE service is available, {@code false} otherwise.
+     */
+    public static boolean isVolteServiceAvailable(ImsMmTelManager imsMmTelManager) {
+        return isImsCapabilityAvailable(imsMmTelManager,
+                MmTelFeature.MmTelCapabilities.CAPABILITY_TYPE_VOICE,
+                ImsRegistrationImplBase.REGISTRATION_TECH_LTE);
+    }
+
+    /**
+     * Returns whether VoNR service is available.
+     *
+     * @param imsMmTelManager The {@link ImsMmTelManager} instance.
+     * @return {@code true} if VoNR service is available, {@code false} otherwise.
+     */
+    public static boolean isVonrServiceAvailable(ImsMmTelManager imsMmTelManager) {
+        return isImsCapabilityAvailable(imsMmTelManager,
+                MmTelFeature.MmTelCapabilities.CAPABILITY_TYPE_VOICE,
+                ImsRegistrationImplBase.REGISTRATION_TECH_NR);
+    }
+
+    /**
+     * Returns whether Cross-SIM calling service is available.
+     *
+     * @param imsMmTelManager The {@link ImsMmTelManager} instance.
+     * @return {@code true} if Cross-SIM calling is available, {@code false} otherwise.
+     */
+    public static boolean isCrossSimCallingAvailable(ImsMmTelManager imsMmTelManager) {
+        return isImsCapabilityAvailable(imsMmTelManager,
+                MmTelFeature.MmTelCapabilities.CAPABILITY_TYPE_VOICE,
+                ImsRegistrationImplBase.REGISTRATION_TECH_CROSS_SIM);
+    }
+
+    private static boolean isImsCapabilityAvailable(ImsMmTelManager imsMmTelManager,
+            int capability, int tech) {
         if (imsMmTelManager == null) {
             return false;
         }
-
-        boolean isAvailable = false;
         try {
-            isAvailable = imsMmTelManager.isAvailable(
-                    MmTelFeature.MmTelCapabilities.CAPABILITY_TYPE_VOICE,
-                    ImsRegistrationImplBase.REGISTRATION_TECH_IWLAN);
+            return imsMmTelManager.isAvailable(capability, tech);
         } catch (Exception e) {
-            loge("isWfcServiceAvailable: exception=" + e);
+            loge("isImsCapabilityAvailable: capability=" + capability + ", tech=" + tech
+                    + ", exception=" + e);
         }
-        return isAvailable;
+        return false;
     }
 
     public static final String[] PREFERRED_NETWORK_LABELS_RF = {

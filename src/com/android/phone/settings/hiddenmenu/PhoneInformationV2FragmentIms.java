@@ -58,6 +58,8 @@ public class PhoneInformationV2FragmentIms extends Fragment {
     private TextView phoneTitle1;
     private TextView mImsRegistration;
     private TextView mVoiceOverLte;
+    private TextView mVoiceOverNr;
+    private TextView mVoiceOverCrossSim;
     private TextView mVoiceOverWiFi;
     private TextView mVideoCalling;
     private TextView mUtInterface;
@@ -141,6 +143,8 @@ public class PhoneInformationV2FragmentIms extends Fragment {
 
         mImsRegistration = view.findViewById(R.id.ims_registration);
         mVoiceOverLte = view.findViewById(R.id.voice_over_lte);
+        mVoiceOverNr = view.findViewById(R.id.voice_over_nr);
+        mVoiceOverCrossSim = view.findViewById(R.id.voice_over_xsim);
         mVoiceOverWiFi = view.findViewById(R.id.voice_over_wifi);
         mVideoCalling = view.findViewById(R.id.video_calling);
         mUtInterface = view.findViewById(R.id.ut_interface);
@@ -228,13 +232,17 @@ public class PhoneInformationV2FragmentIms extends Fragment {
         boolean isSimValid = SubscriptionManager.isValidSubscriptionId(mSubId);
         boolean isImsRegistered = isSimValid && mTelephonyManager.isImsRegistered();
         boolean availableVolte = false;
+        boolean availableVonr = false;
+        boolean availableCrossSim = false;
         boolean availableWfc = false;
         boolean availableVt = false;
         AtomicBoolean availableUt = new AtomicBoolean(false);
 
         if (isSimValid) {
             ImsMmTelManager imsMmTelManager = mImsManager.getImsMmTelManager(mSubId);
-            availableVolte = PhoneInformationUtil.isVoiceServiceAvailable(imsMmTelManager);
+            availableVolte = PhoneInformationUtil.isVolteServiceAvailable(imsMmTelManager);
+            availableVonr = PhoneInformationUtil.isVonrServiceAvailable(imsMmTelManager);
+            availableCrossSim = PhoneInformationUtil.isCrossSimCallingAvailable(imsMmTelManager);
             availableVt = PhoneInformationUtil.isVideoServiceAvailable(imsMmTelManager);
             availableWfc = PhoneInformationUtil.isWfcServiceAvailable(imsMmTelManager);
             CountDownLatch latch = new CountDownLatch(1);
@@ -260,6 +268,8 @@ public class PhoneInformationV2FragmentIms extends Fragment {
 
         mImsRegistration.setText((isImsRegistered ? REGISTERED : NOT_REGISTERED));
         mVoiceOverLte.setText((availableVolte ? AVAILABLE : UNAVAILABLE));
+        mVoiceOverNr.setText((availableVonr ? AVAILABLE : UNAVAILABLE));
+        mVoiceOverCrossSim.setText((availableCrossSim ? AVAILABLE : UNAVAILABLE));
         mVoiceOverWiFi.setText((availableWfc ? AVAILABLE : UNAVAILABLE));
         mVideoCalling.setText((availableVt ? AVAILABLE : UNAVAILABLE));
         mUtInterface.setText((availableUt.get() ? AVAILABLE : UNAVAILABLE));

@@ -1630,6 +1630,8 @@ public class RadioInfo extends AppCompatActivity {
                     boolean isSimValid = SubscriptionManager.isValidSubscriptionId(mSubId);
                     boolean isImsRegistered = isSimValid && mTelephonyManager.isImsRegistered();
                     boolean availableVolte = false;
+                    boolean availableVonr = false;
+                    boolean availableCrossSim = false;
                     boolean availableWfc = false;
                     boolean availableVt = false;
                     AtomicBoolean availableUt = new AtomicBoolean(false);
@@ -1637,7 +1639,11 @@ public class RadioInfo extends AppCompatActivity {
                     if (isSimValid) {
                         ImsMmTelManager imsMmTelManager = mImsManager.getImsMmTelManager(mSubId);
                         availableVolte =
-                                PhoneInformationUtil.isVoiceServiceAvailable(imsMmTelManager);
+                                PhoneInformationUtil.isVolteServiceAvailable(imsMmTelManager);
+                        availableVonr =
+                                PhoneInformationUtil.isVonrServiceAvailable(imsMmTelManager);
+                        availableCrossSim =
+                                PhoneInformationUtil.isCrossSimCallingAvailable(imsMmTelManager);
                         availableVt = PhoneInformationUtil.isVideoServiceAvailable(imsMmTelManager);
                         availableWfc = PhoneInformationUtil.isWfcServiceAvailable(imsMmTelManager);
                         CountDownLatch latch = new CountDownLatch(1);
@@ -1674,6 +1680,8 @@ public class RadioInfo extends AppCompatActivity {
                                     R.string.radio_info_ims_reg_status,
                                     imsRegString,
                                     availableVolte ? available : unavailable,
+                                    availableVonr ? available : unavailable,
+                                    availableCrossSim ? available : unavailable,
                                     availableWfc ? available : unavailable,
                                     availableVt ? available : unavailable,
                                     availableUt.get() ? available : unavailable);
