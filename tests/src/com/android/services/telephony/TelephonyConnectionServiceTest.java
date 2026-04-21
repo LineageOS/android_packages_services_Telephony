@@ -4792,6 +4792,63 @@ public class TelephonyConnectionServiceTest extends TelephonyTestBase {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_DISCONNECT_OTHER_DOMAIN_CALLS_ON_EMERGENCY_REDIAL)
+    public void testOnEmergencyRedialOnDomainDisconnectsCallsOnOtherDomain() throws Exception {
+        doReturn(true).when(mFeatureFlags).disconnectOtherDomainCallsOnEmergencyRedial();
+        setupForCallTest();
+        // Clear ringing call to avoid checkAndRejectIncomingCall blocking
+        doReturn(null).when(mPhone0).getRingingCall();
+        doReturn(1).when(mPhone0).getSubId();
+        doReturn(1).when(mImsPhone).getSubId();
+        ImsPhoneCall imsPhoneCall = Mockito.mock(ImsPhoneCall.class);
+        ImsPhoneConnection imsPhoneConnection = Mockito.mock(ImsPhoneConnection.class);
+        when(imsPhoneCall.getPhone()).thenReturn(mImsPhone);
+        when(imsPhoneConnection.getCall()).thenReturn(imsPhoneCall);
+        when(imsPhoneConnection.getPhoneType()).thenReturn(PhoneConstants.PHONE_TYPE_IMS);
+
+        // IMS active call.
+        // PROPERTY_IS_EXTERNAL_CALL: to avoid extra processing that is not related to this test.
+        SimpleTelephonyConnection tc1 = createTestConnection(PHONE_ACCOUNT_HANDLE_1,
+                android.telecom.Connection.PROPERTY_IS_EXTERNAL_CALL, false);
+        // IMS connection is set.
+        tc1.setOriginalConnection(imsPhoneConnection);
+        mTestConnectionService.addExistingConnection(PHONE_ACCOUNT_HANDLE_1, tc1);
+
+        assertEquals(1, mTestConnectionService.getAllConnections().size());
+        TelephonyConnection connection1 = (TelephonyConnection)
+                mTestConnectionService.getAllConnections().toArray()[0];
+        assertEquals(tc1, connection1);
+
+        int selectedDomain = DOMAIN_CS;
+        TestTelephonyConnection ec = setupForReDialForDomainSelection(
+                mPhone0, selectedDomain,
+                com.android.internal.telephony.CallFailCause.ERROR_UNSPECIFIED,
+                ERROR_UNSPECIFIED, true);
+
+        // Reselect domain. This should trigger onEmergencyRedialOnDomain
+        assertTrue(mTestConnectionService.maybeReselectDomain(ec, null, true,
+                android.telephony.DisconnectCause.NOT_VALID));
+
+        // Verify that maybeDisconnectCallsOnOtherDomain was called and hung up tc1.
+        assertTrue(tc1.wasDisconnected);
+
+        // Verify that emergency call hasn't been placed yet because tc1 is still disconnecting.
+        verify(mPhone0, never()).dial(anyString(), any(), any());
+
+        // Call disconnection completed.
+        ArgumentCaptor<Connection.Listener> listenerCaptor =
+                ArgumentCaptor.forClass(Connection.Listener.class);
+        verify(imsPhoneConnection).addListener(listenerCaptor.capture());
+
+        Connection.Listener listener = listenerCaptor.getValue();
+        assertNotNull(listener);
+        listener.onDisconnect(0);
+
+        // Now emergency call should be placed on CS.
+        verify(mPhone0).dial(anyString(), any(), any());
+    }
+
+    @Test
     public void testDomainSelectionWithMmiCode() {
         //UT domain selection should not be handled by new domain selector.
         doNothing().when(mContext).startActivityAsUser(any(), any());

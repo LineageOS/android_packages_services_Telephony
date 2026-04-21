@@ -3504,14 +3504,44 @@ public class TelephonyConnectionService extends ConnectionService {
                 Log.i(this, "onEmergencyRedialOnDomain reject incoming call failed");
             }
         });
-        CompletableFuture<Void> unused = future.thenRun(() -> {
-            if (connection.getState() == Connection.STATE_DISCONNECTED) {
-                Log.i(this, "onEmergencyRedialOnDomain "
-                        + "reject incoming, dialing canceled");
-                return;
-            }
-            onEmergencyRedialOnDomainInternal(connection, phone, extras);
-        });
+
+        if (mFeatureFlags.disconnectOtherDomainCallsOnEmergencyRedial()) {
+            CompletableFuture<Void> unused = future.thenRun(() -> {
+                if (connection.getState() == Connection.STATE_DISCONNECTED) {
+                    Log.i(this, "onEmergencyRedialOnDomain "
+                            + "reject incoming, dialing canceled");
+                    return;
+                }
+                // Hang up the active calls if the domain of currently active call is different
+                // from the domain selected by domain selector.
+                CompletableFuture<Void> disconnectCall = maybeDisconnectCallsOnOtherDomain(
+                        phone, connection, domain,
+                        getAllConnections(), getAllConferences(), (isDisconnected) -> {
+                            if (!isDisconnected) {
+                                Log.i(this, "onEmergencyRedialOnDomain: "
+                                        + "disconnecting call on other domain failed");
+                            }
+                        });
+
+                CompletableFuture<Void> unusedFuture = disconnectCall.thenRun(() -> {
+                    if (connection.getState() == Connection.STATE_DISCONNECTED) {
+                        Log.i(this, "onEmergencyRedialOnDomain "
+                                + "disconnecting call on other domain, dialing canceled");
+                        return;
+                    }
+                    onEmergencyRedialOnDomainInternal(connection, phone, extras);
+                });
+            });
+        } else {
+            CompletableFuture<Void> unused = future.thenRun(() -> {
+                if (connection.getState() == Connection.STATE_DISCONNECTED) {
+                    Log.i(this, "onEmergencyRedialOnDomain "
+                            + "reject incoming, dialing canceled");
+                    return;
+                }
+                onEmergencyRedialOnDomainInternal(connection, phone, extras);
+            });
+        }
     }
 
     private void onEmergencyRedialOnDomainInternal(TelephonyConnection connection,
