@@ -466,7 +466,7 @@
     <string name="playing_tone_for_outgoing_call_accepted_title" msgid="856074537423753072">"कल कनेक्ट हुँदा बज्ने टोनहरू"</string>
     <string name="playing_tone_for_outgoing_call_accepted_summary" msgid="2442128058517260047">"बहिर्गमन कल उठाइँदा बज्ने टोन प्ले गरिँदै छ"</string>
     <string name="tty_mode_not_allowed_video_call" msgid="6551976083652752815">"भिडियो कल गर्ने क्रममा TTY मोड परिवर्तन गर्न अनुमति छैन"</string>
-    <string name="menu_add" msgid="5616487894975773141">"सम्पर्क थप्नुहोस्"</string>
+    <string name="menu_add" msgid="5616487894975773141">"कन्ट्याक्ट हाल्नुहोस्"</string>
     <string name="menu_edit" msgid="3593856941552460706">"सम्पर्क सम्पादन गर्नुहोस्"</string>
     <string name="menu_delete" msgid="6326861853830546488">"सम्पर्क मेटाउनुहोस्"</string>
     <string name="menu_dial" msgid="4178537318419450012">"डायल गर्ने सम्पर्क"</string>
@@ -801,12 +801,12 @@
     <string name="call_barring_change_pwd_description" msgid="1274245130382054227">"कल ब्यारिङको पासवर्ड परिवर्तन गर्नुहोस्"</string>
     <string name="call_barring_change_pwd_description_disabled" msgid="2911647051915343920">"कल ब्यारिङको पासवर्ड परिवर्तन गर्न सकिँदैन"</string>
     <string name="call_barring_pwd_not_match" msgid="7638198747579019826">"पासवर्डहरू मेल खाँदैनन्"</string>
-    <string name="call_barring_right_pwd_number" msgid="3860630926460851330">"कुनै ४ अङ्कको पासवर्ड प्रविष्टि गर्नुहोस्"</string>
+    <string name="call_barring_right_pwd_number" msgid="3860630926460851330">"कुनै ४ अङ्कको पासवर्ड हाल्नुहोस्"</string>
     <string name="call_barring_change_pwd_success" msgid="1837437691277936903">"पासवर्ड परिवर्तन गरियो"</string>
     <string name="call_barring_old_pwd" msgid="5500085633281388281">"पुरानो पासवर्ड"</string>
     <string name="call_barring_new_pwd" msgid="2515524903813227732">"नयाँ पासवर्ड"</string>
     <string name="call_barring_confirm_pwd" msgid="7552526161616461858">"पासवर्ड निश्चित गर्नुहोस्"</string>
-    <string name="messageCallBarring" msgid="5537730400652466912">"पासवर्ड प्रविष्टि गर्नुहोस्"</string>
+    <string name="messageCallBarring" msgid="5537730400652466912">"पासवर्ड हाल्नुहोस्"</string>
     <string name="call_barring_settings" msgid="4616607285790258919">"कल ब्यारिङसम्बन्धी सेटिङहरू"</string>
     <string name="callFailed_NetworkBusy" msgid="5437103975842913681">"नेटवर्क व्यस्त छ। कृपया पछि फेरि कल गरी हेर्नुहोस्।"</string>
     <string name="callFailed_NetworkCongested" msgid="6801283142342775380">"नेटवर्कका पर्याप्त स्रोतहरू छैनन्। सहायताका लागि आफ्नो मोबाइल अपरेटरसँग सम्पर्क गर्नुहोस्।"</string>
