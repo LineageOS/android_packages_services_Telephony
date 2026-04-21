@@ -547,6 +547,9 @@ public class PhoneInformationV2FragmentSatellite extends Fragment {
             mViewModel.setPreviousSatelliteBand(b, phoneId);
 
             mHandler.post(() -> {
+                if (!isAdded()) {
+                    return;
+                }
                 if (phoneId != mPhoneId) return;
                 enableSatelliteBandControls(false);
                 mViewModel.setSatelliteForceCamped(true, mPhoneId);
@@ -585,10 +588,14 @@ public class PhoneInformationV2FragmentSatellite extends Fragment {
 
             mHandler.post(() -> {
                 if (phoneId != mPhoneId) return;
-                enableSatelliteBandControls(true);
+                if (!isAdded()) {
+                    return;
+                }
                 mViewModel.setSelectedManualOverrideBandIndex(0, mPhoneId);
                 mViewModel.setPreviousSatelliteBand(null, phoneId);
                 mViewModel.setSatelliteForceCamped(false, mPhoneId);
+
+                enableSatelliteBandControls(true);
                 mSatelliteChannels.setText("");
             });
         })).start();
@@ -705,6 +712,9 @@ public class PhoneInformationV2FragmentSatellite extends Fragment {
                         || (networkTypeBitMask & lteNetworkBitMask) == networkTypeBitMask);
                 if (!forceCampChecked) {
                     mHandler.post(() -> {
+                        if (!isAdded()) {
+                            return;
+                        }
                         if (phoneId != mPhoneId) return;
                         log("Force satellite get channel " + channels
                                 + " get networkTypeBitMask " + networkTypeBitMask + " lte "
@@ -762,6 +772,9 @@ public class PhoneInformationV2FragmentSatellite extends Fragment {
                 mViewModel.setPreviousSatelliteBand(satelliteBandsBundle, phoneId);
 
                 mHandler.post(() -> {
+                    if (!isAdded()) {
+                        return;
+                    }
                     if (phoneId != mPhoneId) return;
                     log("Force satellite get channel " + channels
                             + " get networkTypeBitMask " + networkTypeBitMask + " lte "
