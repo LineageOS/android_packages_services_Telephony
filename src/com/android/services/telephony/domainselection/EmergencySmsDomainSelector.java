@@ -18,6 +18,8 @@ package com.android.services.telephony.domainselection;
 
 import static android.telephony.CarrierConfigManager.Ims.NETWORK_TYPE_HOME;
 import static android.telephony.CarrierConfigManager.Ims.NETWORK_TYPE_ROAMING;
+import static android.telephony.CarrierConfigManager.ImsEmergency.KEY_EMERGENCY_OVER_IMS_ROAMING_SUPPORTED_3GPP_NETWORK_TYPES_INT_ARRAY;
+import static android.telephony.CarrierConfigManager.ImsEmergency.KEY_EMERGENCY_OVER_IMS_SUPPORTED_3GPP_NETWORK_TYPES_INT_ARRAY;
 
 import android.annotation.NonNull;
 import android.content.Context;
@@ -63,6 +65,18 @@ public class EmergencySmsDomainSelector extends SmsDomainSelector implements
      * This value is always updated whenever the domain selection is requested.
      */
     private List<Integer> mEmergencyPdnRequiredRegistrationStatusByConfig;
+    /**
+     * Stores the configuration value of
+     * {@link CarrierConfigManager.ImsEmergency#KEY_EMERGENCY_OVER_IMS_SUPPORTED_3GPP_NETWORK_TYPES_INT_ARRAY}
+     * This value is always updated whenever the domain selection is requested.
+     */
+    private List<Integer> mSupportedRatsByConfig;
+    /**
+     * Stores the configuration value of
+     * {@link CarrierConfigManager.ImsEmergency#KEY_EMERGENCY_OVER_IMS_ROAMING_SUPPORTED_3GPP_NETWORK_TYPES_INT_ARRAY}
+     * This value is always updated whenever the domain selection is requested.
+     */
+    private List<Integer> mSupportedRoamRatsByConfig;
     private ServiceState mServiceState;
     private boolean mServiceStateReceived;
     private BarringInfo mBarringInfo;
@@ -111,6 +125,8 @@ public class EmergencySmsDomainSelector extends SmsDomainSelector implements
         mBarringInfo = null;
         mEmergencySmsOverImsSupportedByConfig = null;
         mEmergencyPdnRequiredRegistrationStatusByConfig = null;
+        mSupportedRatsByConfig = null;
+        mSupportedRoamRatsByConfig = null;
 
         mEmergencyNetworkScanInProgress = false;
         if (mEmergencyNetworkScanSignal != null) {
@@ -384,6 +400,46 @@ public class EmergencySmsDomainSelector extends SmsDomainSelector implements
     }
 
     /**
+     * Gets the list of supported Radio Access Technologies (RATs) for emergency over IMS
+     * from the carrier configuration. This can be different depending on roaming status.
+     *
+     * @param isInRoaming {@code true} if the device is currently roaming, {@code false} otherwise.
+     * @return A list of access network types where emergency over IMS is supported.
+     *         The elements are from {@link AccessNetworkType}. Returns an empty list
+     *         if not configured.
+     */
+    private @NonNull List<Integer> getSmsSupportedRats(boolean isInRoaming) {
+        if (isInRoaming && mSupportedRoamRatsByConfig != null) {
+            return mSupportedRoamRatsByConfig;
+        } else if (!isInRoaming && mSupportedRatsByConfig != null) {
+            return mSupportedRatsByConfig;
+        }
+
+        CarrierConfigManager ccm = mContext.getSystemService(CarrierConfigManager.class);
+        if (ccm == null) return Collections.emptyList();
+
+        PersistableBundle b = ccm.getConfigForSubId(getSubId());
+        if (b == null) return Collections.emptyList();
+
+        String key = isInRoaming
+                ? KEY_EMERGENCY_OVER_IMS_ROAMING_SUPPORTED_3GPP_NETWORK_TYPES_INT_ARRAY
+                : KEY_EMERGENCY_OVER_IMS_SUPPORTED_3GPP_NETWORK_TYPES_INT_ARRAY;
+        int[] supportedRats = b.getIntArray(key);
+        List<Integer> ratsList = Collections.emptyList();
+        if (supportedRats != null) {
+            ratsList = Arrays.stream(supportedRats).boxed().collect(Collectors.toList());
+        }
+
+        if (isInRoaming) {
+            mSupportedRoamRatsByConfig = ratsList;
+        } else {
+            mSupportedRatsByConfig = ratsList;
+        }
+
+        return ratsList;
+    }
+
+    /**
      * Checks if the emergency service is available in the LTE service mode.
      */
     private boolean isLteEmergencyAvailableInService() {
@@ -498,7 +554,8 @@ public class EmergencySmsDomainSelector extends SmsDomainSelector implements
         if (regInfo != null
                 && regInfo.getAccessNetworkTechnology() == TelephonyManager.NETWORK_TYPE_NR
                 && regInfo.isRegistered()) {
-            return !isEmergencyServiceSupported(regInfo)
+            return !(isEmergencyServiceSupported(regInfo)
+                    && isNrEmergencySupportedOnDevice(regInfo.isNetworkRoaming()))
                     && isEmergencyServiceFallbackSupported(regInfo);
         }
         return false;
@@ -518,9 +575,25 @@ public class EmergencySmsDomainSelector extends SmsDomainSelector implements
         if (regInfo != null
                 && regInfo.getAccessNetworkTechnology() == TelephonyManager.NETWORK_TYPE_NR
                 && regInfo.isRegistered()) {
-            return isEmergencyServiceSupported(regInfo)
+            return (isEmergencyServiceSupported(regInfo)
+                    && isNrEmergencySupportedOnDevice(regInfo.isNetworkRoaming()))
                     || isEmergencyServiceFallbackSupported(regInfo);
         }
         return false;
+    }
+
+    /**
+     * Checks if the emergency service over IMS on NR is supported by the carrier configuration.
+     *
+     * @param isInRoaming {@code true} if the device is currently roaming, {@code false} otherwise.
+     * @return {@code true} if emergency service over IMS on NR is supported,
+     *         {@code false} otherwise.
+     */
+    private boolean isNrEmergencySupportedOnDevice(boolean isInRoaming) {
+        if (!Flags.useEmergencyOverImsSupported3gppNetworkTypesForEmergencySmsOnNr()) {
+            return true;
+        }
+
+        return getSmsSupportedRats(isInRoaming).contains(AccessNetworkType.NGRAN);
     }
 }
