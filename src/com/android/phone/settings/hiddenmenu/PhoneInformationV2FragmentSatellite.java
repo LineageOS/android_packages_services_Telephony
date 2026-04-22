@@ -805,12 +805,14 @@ public class PhoneInformationV2FragmentSatellite extends Fragment {
         if (dataMode != -1) {
             int checkedId = 0;
             switch (dataMode) {
-                case CarrierConfigManager.SATELLITE_DATA_SUPPORT_ONLY_RESTRICTED ->
+                case PhoneInformationUtil.SATELLITE_DATA_SUPPORT_ONLY_RESTRICTED ->
                         checkedId = R.id.satellite_data_restricted;
-                case CarrierConfigManager.SATELLITE_DATA_SUPPORT_BANDWIDTH_CONSTRAINED ->
+                case PhoneInformationUtil.SATELLITE_DATA_SUPPORT_BANDWIDTH_CONSTRAINED ->
                         checkedId = R.id.satellite_data_constrained;
-                case CarrierConfigManager.SATELLITE_DATA_SUPPORT_ALL ->
+                case PhoneInformationUtil.SATELLITE_DATA_SUPPORT_ALL ->
                         checkedId = R.id.satellite_data_unConstrained;
+                case PhoneInformationUtil.SATELLITE_DATA_SUPPORT_PURCHASE_ONLY ->
+                        checkedId = R.id.satellite_data_purchaseMode;
             }
             mMockSatelliteData.check(checkedId);
         }
@@ -820,18 +822,21 @@ public class PhoneInformationV2FragmentSatellite extends Fragment {
 
     private final RadioGroup.OnCheckedChangeListener mMockSatelliteDataListener =
             (group, checkedId) -> {
-                int dataMode = CarrierConfigManager.SATELLITE_DATA_SUPPORT_ONLY_RESTRICTED;
+                int dataMode = PhoneInformationUtil.SATELLITE_DATA_SUPPORT_ONLY_RESTRICTED;
                 mViewModel.setSatelliteDataMode(checkedId, mPhoneId);
                 switch (checkedId) {
                     case R.id.satellite_data_restricted:
-                        dataMode = CarrierConfigManager.SATELLITE_DATA_SUPPORT_ONLY_RESTRICTED;
+                        dataMode = PhoneInformationUtil.SATELLITE_DATA_SUPPORT_ONLY_RESTRICTED;
                         break;
                     case R.id.satellite_data_constrained:
                         dataMode =
-                                CarrierConfigManager.SATELLITE_DATA_SUPPORT_BANDWIDTH_CONSTRAINED;
+                                PhoneInformationUtil.SATELLITE_DATA_SUPPORT_BANDWIDTH_CONSTRAINED;
                         break;
                     case R.id.satellite_data_unConstrained:
-                        dataMode = CarrierConfigManager.SATELLITE_DATA_SUPPORT_ALL;
+                        dataMode = PhoneInformationUtil.SATELLITE_DATA_SUPPORT_ALL;
+                        break;
+                    case R.id.satellite_data_purchaseMode:
+                        dataMode = PhoneInformationUtil.SATELLITE_DATA_SUPPORT_PURCHASE_ONLY;
                         break;
                 }
                 log("satData: OnCheckedChangeListener setting dataMode = " + dataMode);
