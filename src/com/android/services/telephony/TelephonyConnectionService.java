@@ -2187,8 +2187,7 @@ public class TelephonyConnectionService extends ConnectionService {
             return Connection.createCanceledConnection();
         } else {
             connection.updateState();
-            if (!mFeatureFlags.supportSameUriConferenceSrvcc()
-                    && mTelephonyConferenceController.shouldRecalculate()) {
+            if (mTelephonyConferenceController.shouldRecalculate()) {
                 mTelephonyConferenceController.recalculate();
             }
             return connection;
