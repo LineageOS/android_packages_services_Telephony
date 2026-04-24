@@ -876,6 +876,8 @@
     <string name="satellite_data_restricted_string" msgid="8729402021843670205">"제한됨"</string>
     <string name="satellite_data_constrained_string" msgid="4594481912792241881">"한정됨"</string>
     <string name="satellite_data_unConstrained_string" msgid="3957333012703408141">"무제한"</string>
+    <!-- no translation found for satellite_data_purchaseMode_string (6679321502869610051) -->
+    <skip />
     <string name="esos_satellite_string" msgid="7274794226125968657">"실제 위성 eSOS 모드 테스트(디버그 빌드만 해당)"</string>
     <string name="esos_satellite_label" msgid="4640776617354089322">"실제 위성 eSOS 모드 테스트"</string>
     <string name="satellite_enable_non_emergency_mode_string" msgid="9005332650950637932">"실제 위성 비eSOS 모드 테스트(디버그 빌드만 해당)"</string>

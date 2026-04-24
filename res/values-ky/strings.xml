@@ -876,6 +876,8 @@
     <string name="satellite_data_restricted_string" msgid="8729402021843670205">"Чектөө коюлган"</string>
     <string name="satellite_data_constrained_string" msgid="4594481912792241881">"Чектелген"</string>
     <string name="satellite_data_unConstrained_string" msgid="3957333012703408141">"Чектөөсүз"</string>
+    <!-- no translation found for satellite_data_purchaseMode_string (6679321502869610051) -->
+    <skip />
     <string name="esos_satellite_string" msgid="7274794226125968657">"Чыныгы спутник eSOS режимин сыноо (Мүчүлүштүктөрдү оңдоо үчүн гана)"</string>
     <string name="esos_satellite_label" msgid="4640776617354089322">"Чыныгы спутник eSOS режимин сыноо"</string>
     <string name="satellite_enable_non_emergency_mode_string" msgid="9005332650950637932">"eSOS болбогон чыныгы спутник режимин сыноо (Мүчүлүштүктөрдү оңдоо үчүн гана)"</string>
