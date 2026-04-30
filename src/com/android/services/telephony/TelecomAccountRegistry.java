@@ -596,8 +596,14 @@ public class TelecomAccountRegistry {
 
             Set <PhoneAccountHandle> simultaneousCallingHandles =
                     mSimultaneousCallSupportedSubIds.stream()
-                            .map(subscriptionId -> PhoneUtils.makePstnPhoneAccountHandleWithId(
-                                    String.valueOf(subscriptionId), userToRegister))
+                            .map(subscriptionId -> {
+                                Phone p = PhoneFactory.getPhone(
+                                        SubscriptionManager.getPhoneId(subscriptionId));
+                                UserHandle userHandle = p != null
+                                        ? p.getUserHandle() : userToRegister;
+                                return PhoneUtils.makePstnPhoneAccountHandleWithId(
+                                        String.valueOf(subscriptionId), userHandle);
+                            })
                             .collect(Collectors.toSet());
             accountBuilder.setSimultaneousCallingRestriction(simultaneousCallingHandles);
 

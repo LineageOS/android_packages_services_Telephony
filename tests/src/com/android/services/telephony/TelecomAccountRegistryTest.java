@@ -28,6 +28,7 @@ import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.never;
 
 import android.content.BroadcastReceiver;
+import android.content.ComponentName;
 import android.content.ContentProvider;
 import android.content.ContentResolver;
 import android.content.Context;
@@ -72,6 +73,8 @@ import org.junit.runner.RunWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.Mockito;
+
+import java.util.Set;
 
 @RunWith(AndroidTestingRunner.class)
 @TestableLooper.RunWithLooper(setAsMainLooper = true)
@@ -429,6 +432,19 @@ public class TelecomAccountRegistryTest extends TelephonyTestBase {
         return phoneAccountArgumentCaptor.getValue();
     }
 
+    private PhoneAccount verifyAndCaptureRegisteredPhoneAccount(String accountId) {
+        ArgumentCaptor<PhoneAccount> phoneAccountArgumentCaptor =
+                ArgumentCaptor.forClass(PhoneAccount.class);
+        verify(mTelecomManager, timeout(TIMEOUT).atLeastOnce()).registerPhoneAccount(
+                phoneAccountArgumentCaptor.capture());
+        for (PhoneAccount account : phoneAccountArgumentCaptor.getAllValues()) {
+            if (account.getAccountHandle().getId().equals(accountId)) {
+                return account;
+            }
+        }
+        return null;
+    }
+
     private void onUserSwitched(UserHandle userHandle) {
         Intent intent = new Intent(Intent.ACTION_USER_SWITCHED);
         intent.putExtra(Intent.EXTRA_USER, userHandle);
@@ -492,5 +508,33 @@ public class TelecomAccountRegistryTest extends TelephonyTestBase {
         }
         when(mPhoneGlobals.getCarrierConfigForSubId(anyInt())).thenReturn(bundle);
         mTestableLooper.processAllMessages();
+    }
+
+    @Test
+    public void testSimultaneousCallingRestriction_containsExpectedHandles() {
+        UserHandle userHandle1 = UserHandle.of(1);
+        when(mPhone.getUserHandle()).thenReturn(userHandle1);
+
+        // Mock SimultaneousCallingTracker to return multiple supported sub IDs
+        SimultaneousCallingTracker mockSct = SimultaneousCallingTracker.getInstance();
+        when(mockSct.getSubIdsSupportingSimultaneousCalling(TEST_SUB_ID))
+                .thenReturn(Set.of(TEST_SUB_ID, TEST_SUB_ID_2));
+
+        // Trigger account registration
+        onLocaleChanged();
+
+        PhoneAccount registeredAccount = verifyAndCaptureRegisteredPhoneAccount(
+                String.valueOf(TEST_SUB_ID));
+        assertThat(registeredAccount).isNotNull();
+
+        ComponentName pstnConnectionServiceName = new ComponentName("com.android.phone",
+                "com.android.services.telephony.TelephonyConnectionService");
+        PhoneAccountHandle expectedHandle1 = new PhoneAccountHandle(pstnConnectionServiceName,
+                String.valueOf(TEST_SUB_ID), userHandle1);
+        PhoneAccountHandle expectedHandle2 = new PhoneAccountHandle(pstnConnectionServiceName,
+                String.valueOf(TEST_SUB_ID_2), userHandle1);
+
+        assertThat(registeredAccount.getSimultaneousCallingRestriction()).containsExactly(
+                expectedHandle1, expectedHandle2);
     }
 }
