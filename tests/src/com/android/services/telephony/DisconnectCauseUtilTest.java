@@ -238,6 +238,10 @@ public class DisconnectCauseUtilTest extends TelephonyTestBase {
         Resources r = getResourcesForLocale(InstrumentationRegistry.getTargetContext(), Locale.US);
         assertNotEquals(
                 r.getString(R.string.callFailed_NetworkBusy), tcCause.getLabel().toString());
+        assertEquals(r.getString(R.string.callFailed_NetworkCongested),
+                tcCause.getLabel().toString());
+        assertEquals(r.getString(R.string.callFailed_NetworkCongested),
+                tcCause.getDescription().toString());
     }
 
     @Test
