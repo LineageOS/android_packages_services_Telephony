@@ -31,7 +31,7 @@
     <string name="ussdRunning" msgid="1163586813106772717">"S\'està executant el codi USSD..."</string>
     <string name="mmiCancelled" msgid="5339191899200678272">"Codi MMI cancel·lat"</string>
     <string name="cancel" msgid="8984206397635155197">"Cancel·la"</string>
-    <string name="enter_input" msgid="6193628663039958990">"El missatge USSD ha de contenir entre <xliff:g id="MIN_LEN">%1$d</xliff:g> i <xliff:g id="MAX_LEN">%2$d</xliff:g> caràcters. Torna-ho a provar."</string>
+    <string name="enter_input" msgid="6193628663039958990">"El missatge USSD ha d\'estar entre <xliff:g id="MIN_LEN">%1$d</xliff:g> i <xliff:g id="MAX_LEN">%2$d</xliff:g> caràcters. Torna-ho a provar."</string>
     <string name="manageConferenceLabel" msgid="8415044818156353233">"Gestiona la trucada de conferència"</string>
     <string name="ok" msgid="7818974223666140165">"D\'acord"</string>
     <string name="audio_mode_speaker" msgid="243689733219312360">"Altaveu"</string>
