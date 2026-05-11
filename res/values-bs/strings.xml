@@ -809,7 +809,8 @@
     <string name="messageCallBarring" msgid="5537730400652466912">"Unesite lozinku"</string>
     <string name="call_barring_settings" msgid="4616607285790258919">"Postavke zabrane poziva"</string>
     <string name="callFailed_NetworkBusy" msgid="5437103975842913681">"Mreža je zauzeta. Pokušajte ponovo pozvati kasnije."</string>
-    <string name="callFailed_NetworkCongested" msgid="6801283142342775380">"Mreža je preopterećena. Kontaktirajte svog mobilnog operatera za pomoć."</string>
+    <!-- no translation found for callFailed_NetworkCongested (6435774140964732036) -->
+    <skip />
     <string name="supp_service_notification_call_deflected" msgid="4980942818105909813">"Poziv je preusmjeren."</string>
     <string name="supp_service_notification_call_forwarded" msgid="7102930311735433088">"Poziv je proslijeđen."</string>
     <string name="supp_service_notification_call_waiting" msgid="4577403881609445324">"Poziv je na čekanju."</string>
@@ -892,7 +893,8 @@
     <string name="radio_info_ims_reg_status_not_registered" msgid="8045821447288876085">"Nije registrirano"</string>
     <string name="radio_info_ims_feature_status_available" msgid="6493200914756969292">"Dostupno"</string>
     <string name="radio_info_ims_feature_status_unavailable" msgid="8930391136839759778">"Nedostupno"</string>
-    <string name="radio_info_ims_reg_status" msgid="25582845222446390">"IMS registracija: <xliff:g id="STATUS">%1$s</xliff:g>\nGovor putem LTE mreže: <xliff:g id="AVAILABILITY_0">%2$s</xliff:g>\nGovor putem WiFi mreže: <xliff:g id="AVAILABILITY_1">%3$s</xliff:g>\nVideo pozivi: <xliff:g id="AVAILABILITY_2">%4$s</xliff:g>\nUT interfejs: <xliff:g id="AVAILABILITY_3">%5$s</xliff:g>"</string>
+    <!-- no translation found for radio_info_ims_reg_status (6148299348990353595) -->
+    <skip />
     <string name="radioInfo_service_in" msgid="45753418231446400">"Aktivno"</string>
     <string name="radioInfo_service_out" msgid="287972405416142312">"Ne radi"</string>
     <string name="radioInfo_service_emergency" msgid="4763879891415016848">"Samo hitni pozivi"</string>
@@ -994,6 +996,10 @@
     <string name="nb_iot_config_viewer" msgid="1427724000750959794">"Preglednik konfiguracije NB-IOT-a"</string>
     <string name="ims_registration_value" msgid="3195763957048314776">"Registracija IMS-a:"</string>
     <string name="voice_over_lte_value" msgid="1317318233598235658">"Glasovni poziv putem LTE-a:"</string>
+    <!-- no translation found for voice_over_nr_value (6079800359344928663) -->
+    <skip />
+    <!-- no translation found for voice_over_xsim_value (7006166015206853203) -->
+    <skip />
     <string name="voice_over_wifi_value" msgid="4958925307364093356">"Glasovni poziv putem WiFi-ja:"</string>
     <string name="video_calling_value" msgid="156519861684819255">"Video pozivi:"</string>
     <string name="ut_interface_value" msgid="9038789989481463774">"UT interfejs:"</string>

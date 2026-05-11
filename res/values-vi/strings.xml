@@ -809,7 +809,8 @@
     <string name="messageCallBarring" msgid="5537730400652466912">"Nhập mật khẩu"</string>
     <string name="call_barring_settings" msgid="4616607285790258919">"Cài đặt chặn cuộc gọi"</string>
     <string name="callFailed_NetworkBusy" msgid="5437103975842913681">"Tất cả các nhân viên hỗ trợ hiện đang bận. Vui lòng thử gọi lại sau."</string>
-    <string name="callFailed_NetworkCongested" msgid="6801283142342775380">"Đang nghẽn mạng. Hãy liên hệ với nhà mạng di động để được trợ giúp."</string>
+    <!-- no translation found for callFailed_NetworkCongested (6435774140964732036) -->
+    <skip />
     <string name="supp_service_notification_call_deflected" msgid="4980942818105909813">"Đã chuyển hướng cuộc gọi."</string>
     <string name="supp_service_notification_call_forwarded" msgid="7102930311735433088">"Đã chuyển tiếp cuộc gọi."</string>
     <string name="supp_service_notification_call_waiting" msgid="4577403881609445324">"Cuộc gọi đang chờ."</string>
@@ -892,7 +893,8 @@
     <string name="radio_info_ims_reg_status_not_registered" msgid="8045821447288876085">"Chưa đăng ký"</string>
     <string name="radio_info_ims_feature_status_available" msgid="6493200914756969292">"Có sẵn"</string>
     <string name="radio_info_ims_feature_status_unavailable" msgid="8930391136839759778">"Không có sẵn"</string>
-    <string name="radio_info_ims_reg_status" msgid="25582845222446390">"Đăng ký IMS: <xliff:g id="STATUS">%1$s</xliff:g>\nThoại qua LTE: <xliff:g id="AVAILABILITY_0">%2$s</xliff:g>\nThoại qua Wi-Fi: <xliff:g id="AVAILABILITY_1">%3$s</xliff:g>\nGọi video: <xliff:g id="AVAILABILITY_2">%4$s</xliff:g>\nGiao diện UT: <xliff:g id="AVAILABILITY_3">%5$s</xliff:g>"</string>
+    <!-- no translation found for radio_info_ims_reg_status (6148299348990353595) -->
+    <skip />
     <string name="radioInfo_service_in" msgid="45753418231446400">"Đang sử dụng"</string>
     <string name="radioInfo_service_out" msgid="287972405416142312">"Không có dịch vụ"</string>
     <string name="radioInfo_service_emergency" msgid="4763879891415016848">"Chỉ cuộc gọi khẩn cấp"</string>
@@ -994,6 +996,10 @@
     <string name="nb_iot_config_viewer" msgid="1427724000750959794">"Trình xem cấu hình NB-IOT"</string>
     <string name="ims_registration_value" msgid="3195763957048314776">"Số đăng ký IMS:"</string>
     <string name="voice_over_lte_value" msgid="1317318233598235658">"Gọi thoại qua LTE:"</string>
+    <!-- no translation found for voice_over_nr_value (6079800359344928663) -->
+    <skip />
+    <!-- no translation found for voice_over_xsim_value (7006166015206853203) -->
+    <skip />
     <string name="voice_over_wifi_value" msgid="4958925307364093356">"Gọi thoại qua Wi-Fi:"</string>
     <string name="video_calling_value" msgid="156519861684819255">"Gọi video:"</string>
     <string name="ut_interface_value" msgid="9038789989481463774">"Giao diện UT:"</string>

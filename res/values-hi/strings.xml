@@ -809,7 +809,7 @@
     <string name="messageCallBarring" msgid="5537730400652466912">"पासवर्ड डालें"</string>
     <string name="call_barring_settings" msgid="4616607285790258919">"कॉल रोकें सुविधा की सेटिंग"</string>
     <string name="callFailed_NetworkBusy" msgid="5437103975842913681">"नेटवर्क व्यस्त है. कृपया बाद में दोबारा कॉल करें."</string>
-    <string name="callFailed_NetworkCongested" msgid="6801283142342775380">"नेटवर्क व्यस्त है. मदद के लिए अपने मोबाइल ऑपरेटर से संपर्क करें."</string>
+    <string name="callFailed_NetworkCongested" msgid="6435774140964732036">"नेटवर्क व्यस्त है. कृपया बाद में दोबारा कॉल करें."</string>
     <string name="supp_service_notification_call_deflected" msgid="4980942818105909813">"कॉल दूसरे नंबर पर भेजे जाने के बजाय खुद को आ गया."</string>
     <string name="supp_service_notification_call_forwarded" msgid="7102930311735433088">"कॉल दूसरे नंबर पर भेजा गया."</string>
     <string name="supp_service_notification_call_waiting" msgid="4577403881609445324">"कॉल प्रतीक्षा में है."</string>
@@ -892,7 +892,8 @@
     <string name="radio_info_ims_reg_status_not_registered" msgid="8045821447288876085">"रजिस्टर नहीं किया हुआ है"</string>
     <string name="radio_info_ims_feature_status_available" msgid="6493200914756969292">"उपलब्ध है"</string>
     <string name="radio_info_ims_feature_status_unavailable" msgid="8930391136839759778">"उपलब्ध नहीं है"</string>
-    <string name="radio_info_ims_reg_status" msgid="25582845222446390">"आईएमएस रजिस्ट्रेशन: <xliff:g id="STATUS">%1$s</xliff:g>\nवॉइस ओवर एलटीई: <xliff:g id="AVAILABILITY_0">%2$s</xliff:g>\nवॉइस ओवर वाई-फ़ाई: <xliff:g id="AVAILABILITY_1">%3$s</xliff:g>\nवीडियो कॉलिंग: <xliff:g id="AVAILABILITY_2">%4$s</xliff:g>\nयूटी इंटरफ़ेस: <xliff:g id="AVAILABILITY_3">%5$s</xliff:g>"</string>
+    <!-- no translation found for radio_info_ims_reg_status (6148299348990353595) -->
+    <skip />
     <string name="radioInfo_service_in" msgid="45753418231446400">"सेवा में है"</string>
     <string name="radioInfo_service_out" msgid="287972405416142312">"सेवा में नहीं"</string>
     <string name="radioInfo_service_emergency" msgid="4763879891415016848">"सिर्फ़ आपातकालीन कॉल"</string>
@@ -994,6 +995,10 @@
     <string name="nb_iot_config_viewer" msgid="1427724000750959794">"एनबी-आईओटी कॉन्फ़िगरेशन व्यूअर"</string>
     <string name="ims_registration_value" msgid="3195763957048314776">"आईएमएस रजिस्ट्रेशन:"</string>
     <string name="voice_over_lte_value" msgid="1317318233598235658">"वॉइस ओवर LTE:"</string>
+    <!-- no translation found for voice_over_nr_value (6079800359344928663) -->
+    <skip />
+    <!-- no translation found for voice_over_xsim_value (7006166015206853203) -->
+    <skip />
     <string name="voice_over_wifi_value" msgid="4958925307364093356">"वॉइस-ओवर वाई-फ़ाई:"</string>
     <string name="video_calling_value" msgid="156519861684819255">"वीडियो कॉल किया जा रहा है:"</string>
     <string name="ut_interface_value" msgid="9038789989481463774">"यूटी इंटरफ़ेस:"</string>
