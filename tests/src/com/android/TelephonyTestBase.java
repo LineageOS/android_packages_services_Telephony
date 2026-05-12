@@ -108,6 +108,9 @@ public class TelephonyTestBase {
         replaceInstance(PhoneFactory.class, "sMetricsCollector", null, mMetricsCollector);
         replaceInstance(SatelliteController.class, "sInstance", null,
                 Mockito.mock(SatelliteController.class));
+        replaceInstance(com.android.internal.telephony.emergency.EmergencyStateTracker.class,
+                "INSTANCE", null,
+                Mockito.mock(com.android.internal.telephony.emergency.EmergencyStateTracker.class));
 
         doReturn(Mockito.mock(PersistAtomsStorage.class)).when(mMetricsCollector).getAtomsStorage();
 
