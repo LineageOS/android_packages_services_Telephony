@@ -8364,7 +8364,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
     public void requestModemActivityInfo(ResultReceiver result) {
         enforceModifyPermission();
 
-        if (!mApp.getResources().getBoolean(
+        if (mApp.getBaseContext() != null && !mApp.getResources().getBoolean(
                     com.android.internal.R.bool.config_force_phone_globals_creation)) {
             enforceTelephonyFeatureWithException(getCurrentPackageName(),
                     PackageManager.FEATURE_TELEPHONY, "requestModemActivityInfo");
@@ -10431,6 +10431,9 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
      */
     @Override
     public @Nullable String getCurrentPackageName() {
+        if (mApp.getBaseContext() == null) {
+            return null;
+        }
         PackageManager pm;
         try {
             pm = mApp.getBaseContext().createContextAsUser(
