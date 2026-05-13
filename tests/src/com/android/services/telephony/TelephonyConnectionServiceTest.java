@@ -62,6 +62,7 @@ import android.net.Uri;
 import android.os.AsyncResult;
 import android.os.Bundle;
 import android.os.Handler;
+import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.telecom.Conference;
@@ -2033,6 +2034,7 @@ public class TelephonyConnectionServiceTest extends TelephonyTestBase {
 
     @Test
     @SmallTest
+    @DisableFlags(Flags.FLAG_KEY_2G_TOGGLE_EMERGENCY)
     public void testCreateOutgoingConnection_emergencyCall_disable2gToggleEmergencyFlag()
             throws Exception {
         doReturn(false).when(mFeatureFlags).key2gToggleEmergency();
