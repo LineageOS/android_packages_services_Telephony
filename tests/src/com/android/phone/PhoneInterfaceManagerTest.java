@@ -1358,6 +1358,78 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
                 anyBoolean(), anyBoolean(), any());
     }
 
+    private void setupMockApp() throws Exception {
+        java.lang.reflect.Field field = PhoneInterfaceManager.class.getDeclaredField("mApp");
+        field.setAccessible(true);
+        try {
+            java.lang.reflect.Field modifiersField =
+                    java.lang.reflect.Field.class.getDeclaredField("accessFlags");
+            modifiersField.setAccessible(true);
+            modifiersField.setInt(field, field.getModifiers() & ~java.lang.reflect.Modifier.FINAL);
+        } catch (NoSuchFieldException e) {
+            // accessFlags field might not exist on some JVM implementations
+            // but exists on Android/Dalvik.
+        }
+        field.set(mPhoneInterfaceManager, mPhoneGlobals);
+
+        java.lang.reflect.Field sInstanceField =
+                PhoneInterfaceManager.class.getDeclaredField("sInstance");
+        sInstanceField.setAccessible(true);
+        PhoneInterfaceManager sInstance = (PhoneInterfaceManager) sInstanceField.get(null);
+        if (sInstance != null) {
+            field.set(sInstance, mPhoneGlobals);
+        }
+    }
+
+    @Test
+    public void testSetDataEnabledForReason_DevicePolicy_FlagDisabled_Success() throws Exception {
+        mSetFlagsRule.disableFlags(
+                android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_CELLULAR_DATA_USAGE);
+        setupMockApp();
+        doNothing().when(mPhoneInterfaceManager).enforceModifyPermission();
+
+        // Should not throw SecurityException because flag is disabled
+        mPhoneInterfaceManager.setDataEnabledForReason(1,
+                TelephonyManager.DATA_ENABLED_REASON_DEVICE_POLICY, true, "com.test.package");
+    }
+
+    @Test
+    public void testSetDataEnabledForReason_DevicePolicy_FlagEnabled_ThrowsSecurityException()
+            throws Exception {
+        mSetFlagsRule.enableFlags(
+                android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_CELLULAR_DATA_USAGE);
+        setupMockApp();
+        doNothing().when(mPhoneInterfaceManager).enforceModifyPermission();
+        doThrow(new SecurityException("No permission")).when(mPhoneGlobals)
+                .enforceCallingOrSelfPermission(
+                        eq(android.Manifest.permission.MANAGE_DEVICE_POLICY_DATA_STATE),
+                        anyString());
+
+        // Should throw SecurityException because the caller lacks
+        // MANAGE_DEVICE_POLICY_DATA_STATE permission
+        assertThrows(SecurityException.class, () -> {
+            mPhoneInterfaceManager.setDataEnabledForReason(1,
+                    TelephonyManager.DATA_ENABLED_REASON_DEVICE_POLICY, true, "com.test.package");
+        });
+    }
+
+    @Test
+    public void testSetDataEnabledForReason_DevicePolicy_FlagEnabled_PermissionGranted_Success()
+            throws Exception {
+        mSetFlagsRule.enableFlags(
+                android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_CELLULAR_DATA_USAGE);
+        setupMockApp();
+        doNothing().when(mPhoneInterfaceManager).enforceModifyPermission();
+        doNothing().when(mPhoneGlobals)
+                .enforceCallingOrSelfPermission(
+                        eq(android.Manifest.permission.MANAGE_DEVICE_POLICY_DATA_STATE),
+                        anyString());
+
+        // Should run successfully without throwing any exception
+        mPhoneInterfaceManager.setDataEnabledForReason(1,
+                TelephonyManager.DATA_ENABLED_REASON_DEVICE_POLICY, true, "com.test.package");
+    }
+
     @Test
     public void testHandleUssdRequest_SubscriptionNotAssociatedWithUser_ThrowsSecurityException() {
         int subId = 1;
