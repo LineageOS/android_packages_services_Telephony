@@ -809,8 +809,7 @@
     <string name="messageCallBarring" msgid="5537730400652466912">"Fut fjalëkalimin"</string>
     <string name="call_barring_settings" msgid="4616607285790258919">"Cilësimet e bllokimit të telefonatave"</string>
     <string name="callFailed_NetworkBusy" msgid="5437103975842913681">"Rrjeti është i zënë. Provo ta kryesh telefonatën përsëri më vonë."</string>
-    <!-- no translation found for callFailed_NetworkCongested (6435774140964732036) -->
-    <skip />
+    <string name="callFailed_NetworkCongested" msgid="6435774140964732036">"Rrjeti është i mbingarkuar. Provo ta kryesh telefonatën përsëri më vonë."</string>
     <string name="supp_service_notification_call_deflected" msgid="4980942818105909813">"Telefonata u devijua."</string>
     <string name="supp_service_notification_call_forwarded" msgid="7102930311735433088">"Telefonata u transferua."</string>
     <string name="supp_service_notification_call_waiting" msgid="4577403881609445324">"Telefonata është në pritje."</string>
@@ -893,8 +892,7 @@
     <string name="radio_info_ims_reg_status_not_registered" msgid="8045821447288876085">"I paregjistruar"</string>
     <string name="radio_info_ims_feature_status_available" msgid="6493200914756969292">"Ofrohet"</string>
     <string name="radio_info_ims_feature_status_unavailable" msgid="8930391136839759778">"Nuk ofrohet"</string>
-    <!-- no translation found for radio_info_ims_reg_status (6148299348990353595) -->
-    <skip />
+    <string name="radio_info_ims_reg_status" msgid="6148299348990353595">"Regjistrimi i IMS-së: <xliff:g id="STATUS">%1$s</xliff:g>\nZëri nëpërmjet LTE: <xliff:g id="AVAILABILITY_0">%2$s</xliff:g>\nZëri nëpërmjet NR: <xliff:g id="AVAILABILITY_1">%3$s</xliff:g>\nZëri nëpërmjet kartave të ndërlidhura SIM: <xliff:g id="AVAILABILITY_2">%4$s</xliff:g>\nZëri nëpërmjet Wi-Fi: <xliff:g id="AVAILABILITY_3">%5$s</xliff:g>\nVideotelefonatat: <xliff:g id="AVAILABILITY_4">%6$s</xliff:g>\nNdërfaqja UT: <xliff:g id="AVAILABILITY_5">%7$s</xliff:g>"</string>
     <string name="radioInfo_service_in" msgid="45753418231446400">"Në shërbim"</string>
     <string name="radioInfo_service_out" msgid="287972405416142312">"Jashtë shërbimit"</string>
     <string name="radioInfo_service_emergency" msgid="4763879891415016848">"Vetëm telefonata urgjence"</string>
@@ -996,10 +994,8 @@
     <string name="nb_iot_config_viewer" msgid="1427724000750959794">"Shikuesi i konfigurimit të NB-IOT"</string>
     <string name="ims_registration_value" msgid="3195763957048314776">"Regjistrimi i IMS-së:"</string>
     <string name="voice_over_lte_value" msgid="1317318233598235658">"Zëri nëpërmjet LTE:"</string>
-    <!-- no translation found for voice_over_nr_value (6079800359344928663) -->
-    <skip />
-    <!-- no translation found for voice_over_xsim_value (7006166015206853203) -->
-    <skip />
+    <string name="voice_over_nr_value" msgid="6079800359344928663">"Zëri nëpërmjet NR:"</string>
+    <string name="voice_over_xsim_value" msgid="7006166015206853203">"Zëri nëpërmjet kartave të ndërlidhura SIM:"</string>
     <string name="voice_over_wifi_value" msgid="4958925307364093356">"Telefonatë zanore nëpërmjet Wi-Fi:"</string>
     <string name="video_calling_value" msgid="156519861684819255">"Videotelefonata:"</string>
     <string name="ut_interface_value" msgid="9038789989481463774">"Ndërfaqja UT:"</string>

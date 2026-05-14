@@ -809,8 +809,7 @@
     <string name="messageCallBarring" msgid="5537730400652466912">"შეიყვანეთ პაროლი"</string>
     <string name="call_barring_settings" msgid="4616607285790258919">"ზარების აკრძალვის პარამეტრები"</string>
     <string name="callFailed_NetworkBusy" msgid="5437103975842913681">"ქსელი დაკავებულია. გთხოვთ, სცადოთ დარეკვა მოგვიანებით."</string>
-    <!-- no translation found for callFailed_NetworkCongested (6435774140964732036) -->
-    <skip />
+    <string name="callFailed_NetworkCongested" msgid="6435774140964732036">"ქსელი დატვირთულია. ცადეთ დარეკვა მოგვიანებით."</string>
     <string name="supp_service_notification_call_deflected" msgid="4980942818105909813">"მოხდა ზარის აცილება."</string>
     <string name="supp_service_notification_call_forwarded" msgid="7102930311735433088">"ზარი გადამისამართდა."</string>
     <string name="supp_service_notification_call_waiting" msgid="4577403881609445324">"ზარი იცდის."</string>
@@ -893,8 +892,7 @@
     <string name="radio_info_ims_reg_status_not_registered" msgid="8045821447288876085">"არარეგისტრირებული"</string>
     <string name="radio_info_ims_feature_status_available" msgid="6493200914756969292">"ხელმისაწვდომი"</string>
     <string name="radio_info_ims_feature_status_unavailable" msgid="8930391136839759778">"მიუწვდომელია"</string>
-    <!-- no translation found for radio_info_ims_reg_status (6148299348990353595) -->
-    <skip />
+    <string name="radio_info_ims_reg_status" msgid="6148299348990353595">"IMS-ის რეგისტრაცია: <xliff:g id="STATUS">%1$s</xliff:g>\nხმა LTE-ზე: <xliff:g id="AVAILABILITY_0">%2$s</xliff:g>\nხმა NR-ზე: <xliff:g id="AVAILABILITY_1">%3$s</xliff:g>\nხმა Cross SIM-ზე: <xliff:g id="AVAILABILITY_2">%4$s</xliff:g>\nხმა Wi-Fi-ზე: <xliff:g id="AVAILABILITY_3">%5$s</xliff:g>\nვიდეოზარი: <xliff:g id="AVAILABILITY_4">%6$s</xliff:g>\nUT ინტერფეისი: <xliff:g id="AVAILABILITY_5">%7$s</xliff:g>"</string>
     <string name="radioInfo_service_in" msgid="45753418231446400">"მომსახურების არეში"</string>
     <string name="radioInfo_service_out" msgid="287972405416142312">"გასულია მომსახურების არიდან"</string>
     <string name="radioInfo_service_emergency" msgid="4763879891415016848">"მხოლოდ გადაუდებელი ზარები"</string>
@@ -996,10 +994,8 @@
     <string name="nb_iot_config_viewer" msgid="1427724000750959794">"NB-IOT კონფიგურაციის მნახველი"</string>
     <string name="ims_registration_value" msgid="3195763957048314776">"IMS რეგისტრაცია:"</string>
     <string name="voice_over_lte_value" msgid="1317318233598235658">"ხმა LTE-ზე:"</string>
-    <!-- no translation found for voice_over_nr_value (6079800359344928663) -->
-    <skip />
-    <!-- no translation found for voice_over_xsim_value (7006166015206853203) -->
-    <skip />
+    <string name="voice_over_nr_value" msgid="6079800359344928663">"ხმა NR-ზე:"</string>
+    <string name="voice_over_xsim_value" msgid="7006166015206853203">"ხმა Cross SIM-ზე:"</string>
     <string name="voice_over_wifi_value" msgid="4958925307364093356">"ხმა Wi-Fi-ზე:"</string>
     <string name="video_calling_value" msgid="156519861684819255">"ვიდეო დარეკვა:"</string>
     <string name="ut_interface_value" msgid="9038789989481463774">"UT ინტერფეისი:"</string>

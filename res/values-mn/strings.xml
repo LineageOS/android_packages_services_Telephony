@@ -809,8 +809,7 @@
     <string name="messageCallBarring" msgid="5537730400652466912">"Нууц үг оруулна уу"</string>
     <string name="call_barring_settings" msgid="4616607285790258919">"Дуудлага хаах тохиргоо"</string>
     <string name="callFailed_NetworkBusy" msgid="5437103975842913681">"Сүлжээ завгүй байна. Та дуудлагаа дараа дахин оролдоно уу."</string>
-    <!-- no translation found for callFailed_NetworkCongested (6435774140964732036) -->
-    <skip />
+    <string name="callFailed_NetworkCongested" msgid="6435774140964732036">"Сүлжээ ачаалалтай байна. Та дараа дахин залгаж үзнэ үү."</string>
     <string name="supp_service_notification_call_deflected" msgid="4980942818105909813">"Дуудлагыг шилжүүлсэн."</string>
     <string name="supp_service_notification_call_forwarded" msgid="7102930311735433088">"Дуудлагыг дамжуулсан."</string>
     <string name="supp_service_notification_call_waiting" msgid="4577403881609445324">"Дуудлагыг хүлээлгэж байна."</string>
@@ -893,8 +892,7 @@
     <string name="radio_info_ims_reg_status_not_registered" msgid="8045821447288876085">"Бүртгээгүй"</string>
     <string name="radio_info_ims_feature_status_available" msgid="6493200914756969292">"Боломжтой"</string>
     <string name="radio_info_ims_feature_status_unavailable" msgid="8930391136839759778">"Боломжгүй"</string>
-    <!-- no translation found for radio_info_ims_reg_status (6148299348990353595) -->
-    <skip />
+    <string name="radio_info_ims_reg_status" msgid="6148299348990353595">"IMS-н бүртгэл: <xliff:g id="STATUS">%1$s</xliff:g>\nVoice over LTE: <xliff:g id="AVAILABILITY_0">%2$s</xliff:g>\nVoice over NR: <xliff:g id="AVAILABILITY_1">%3$s</xliff:g>\nVoice over Cross SIM: <xliff:g id="AVAILABILITY_2">%4$s</xliff:g>\nVoice over WiFi: <xliff:g id="AVAILABILITY_3">%5$s</xliff:g>\nВидео дуудлага: <xliff:g id="AVAILABILITY_4">%6$s</xliff:g>\nUT-н интерфейс: <xliff:g id="AVAILABILITY_5">%7$s</xliff:g>"</string>
     <string name="radioInfo_service_in" msgid="45753418231446400">"Үйлчилгээнд байгаа"</string>
     <string name="radioInfo_service_out" msgid="287972405416142312">"Үйлчилгээнээс гадуур"</string>
     <string name="radioInfo_service_emergency" msgid="4763879891415016848">"Зөвхөн яаралтай дуудлага"</string>
@@ -996,10 +994,8 @@
     <string name="nb_iot_config_viewer" msgid="1427724000750959794">"NB-IOT-н тохируулгын үзэгч"</string>
     <string name="ims_registration_value" msgid="3195763957048314776">"IMS-н бүртгэл:"</string>
     <string name="voice_over_lte_value" msgid="1317318233598235658">"LTE дуу хоолой:"</string>
-    <!-- no translation found for voice_over_nr_value (6079800359344928663) -->
-    <skip />
-    <!-- no translation found for voice_over_xsim_value (7006166015206853203) -->
-    <skip />
+    <string name="voice_over_nr_value" msgid="6079800359344928663">"Voice Over NR:"</string>
+    <string name="voice_over_xsim_value" msgid="7006166015206853203">"Voice Over Cross SIM:"</string>
     <string name="voice_over_wifi_value" msgid="4958925307364093356">"Wi-Fi дуу хоолой:"</string>
     <string name="video_calling_value" msgid="156519861684819255">"Видео дуудлага:"</string>
     <string name="ut_interface_value" msgid="9038789989481463774">"UT-н интерфейс:"</string>

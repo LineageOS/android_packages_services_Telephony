@@ -809,8 +809,7 @@
     <string name="messageCallBarring" msgid="5537730400652466912">"Masukkan sandi"</string>
     <string name="call_barring_settings" msgid="4616607285790258919">"Setelan pemblokiran panggilan"</string>
     <string name="callFailed_NetworkBusy" msgid="5437103975842913681">"Jaringan sedang sibuk. Coba hubungi lagi di lain waktu."</string>
-    <!-- no translation found for callFailed_NetworkCongested (6435774140964732036) -->
-    <skip />
+    <string name="callFailed_NetworkCongested" msgid="6435774140964732036">"Jaringan sedang sibuk. Coba hubungi lagi pada lain waktu."</string>
     <string name="supp_service_notification_call_deflected" msgid="4980942818105909813">"Panggilan dialihkan."</string>
     <string name="supp_service_notification_call_forwarded" msgid="7102930311735433088">"Panggilan diteruskan."</string>
     <string name="supp_service_notification_call_waiting" msgid="4577403881609445324">"Panggilan menunggu."</string>
@@ -893,8 +892,7 @@
     <string name="radio_info_ims_reg_status_not_registered" msgid="8045821447288876085">"Tidak Terdaftar"</string>
     <string name="radio_info_ims_feature_status_available" msgid="6493200914756969292">"Tersedia"</string>
     <string name="radio_info_ims_feature_status_unavailable" msgid="8930391136839759778">"Tidak tersedia"</string>
-    <!-- no translation found for radio_info_ims_reg_status (6148299348990353595) -->
-    <skip />
+    <string name="radio_info_ims_reg_status" msgid="6148299348990353595">"Pendaftaran IMS: <xliff:g id="STATUS">%1$s</xliff:g>\nSuara melalui LTE: <xliff:g id="AVAILABILITY_0">%2$s</xliff:g>\nSuara melalui NR: <xliff:g id="AVAILABILITY_1">%3$s</xliff:g>\nSuara melalui SIM Silang: <xliff:g id="AVAILABILITY_2">%4$s</xliff:g>\nSuara melalui Wi-Fi: <xliff:g id="AVAILABILITY_3">%5$s</xliff:g>\nPanggilan Video: <xliff:g id="AVAILABILITY_4">%6$s</xliff:g>\nAntarmuka UT: <xliff:g id="AVAILABILITY_5">%7$s</xliff:g>"</string>
     <string name="radioInfo_service_in" msgid="45753418231446400">"Dalam Layanan"</string>
     <string name="radioInfo_service_out" msgid="287972405416142312">"Di Luar Area Layanan"</string>
     <string name="radioInfo_service_emergency" msgid="4763879891415016848">"Panggilan Darurat Saja"</string>
@@ -996,10 +994,8 @@
     <string name="nb_iot_config_viewer" msgid="1427724000750959794">"Penampil Konfigurasi NB-IOT"</string>
     <string name="ims_registration_value" msgid="3195763957048314776">"Pendaftaran IMS:"</string>
     <string name="voice_over_lte_value" msgid="1317318233598235658">"Suara Melalui LTE:"</string>
-    <!-- no translation found for voice_over_nr_value (6079800359344928663) -->
-    <skip />
-    <!-- no translation found for voice_over_xsim_value (7006166015206853203) -->
-    <skip />
+    <string name="voice_over_nr_value" msgid="6079800359344928663">"Suara Melalui NR:"</string>
+    <string name="voice_over_xsim_value" msgid="7006166015206853203">"Suara Melalui Lintas SIM:"</string>
     <string name="voice_over_wifi_value" msgid="4958925307364093356">"Suara Melalui Wi-Fi:"</string>
     <string name="video_calling_value" msgid="156519861684819255">"Panggilan Video:"</string>
     <string name="ut_interface_value" msgid="9038789989481463774">"Antarmuka UT:"</string>

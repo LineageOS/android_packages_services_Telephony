@@ -809,8 +809,7 @@
     <string name="messageCallBarring" msgid="5537730400652466912">"Įveskite slaptažodį"</string>
     <string name="call_barring_settings" msgid="4616607285790258919">"Skambučių blokavimo nustatymai"</string>
     <string name="callFailed_NetworkBusy" msgid="5437103975842913681">"Tinklas užimtas. Vėliau pabandykite dar kartą paskambinti."</string>
-    <!-- no translation found for callFailed_NetworkCongested (6435774140964732036) -->
-    <skip />
+    <string name="callFailed_NetworkCongested" msgid="6435774140964732036">"Tinklas perpildytas. Vėliau bandykite dar kartą paskambinti."</string>
     <string name="supp_service_notification_call_deflected" msgid="4980942818105909813">"Skambutis nukreiptas."</string>
     <string name="supp_service_notification_call_forwarded" msgid="7102930311735433088">"Skambutis peradresuojamas."</string>
     <string name="supp_service_notification_call_waiting" msgid="4577403881609445324">"Laukiantis skambutis."</string>
@@ -893,8 +892,7 @@
     <string name="radio_info_ims_reg_status_not_registered" msgid="8045821447288876085">"Neregistruoti naudotojai"</string>
     <string name="radio_info_ims_feature_status_available" msgid="6493200914756969292">"Pasiekiama"</string>
     <string name="radio_info_ims_feature_status_unavailable" msgid="8930391136839759778">"Nepasiekiama"</string>
-    <!-- no translation found for radio_info_ims_reg_status (6148299348990353595) -->
-    <skip />
+    <string name="radio_info_ims_reg_status" msgid="6148299348990353595">"IMS registracija: <xliff:g id="STATUS">%1$s</xliff:g>\nBalso skambučiai naudojant LTE: <xliff:g id="AVAILABILITY_0">%2$s</xliff:g>\nBalso skambučiai naudojant NR: <xliff:g id="AVAILABILITY_1">%3$s</xliff:g>\nBalso skambučiai naudojant kelias SIM korteles: <xliff:g id="AVAILABILITY_2">%4$s</xliff:g>\nBalso skambučiai naudojant „Wi-Fi“: <xliff:g id="AVAILABILITY_3">%5$s</xliff:g>\nVaizdo skambučiai: <xliff:g id="AVAILABILITY_4">%6$s</xliff:g>\nUT sąsaja: <xliff:g id="AVAILABILITY_5">%7$s</xliff:g>"</string>
     <string name="radioInfo_service_in" msgid="45753418231446400">"Aptarnaujama"</string>
     <string name="radioInfo_service_out" msgid="287972405416142312">"Paslaugos neteikiamos"</string>
     <string name="radioInfo_service_emergency" msgid="4763879891415016848">"Tik skambučiai pagalbos numeriu"</string>
@@ -996,10 +994,8 @@
     <string name="nb_iot_config_viewer" msgid="1427724000750959794">"NB-IOT konfigūracijos peržiūros priemonė"</string>
     <string name="ims_registration_value" msgid="3195763957048314776">"IMS registracija:"</string>
     <string name="voice_over_lte_value" msgid="1317318233598235658">"Balsas naud. LTE:"</string>
-    <!-- no translation found for voice_over_nr_value (6079800359344928663) -->
-    <skip />
-    <!-- no translation found for voice_over_xsim_value (7006166015206853203) -->
-    <skip />
+    <string name="voice_over_nr_value" msgid="6079800359344928663">"Balso skambučiai naudojant NR:"</string>
+    <string name="voice_over_xsim_value" msgid="7006166015206853203">"Balso skambučiai naudojant kelias SIM korteles:"</string>
     <string name="voice_over_wifi_value" msgid="4958925307364093356">"Balsas naudojant „Wi-Fi“:"</string>
     <string name="video_calling_value" msgid="156519861684819255">"Vaizdo skambutis:"</string>
     <string name="ut_interface_value" msgid="9038789989481463774">"UT sąsaja:"</string>

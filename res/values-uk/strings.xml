@@ -809,8 +809,7 @@
     <string name="messageCallBarring" msgid="5537730400652466912">"Введіть пароль"</string>
     <string name="call_barring_settings" msgid="4616607285790258919">"Налаштування заборони дзвінків"</string>
     <string name="callFailed_NetworkBusy" msgid="5437103975842913681">"Мережа зайнята. Зателефонуйте пізніше."</string>
-    <!-- no translation found for callFailed_NetworkCongested (6435774140964732036) -->
-    <skip />
+    <string name="callFailed_NetworkCongested" msgid="6435774140964732036">"Мережа перевантажена. Зателефонуйте пізніше."</string>
     <string name="supp_service_notification_call_deflected" msgid="4980942818105909813">"Виклик переспрямовано."</string>
     <string name="supp_service_notification_call_forwarded" msgid="7102930311735433088">"Виклик переадресовано."</string>
     <string name="supp_service_notification_call_waiting" msgid="4577403881609445324">"Очікування відповіді."</string>
@@ -893,8 +892,7 @@
     <string name="radio_info_ims_reg_status_not_registered" msgid="8045821447288876085">"Не зареєстровано"</string>
     <string name="radio_info_ims_feature_status_available" msgid="6493200914756969292">"Доступно"</string>
     <string name="radio_info_ims_feature_status_unavailable" msgid="8930391136839759778">"Недоступно"</string>
-    <!-- no translation found for radio_info_ims_reg_status (6148299348990353595) -->
-    <skip />
+    <string name="radio_info_ims_reg_status" msgid="6148299348990353595">"Реєстрація IMS: <xliff:g id="STATUS">%1$s</xliff:g>\nГолос через LTE: <xliff:g id="AVAILABILITY_0">%2$s</xliff:g>\nГолос через NR: <xliff:g id="AVAILABILITY_1">%3$s</xliff:g>\nГолос через Cross SIM: <xliff:g id="AVAILABILITY_2">%4$s</xliff:g>\nГолос через Wi-Fi: <xliff:g id="AVAILABILITY_3">%5$s</xliff:g>\nВідеодзвінки: <xliff:g id="AVAILABILITY_4">%6$s</xliff:g>\nІнтерфейс UT: <xliff:g id="AVAILABILITY_5">%7$s</xliff:g>"</string>
     <string name="radioInfo_service_in" msgid="45753418231446400">"Працює"</string>
     <string name="radioInfo_service_out" msgid="287972405416142312">"Не працює"</string>
     <string name="radioInfo_service_emergency" msgid="4763879891415016848">"Лише екстрені виклики"</string>
@@ -996,10 +994,8 @@
     <string name="nb_iot_config_viewer" msgid="1427724000750959794">"Засіб перегляду налаштувань NB-IoT"</string>
     <string name="ims_registration_value" msgid="3195763957048314776">"Реєстрація IMS:"</string>
     <string name="voice_over_lte_value" msgid="1317318233598235658">"Голос через LTE:"</string>
-    <!-- no translation found for voice_over_nr_value (6079800359344928663) -->
-    <skip />
-    <!-- no translation found for voice_over_xsim_value (7006166015206853203) -->
-    <skip />
+    <string name="voice_over_nr_value" msgid="6079800359344928663">"Голос через NR:"</string>
+    <string name="voice_over_xsim_value" msgid="7006166015206853203">"Голос через Cross SIM:"</string>
     <string name="voice_over_wifi_value" msgid="4958925307364093356">"Голосовий дзвінок через Wi-Fi:"</string>
     <string name="video_calling_value" msgid="156519861684819255">"Відеодзвінок:"</string>
     <string name="ut_interface_value" msgid="9038789989481463774">"Інтерфейс UT:"</string>
