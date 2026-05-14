@@ -2885,7 +2885,7 @@ abstract class TelephonyConnection extends Connection implements Holdable, Commu
     /**
      * Determines if the current connection is cross sim calling
      */
-    private boolean isCrossSimCall() {
+    boolean isCrossSimCall() {
         return mOriginalConnection != null
                 && mOriginalConnection.getPhoneType() == PhoneConstants.PHONE_TYPE_IMS
                 && mOriginalConnection instanceof ImsPhoneConnection
