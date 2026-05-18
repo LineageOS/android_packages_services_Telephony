@@ -935,4 +935,36 @@ public class ImsConferenceTest extends TelephonyTestBase {
         assertFalse(ImsConference.isParticipantHost(null, null));
         assertFalse(ImsConference.isParticipantHost(new Uri[0], null));
     }
+
+    /**
+     * Verifies that ImsConference correctly suppresses the WiFi status hints
+     * if the call is a Cross-SIM call, even if the underlying connection is WiFi.
+     */
+    @Test
+    @SmallTest
+    public void testStatusHintsWithCrossSim() {
+        when(mMockTelecomAccountRegistry.isUsingSimCallManager(any(PhoneAccountHandle.class)))
+                .thenReturn(false);
+
+        // Case 1: WiFi is true, Cross-SIM is true -> Status hints should be suppressed (null)
+        mConferenceHost.setIsWifi(true);
+        mConferenceHost.setIsCrossSimCall(true);
+
+        ImsConference imsConference1 = new ImsConference(mMockTelecomAccountRegistry,
+                mMockTelephonyConnectionServiceProxy, mConferenceHost,
+                null /* phoneAccountHandle */, () -> true /* featureFlagProxy */,
+                new ImsConference.CarrierConfiguration.Builder().build());
+
+        assertEquals(null, imsConference1.getStatusHints());
+
+        // Case 2: WiFi is true, Cross-SIM is false -> Status hints should NOT be null
+        mConferenceHost.setIsCrossSimCall(false);
+
+        ImsConference imsConference2 = new ImsConference(mMockTelecomAccountRegistry,
+                mMockTelephonyConnectionServiceProxy, mConferenceHost,
+                null /* phoneAccountHandle */, () -> true /* featureFlagProxy */,
+                new ImsConference.CarrierConfiguration.Builder().build());
+
+        assertNotNull(imsConference2.getStatusHints());
+    }
 }

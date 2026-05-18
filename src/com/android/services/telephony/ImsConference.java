@@ -1584,7 +1584,7 @@ public class ImsConference extends TelephonyConferenceBase implements Holdable {
             return;
         }
 
-        if (mConferenceHost.isWifi()) {
+        if (mConferenceHost.isWifi() && !mConferenceHost.isCrossSimCall()) {
             Phone phone = mConferenceHost.getPhone();
             if (phone != null) {
                 Context context = phone.getContext();
