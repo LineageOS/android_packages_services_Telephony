@@ -1146,7 +1146,7 @@ public class TelephonyConnectionService extends ConnectionService {
         Log.i(this, "onCreateOutgoingConnection, request: " + request);
 
         Uri handle = request.getAddress();
-        boolean isAdhocConference = request.isAdhocConferenceCall();
+        final boolean isAdhocConference = request.isAdhocConferenceCall();
 
         if (!isAdhocConference && handle == null) {
             Log.d(this, "onCreateOutgoingConnection, handle is null");
@@ -1258,10 +1258,11 @@ public class TelephonyConnectionService extends ConnectionService {
                 /* Note: when not an emergency, handle can be null for unknown callers */
                 handle == null ? null : handle.getSchemeSpecificPart());
 
-        boolean needToTurnOffSatellite = shouldExitSatelliteModeForEmergencyCall(isEmergencyNumber);
+        final boolean needToTurnOffSatellite = shouldExitSatelliteModeForEmergencyCall(
+                isEmergencyNumber);
 
         boolean isPhoneWifiCallingEnabled = phone != null && phone.isWifiCallingEnabled();
-        boolean needToTurnOnRadio = (isEmergencyNumber && (!isRadioOn() || isAirplaneModeOn))
+        final boolean needToTurnOnRadio = (isEmergencyNumber && (!isRadioOn() || isAirplaneModeOn))
                 || (isRadioPowerDownOnBluetooth() && !isPhoneWifiCallingEnabled);
 
         if (mSatelliteController.isSatelliteEnabledOrBeingEnabled()) {
