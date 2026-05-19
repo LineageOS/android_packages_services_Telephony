@@ -61,12 +61,12 @@ import static org.mockito.Mockito.when;
 import android.Manifest;
 import android.app.AppOpsManager;
 import android.app.role.RoleManager;
-import android.content.pm.ApplicationInfo;
 import android.compat.testing.PlatformCompatChangeRule;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
+import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.content.pm.ServiceInfo;
@@ -77,6 +77,7 @@ import android.os.Message;
 import android.os.ParcelableException;
 import android.os.Process;
 import android.os.ResultReceiver;
+import android.os.SystemClock;
 import android.os.UserHandle;
 import android.os.WorkSource;
 import android.platform.test.annotations.DisableFlags;
@@ -111,8 +112,10 @@ import com.android.TelephonyTestBase;
 import com.android.internal.telephony.CarrierPrivilegesTracker;
 import com.android.internal.telephony.HalVersion;
 import com.android.internal.telephony.IIntegerConsumer;
+import com.android.internal.telephony.IccCard;
 import com.android.internal.telephony.IccLogicalChannelRequest;
 import com.android.internal.telephony.Phone;
+import com.android.internal.telephony.PhoneConstants;
 import com.android.internal.telephony.PhoneFactory;
 import com.android.internal.telephony.RILConstants;
 import com.android.internal.telephony.flags.FeatureFlags;
@@ -166,7 +169,6 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
     private static final String sDebugPackageName =
             PhoneInterfaceManagerTest.class.getPackageName();
 
-    @Mock Phone mPhone;
 
     @Mock
     FeatureFlags mFeatureFlags;
@@ -174,8 +176,6 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
     PackageManager mPackageManager;
     @Mock
     private SubscriptionManagerService mSubscriptionManagerService;
-    @Mock
-    private com.android.internal.telephony.data.DataNetworkController mDataNetworkController;
 
     @Mock
     private AppOpsManager mAppOps;
@@ -2577,6 +2577,67 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
         org.junit.Assert.assertTrue(future.get());
         verify(PhoneFactory.getPhones()[0]).setRadioPowerForReason(
                 false, TelephonyManager.RADIO_POWER_REASON_THERMAL);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_CAT_SERVICE_COARSE_LOCK_DEADLOCK_FIX)
+    public void testSupplyPin_modemHang_timesOut() throws Exception {
+        // 1. Mock IccCard
+        IccCard mockIccCard = mock(IccCard.class);
+        doReturn(mockIccCard).when(mPhone).getIccCard();
+
+        // We want to simulate modem hang, so we do NOT call the callback.
+        doNothing().when(mockIccCard).supplyPin(anyString(), any(Message.class));
+
+        // 2. Lower the timeout for testing to avoid 30s wait.
+        long oldTimeout = PhoneInterfaceManager.UnlockSim.sUnlockSimTimeoutMillis;
+        PhoneInterfaceManager.UnlockSim.sUnlockSimTimeoutMillis = 100L; // 100ms
+
+        try {
+            // 3. Call the API
+            long startTime = SystemClock.elapsedRealtime();
+            int[] result = mPhoneInterfaceManager.supplyPinReportResultForSubscriber(1, "1234");
+            long endTime = SystemClock.elapsedRealtime();
+
+            // 4. Verify result is failure and it returned quickly
+            assertEquals(PhoneConstants.PIN_GENERAL_FAILURE, result[0]);
+            assertEquals(-1, result[1]); // retry count
+            assertTrue("Should timeout quickly", (endTime - startTime) < 5000);
+        } finally {
+            // Restore timeout
+            PhoneInterfaceManager.UnlockSim.sUnlockSimTimeoutMillis = oldTimeout;
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_CAT_SERVICE_COARSE_LOCK_DEADLOCK_FIX)
+    public void testSupplyPuk_modemHang_timesOut() throws Exception {
+        // 1. Mock IccCard
+        IccCard mockIccCard = mock(IccCard.class);
+        doReturn(mockIccCard).when(mPhone).getIccCard();
+
+        // We want to simulate modem hang, so we do NOT call the callback.
+        doNothing().when(mockIccCard).supplyPuk(anyString(), anyString(), any(Message.class));
+
+        // 2. Lower the timeout for testing to avoid 30s wait.
+        long oldTimeout = PhoneInterfaceManager.UnlockSim.sUnlockSimTimeoutMillis;
+        PhoneInterfaceManager.UnlockSim.sUnlockSimTimeoutMillis = 100L; // 100ms
+
+        try {
+            // 3. Call the API
+            long startTime = SystemClock.elapsedRealtime();
+            int[] result = mPhoneInterfaceManager.supplyPukReportResultForSubscriber(
+                    1, "12345678", "1234");
+            long endTime = SystemClock.elapsedRealtime();
+
+            // 4. Verify result is failure and it returned quickly
+            assertEquals(PhoneConstants.PIN_GENERAL_FAILURE, result[0]);
+            assertEquals(-1, result[1]); // retry count
+            assertTrue("Should timeout quickly", (endTime - startTime) < 5000);
+        } finally {
+            // Restore timeout
+            PhoneInterfaceManager.UnlockSim.sUnlockSimTimeoutMillis = oldTimeout;
+        }
     }
 }
 

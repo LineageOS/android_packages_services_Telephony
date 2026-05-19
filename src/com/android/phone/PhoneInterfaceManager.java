@@ -37,6 +37,7 @@ import static com.android.internal.telephony.PhoneConstants.PHONE_TYPE_GSM;
 import static com.android.internal.telephony.PhoneConstants.PHONE_TYPE_IMS;
 import static com.android.internal.telephony.PhoneConstants.SUBSCRIPTION_KEY;
 import static com.android.internal.telephony.TelephonyStatsLog.RCS_CLIENT_PROVISIONING_STATS__EVENT__CLIENT_PARAMS_SENT;
+import static com.android.internal.telephony.flags.Flags.catServiceCoarseLockDeadlockFix;
 
 import android.Manifest;
 import android.Manifest.permission;
@@ -2701,7 +2702,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
      * Helper thread to turn async call to SimCard#supplyPin into
      * a synchronous one.
      */
-    private static class UnlockSim extends Thread {
+    static class UnlockSim extends Thread {
 
         private final IccCard mSimCard;
         private final int mPhoneId;
@@ -2717,6 +2718,8 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
         private static final int SUPPLY_PIN_COMPLETE = 100;
         private static final int SUPPLY_PIN_DELAYED  = 101;
         private static final int SUPPLY_PIN_DELAYED_TIMER_IN_MILLIS = 10000;
+        @VisibleForTesting
+        static long sUnlockSimTimeoutMillis = 10000;
         private static final UUID SUPPLY_PIN_UUID = UUID.fromString(
                 "d3768135-4323-491d-a6c8-bda01fc89040");
 
@@ -2803,15 +2806,49 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
                 mSimCard.supplyPuk(puk, pin, callback);
             }
 
-            while (!mDone) {
-                try {
-                    Log.d(LOG_TAG, "wait for done");
-                    mHandler.sendEmptyMessageDelayed(SUPPLY_PIN_DELAYED,
-                            SUPPLY_PIN_DELAYED_TIMER_IN_MILLIS);
-                    wait();
-                } catch (InterruptedException e) {
-                    // Restore the interrupted status
-                    Thread.currentThread().interrupt();
+            if (catServiceCoarseLockDeadlockFix()) {
+                final long startTimeMs = SystemClock.elapsedRealtime();
+                final long endTimeMs = startTimeMs + sUnlockSimTimeoutMillis;
+
+                // For triggering anomaly detection when SIM PIN response is delayed.
+                mHandler.removeMessages(SUPPLY_PIN_DELAYED);
+                mHandler.sendEmptyMessageDelayed(SUPPLY_PIN_DELAYED,
+                        SUPPLY_PIN_DELAYED_TIMER_IN_MILLIS);
+
+                while (!mDone) {
+                    long currentTimeMs = SystemClock.elapsedRealtime();
+                    if (currentTimeMs >= endTimeMs) {
+                        Log.d(LOG_TAG, "unlockSim: timeout expired after "
+                                + sUnlockSimTimeoutMillis + "ms");
+                        mDone = true;
+                        mResult = PhoneConstants.PIN_GENERAL_FAILURE;
+                        break;
+                    }
+
+                    try {
+                        long remainingTimeMs = endTimeMs - currentTimeMs;
+                        Log.d(LOG_TAG, "unlockSim: waiting for completion, remaining: "
+                                + remainingTimeMs + " ms");
+                        wait(remainingTimeMs);
+                        Log.d(LOG_TAG, "unlockSim: wait returned, mDone=" + mDone);
+                    } catch (InterruptedException e) {
+                        Log.w(LOG_TAG, "unlockSim: interrupted while waiting");
+                        Thread.currentThread().interrupt();
+                        mResult = PhoneConstants.PIN_GENERAL_FAILURE;
+                        break;
+                    }
+                }
+            } else {
+                while (!mDone) {
+                    try {
+                        Log.d(LOG_TAG, "wait for done");
+                        mHandler.sendEmptyMessageDelayed(SUPPLY_PIN_DELAYED,
+                                SUPPLY_PIN_DELAYED_TIMER_IN_MILLIS);
+                        wait();
+                    } catch (InterruptedException e) {
+                        // Restore the interrupted status
+                        Thread.currentThread().interrupt();
+                    }
                 }
             }
             Log.d(LOG_TAG, "unlockSim done");
