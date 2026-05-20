@@ -493,7 +493,7 @@
     <string name="simContacts_title" msgid="2714029230160136647">"Velg kontakter for import"</string>
     <string name="simContacts_airplaneMode" msgid="4654884030631503808">"Slå av flymodus for å importere kontakter fra SIM-kortet."</string>
     <string name="enable_pin" msgid="967674051730845376">"Slå av/på PIN-kode for SIM-kort"</string>
-    <string name="change_pin" msgid="3657869530942905790">"Endre PIN-kode for SIM-kort"</string>
+    <string name="change_pin" msgid="3657869530942905790">"Endre PIN-koden for SIM-kortet"</string>
     <string name="enter_pin_text" msgid="3182311451978663356">"SIM-kortets PIN-kode:"</string>
     <string name="oldPinLabel" msgid="8618515202411987721">"Gammel PIN-kode"</string>
     <string name="newPinLabel" msgid="3585899083055354732">"Ny PIN-kode"</string>
