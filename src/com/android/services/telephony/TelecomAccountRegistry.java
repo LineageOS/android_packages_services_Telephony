@@ -64,9 +64,11 @@ import android.telephony.ims.stub.ImsRegistrationImplBase;
 import android.text.TextUtils;
 
 import com.android.ims.ImsManager;
+import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.telephony.ExponentialBackoff;
 import com.android.internal.telephony.Phone;
 import com.android.internal.telephony.PhoneFactory;
+import com.android.internal.telephony.ServiceStateTracker;
 import com.android.internal.telephony.SimultaneousCallingTracker;
 import com.android.internal.telephony.flags.Flags;
 import com.android.internal.telephony.subscription.SubscriptionManagerService;
@@ -136,7 +138,7 @@ public class TelecomAccountRegistry {
     private static final String EXTRA_SUPPORTS_VIDEO_CALLING_FALLBACK =
             "android.telecom.extra.SUPPORTS_VIDEO_CALLING_FALLBACK";
 
-    private Handler mHandler;
+    private final Handler mHandler;
 
     final class AccountEntry implements PstnPhoneCapabilitiesNotifier.Listener {
         private final Phone mPhone;
@@ -144,7 +146,8 @@ public class TelecomAccountRegistry {
         private SimultaneousCallingTracker mSCT;
         private final PstnIncomingCallNotifier mIncomingCallNotifier;
         private final PstnPhoneCapabilitiesNotifier mPhoneCapabilitiesNotifier;
-        private boolean mIsEmergency;
+        @VisibleForTesting
+        boolean mIsEmergency;
         private boolean mIsRttCapable;
         private boolean mIsCallComposerCapable;
         private boolean mIsAdhocConfCapable;
@@ -265,7 +268,8 @@ public class TelecomAccountRegistry {
             }
 
             try {
-                mMmTelManager.registerMmTelCapabilityCallback(mContext.getMainExecutor(),
+                mMmTelManager.registerMmTelCapabilityCallback(
+                        new HandlerExecutor(mHandler),
                         mMmtelCapabilityCallback);
             } catch (ImsException e) {
                 Log.w(this, "registerMmTelCapabilityCallback: registration failed, no ImsService"
@@ -284,7 +288,8 @@ public class TelecomAccountRegistry {
             }
 
             try {
-                mMmTelManager.registerImsRegistrationCallback(mContext.getMainExecutor(),
+                mMmTelManager.registerImsRegistrationCallback(
+                        new HandlerExecutor(mHandler),
                         mImsRegistrationCallback);
             } catch (ImsException e) {
                 Log.w(this, "registerImsRegistrationCallback: registration failed, no ImsService"
@@ -1105,7 +1110,8 @@ public class TelecomAccountRegistry {
          * Determines whether RTT is supported given the current state of the
          * device.
          */
-        private boolean isRttCurrentlySupported() {
+        @VisibleForTesting
+        boolean isRttCurrentlySupported() {
             // First check the emergency case -- if it's supported and turned on,
             // we want to present RTT as available on the emergency-only phone account
             if (mIsEmergency) {
@@ -1119,13 +1125,25 @@ public class TelecomAccountRegistry {
                     return false;
                 }
                 // Next check whether we're in or near a country that supports it
-                String country =
-                        mPhone.getServiceStateTracker().getLocaleTracker()
-                                .getLastKnownCountryIso().toLowerCase(Locale.ROOT);
+                String country = "";
+                try {
+                    ServiceStateTracker sst = mPhone.getServiceStateTracker();
+                    if (sst != null && sst.getLocaleTracker() != null) {
+                        country =
+                                sst.getLocaleTracker()
+                                        .getLastKnownCountryIso()
+                                        .toLowerCase(Locale.ROOT);
+                    }
+                } catch (RuntimeException e) {
+                    // Defensive catch for potential runtime exceptions due to async
+                    // initialization races.
+                    Log.e(this, e, "isRttCurrentlySupported: error getting country");
+                }
 
                 String[] supportedCountries = mContext.getResources().getStringArray(
                         R.array.config_simless_emergency_rtt_supported_countries);
-                if (supportedCountries == null || Arrays.stream(supportedCountries).noneMatch(
+                if (TextUtils.isEmpty(country) || supportedCountries == null
+                        || Arrays.stream(supportedCountries).noneMatch(
                         Predicate.isEqual(country))) {
                     Log.i(this, "isRttCurrentlySupported -- emergency acct and"
                             + " not supported in this country: " + country);
@@ -1263,7 +1281,6 @@ public class TelecomAccountRegistry {
         public void onSubscriptionsChanged() {
             if (mSubscriptionListenerState != LISTENER_STATE_REGISTERED) {
                 mRegisterSubscriptionListenerBackoff.stop();
-                mHandlerThread.quitSafely();
             }
             mSubscriptionListenerState = LISTENER_STATE_REGISTERED;
 
@@ -1304,13 +1321,8 @@ public class TelecomAccountRegistry {
         @Override
         public void onReceive(Context context, Intent intent) {
             // Perform the operations via a handler so that we don't perform expensive operations
-            // on the main thread while holding up the broadcast. Instead post it on the handler
-            // instantiated on the main looper and using goAsync, allow this to be processed
-            // with an extended timeout (60s for bg broadcast) as a short term fix.
-            // Todo: b/455592276 to investigate a long term solution to move these ops onto a
-            // separate thread instead of the main thread. Doing so has caused several issues
-            // so we need to investigate the current dependencies in order to make a safe
-            // transition.
+            // on the main thread while holding up the broadcast. Instead post it on the background
+            // handler and using goAsync, allow this to be processed with an extended timeout.
             final PendingResult result = goAsync();
             mHandler.post(() -> {
                 try {
@@ -1349,11 +1361,6 @@ public class TelecomAccountRegistry {
         public void onReceive(Context context, Intent intent) {
             // Perform the operations via a handler so that we don't perform expensive operations
             // on the main thread and potentially cause an ANR.
-            // Todo: b/455592276 to investigate a long term solution to move these ops onto a
-            // separate thread instead of the main thread. Doing so has caused several issues
-            // so we need to investigate the current dependencies in order to make a safe
-            // transition. Currently, we'll only extend the timer by 2x but that doesn't
-            // necessarily prevent future ANRs and can hold up other broadcasts in the process.
             final PendingResult result = goAsync();
             mHandler.post(() -> {
                 try {
@@ -1417,12 +1424,14 @@ public class TelecomAccountRegistry {
     private List<AccountEntry> mAccounts = new LinkedList<AccountEntry>();
     private final Object mAccountsLock = new Object();
     private int mSubscriptionListenerState = LISTENER_STATE_UNREGISTERED;
-    private int mServiceState = ServiceState.STATE_POWER_OFF;
-    private int mActiveDataSubscriptionId = SubscriptionManager.INVALID_SUBSCRIPTION_ID;
-    private boolean mDoesUserSupportVideoCalling =
+    private volatile int mServiceState = ServiceState.STATE_POWER_OFF;
+    private volatile int mActiveDataSubscriptionId = SubscriptionManager.INVALID_SUBSCRIPTION_ID;
+    private volatile boolean mDoesUserSupportVideoCalling =
             UserHandle.of(ActivityManager.getCurrentUser()).isSystem();
     private ExponentialBackoff mRegisterSubscriptionListenerBackoff;
     private ExponentialBackoff mTelecomReadyBackoff;
+    // Lifecycle is tied to the com.android.phone process; it is a singleton that lives for
+    // the lifetime of the process.
     private final HandlerThread mHandlerThread = new HandlerThread("TelecomAccountRegistry");
 
     // TODO: Remove back-pointer from app singleton to Service, since this is not a preferred
@@ -1495,19 +1504,25 @@ public class TelecomAccountRegistry {
         mTelephonyManager = TelephonyManager.from(context);
         mSubscriptionManager = SubscriptionManager.from(context);
         mHandlerThread.start();
-        mHandler = new Handler(Looper.getMainLooper());
-        mRegisterSubscriptionListenerBackoff = new ExponentialBackoff(
-                REGISTER_START_DELAY_MS,
-                REGISTER_MAXIMUM_DELAY_MS,
-                2, /* multiplier */
-                mHandlerThread.getLooper(),
-                mRegisterOnSubscriptionsChangedListenerRunnable);
-        mTelecomReadyBackoff = new ExponentialBackoff(
-                TELECOM_CONNECT_START_DELAY_MS,
-                TELECOM_CONNECT_MAX_DELAY_MS,
-                2, /* multiplier */
-                mContext.getMainLooper(),
-                mCheckTelecomReadyRunnable);
+        Looper looper =
+                Flags.initializeTelecomAccountRegistryAsync()
+                        ? mHandlerThread.getLooper()
+                        : Looper.getMainLooper();
+        mHandler = new Handler(looper);
+        mRegisterSubscriptionListenerBackoff =
+                new ExponentialBackoff(
+                        REGISTER_START_DELAY_MS,
+                        REGISTER_MAXIMUM_DELAY_MS,
+                        2, /* multiplier */
+                        mHandlerThread.getLooper(),
+                        mRegisterOnSubscriptionsChangedListenerRunnable);
+        mTelecomReadyBackoff =
+                new ExponentialBackoff(
+                        TELECOM_CONNECT_START_DELAY_MS,
+                        TELECOM_CONNECT_MAX_DELAY_MS,
+                        2, /* multiplier */
+                        looper,
+                        mCheckTelecomReadyRunnable);
     }
 
     /**
