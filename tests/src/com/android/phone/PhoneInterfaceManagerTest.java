@@ -590,6 +590,20 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
     }
 
     /**
+     * Verify getCarrierRestrictionStatus throws exception when the package name
+     * does not belong to the calling UID.
+     */
+    @Test
+    public void getCarrierRestrictionStatus_invalidPackageName_throwsSecurityException() {
+        doThrow(SecurityException.class).when(mAppOps)
+                .checkPackage(anyInt(), eq("invalid.package"));
+        assertThrows(SecurityException.class, () -> {
+            mPhoneInterfaceManager.getCarrierRestrictionStatus(
+                    mIIntegerConsumer, "invalid.package");
+        });
+    }
+
+    /**
      * Verify getCarrierRestrictionStatus doesn't throw any exception with valid package name
      * and with READ_PHONE_STATE permission granted.
      */
@@ -599,6 +613,7 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
                 Collections.singleton(1));
         mPhoneInterfaceManager.getCarrierRestrictionStatus(mIIntegerConsumer,
                 "com.test.package");
+        verify(mAppOps).checkPackage(anyInt(), eq("com.test.package"));
     }
 
     @Test

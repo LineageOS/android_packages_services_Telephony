@@ -8898,6 +8898,9 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
     @Override
     public void getCarrierRestrictionStatus(IIntegerConsumer callback, String packageName) {
         String functionName = "getCarrierRestrictionStatus";
+        // Verify the supplied packageName actually belongs to the calling UID,
+        // otherwise any app can spoof an allowlisted carrier package.
+        mAppOps.checkPackage(Binder.getCallingUid(), packageName);
         enforceTelephonyFeatureWithException(packageName,
                 PackageManager.FEATURE_TELEPHONY_SUBSCRIPTION, functionName);
         try {
