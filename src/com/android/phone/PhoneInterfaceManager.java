@@ -2807,7 +2807,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
                 return;
         }
 
-        WorkSource workSource = getWorkSource(Binder.getCallingUid());
+        WorkSource workSource = getWorkSource(Binder.getCallingUid(), callingPackage);
         final long identity = Binder.clearCallingIdentity();
         try {
             getPhoneFromSubIdOrDefault(getDefaultSubscription()).updateServiceLocation(workSource);
@@ -3357,7 +3357,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
         enforceTelephonyFeatureWithException(callingPackage,
                 PackageManager.FEATURE_TELEPHONY_RADIO_ACCESS, "getCellLocation");
 
-        WorkSource workSource = getWorkSource(Binder.getCallingUid());
+        WorkSource workSource = getWorkSource(Binder.getCallingUid(), callingPackage);
         final long identity = Binder.clearCallingIdentity();
         try {
             if (DBG_LOC) log("getCellLocation: is active user");
@@ -3512,7 +3512,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
         }
 
         if (DBG_LOC) log("getAllCellInfo: is active user");
-        WorkSource workSource = getWorkSource(Binder.getCallingUid());
+        WorkSource workSource = getWorkSource(Binder.getCallingUid(), callingPackage);
         final long identity = Binder.clearCallingIdentity();
         try {
             List<CellInfo> cellInfos = new ArrayList<CellInfo>();
@@ -3531,7 +3531,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
     public void requestCellInfoUpdate(int subId, ICellInfoCallback cb, String callingPackage,
             String callingFeatureId) {
         requestCellInfoUpdateInternal(subId, cb, callingPackage, callingFeatureId,
-                getWorkSource(Binder.getCallingUid()));
+                getWorkSource(Binder.getCallingUid(), callingPackage));
     }
 
     @Override
@@ -9181,12 +9181,50 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
         }
     }
 
-    private WorkSource getWorkSource(int uid) {
-        PackageManager pm;
-        pm = mApp.getBaseContext().createContextAsUser(UserHandle.getUserHandleForUid(uid), 0)
-                .getPackageManager();
+    /**
+     * Creates a {@link WorkSource} for the given UID.
+     *
+     * <p>This is a convenience wrapper around {@link #getWorkSource(int, String)}
+     * that attempts to resolve the package name automatically using {@link PackageManager}.
+     *
+     * @param uid The UID to create the WorkSource for.
+     * @return A WorkSource object attributed to the given UID and its resolved package name.
+     */
+    @VisibleForTesting
+    WorkSource getWorkSource(int uid) {
+        return getWorkSource(uid, null);
+    }
 
-        String packageName = pm.getNameForUid(uid);
+    /**
+     * Creates a {@link WorkSource} for the given UID and package name.
+     *
+     * <p>If the provided {@code packageName} is empty or null, this method will
+     * attempt to resolve it using {@link PackageManager} for the user associated
+     * with the given UID.
+     *
+     * <p>To prevent {@link NullPointerException} inside the {@link WorkSource}
+     * constructor (especially in Headless System User Mode where package resolution
+     * might fail for secondary users), a safety fallback to "unknown" is applied
+     * if the package name cannot be resolved.
+     *
+     * @param uid The UID to attribute the work to.
+     * @param packageName The package name to attribute the work to. If null or empty,
+     *                    resolution will be attempted.
+     * @return A WorkSource object attributed to the given UID and package name.
+     */
+    @VisibleForTesting
+    WorkSource getWorkSource(int uid, String packageName) {
+        if (TextUtils.isEmpty(packageName)) {
+            try {
+                PackageManager pm = mApp.getBaseContext()
+                        .createContextAsUser(UserHandle.getUserHandleForUid(uid), 0)
+                        .getPackageManager();
+                packageName = pm.getNameForUid(uid);
+            } catch (Exception e) {
+                Rlog.e(LOG_TAG, "Failed to get package name for uid: " + uid, e);
+            }
+        }
+
         if (UserHandle.isSameApp(uid, Process.ROOT_UID) && packageName == null) {
             // Downstream WorkSource attribution inside the RIL requires both a UID and package name
             // to be set for wakelock tracking, otherwise RIL requests fail with a runtime
@@ -9197,6 +9235,11 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
             // $ adb shell cmd phone ...
             packageName = "root";
         }
+
+        if (packageName == null) {
+            packageName = "unknown";
+        }
+
         return new WorkSource(uid, packageName);
     }
 

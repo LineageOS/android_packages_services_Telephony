@@ -64,8 +64,10 @@ import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.content.res.Resources;
 import android.os.Bundle;
+import android.os.Process;
 import android.os.ResultReceiver;
 import android.os.UserHandle;
+import android.os.WorkSource;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.preference.PreferenceManager;
@@ -1375,5 +1377,67 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
                 throw e;
             }
         }
+    }
+
+    @Test
+    public void testGetWorkSource_withPackageName_usesProvidedPackageName() {
+        int uid = 12345;
+        String packageName = "com.example.app";
+
+        WorkSource ws = mPhoneInterfaceManager.getWorkSource(uid, packageName);
+
+        assertNotNull(ws);
+        assertEquals(uid, ws.getUid(0));
+        assertEquals(packageName, ws.getPackageName(0));
+    }
+
+    @Test
+    public void testGetWorkSource_emptyPackageName_resolvesFromPackageManager() {
+        int uid = 12345;
+        String resolvedPackageName = "com.resolved.app";
+        when(mPackageManager.getNameForUid(uid)).thenReturn(resolvedPackageName);
+
+        WorkSource ws = mPhoneInterfaceManager.getWorkSource(uid, "");
+
+        assertNotNull(ws);
+        assertEquals(uid, ws.getUid(0));
+        assertEquals(resolvedPackageName, ws.getPackageName(0));
+    }
+
+    @Test
+    public void testGetWorkSource_nullPackageName_resolvesFromPackageManager() {
+        int uid = 12345;
+        String resolvedPackageName = "com.resolved.app";
+        when(mPackageManager.getNameForUid(uid)).thenReturn(resolvedPackageName);
+
+        WorkSource ws = mPhoneInterfaceManager.getWorkSource(uid, null);
+
+        assertNotNull(ws);
+        assertEquals(uid, ws.getUid(0));
+        assertEquals(resolvedPackageName, ws.getPackageName(0));
+    }
+
+    @Test
+    public void testGetWorkSource_nullPackageName_resolutionFails_fallbackToUnknown() {
+        int uid = 12345;
+        when(mPackageManager.getNameForUid(uid)).thenReturn(null);
+
+        WorkSource ws = mPhoneInterfaceManager.getWorkSource(uid, null);
+
+        assertNotNull(ws);
+        assertEquals(uid, ws.getUid(0));
+        assertEquals("unknown", ws.getPackageName(0));
+    }
+
+    @Test
+    public void testGetWorkSource_rootUid_nullPackageName_fallbackToRoot() {
+        int uid = Process.ROOT_UID;
+        when(mPackageManager.getNameForUid(uid)).thenReturn(null);
+
+        WorkSource ws = mPhoneInterfaceManager.getWorkSource(uid, null);
+
+        assertNotNull(ws);
+        assertEquals(uid, ws.getUid(0));
+        assertEquals("root", ws.getPackageName(0));
     }
 }
