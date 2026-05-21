@@ -117,9 +117,9 @@ import android.telephony.satellite.SatelliteInfo;
 import android.telephony.satellite.SatelliteManager;
 import android.telephony.satellite.SatellitePosition;
 import android.telephony.satellite.SystemSelectionSpecifier;
-import android.text.TextUtils;
 import android.testing.AndroidTestingRunner;
 import android.testing.TestableLooper;
+import android.text.TextUtils;
 import android.util.Log;
 import android.util.Pair;
 
@@ -3276,6 +3276,20 @@ public class SatelliteAccessControllerTest extends TelephonyTestBase {
             super.checkSatelliteAccessRestrictionUsingGPS();
         }
 
+        private Boolean mIsMockModemAllowedOverride = null;
+
+        void setMockModemAllowedOverride(boolean allowed) {
+            mIsMockModemAllowedOverride = allowed;
+        }
+
+        @Override
+        protected boolean isMockModemAllowed() {
+            if (mIsMockModemAllowedOverride != null) {
+                return mIsMockModemAllowedOverride;
+            }
+            return super.isMockModemAllowed();
+        }
+
         public boolean isKeepOnDeviceAccessControllerResourcesTimerStarted() {
             return hasMessages(EVENT_KEEP_ON_DEVICE_ACCESS_CONTROLLER_RESOURCES_TIMEOUT);
         }
@@ -3382,5 +3396,98 @@ public class SatelliteAccessControllerTest extends TelephonyTestBase {
         public int getSatelliteAccessConfigVersion() {
             return mSatelliteAccessConfigVersion.get();
         }
+    }
+
+    @Test
+    public void testMockLocation_blockedWhenMockModemDisallowed() throws Exception {
+        // 1. Configure mock modem to be DISALLOWED
+        mSatelliteAccessControllerUT.setMockModemAllowedOverride(false);
+
+        // Configure satellite to be SUPPORTED and ENABLED
+        setUpResponseForRequestIsSatelliteSupported(true, SATELLITE_RESULT_SUCCESS);
+        doReturn(true).when(mMockLocationManager).isLocationEnabled();
+
+        // 2. Request allowed state with a mock location
+        clearAllInvocations();
+        when(mMockCountryDetector.getCurrentNetworkCountryIso()).thenReturn(EMPTY_STRING_LIST);
+        when(mMockTelecomManager.isInEmergencyCall()).thenReturn(false);
+        when(mMockPhone.isInEcm()).thenReturn(true);
+        mSatelliteAccessControllerUT.elapsedRealtimeNanos = TEST_LOCATION_FRESH_DURATION_NANOS + 1;
+
+        // Create a real Location object and set it as mock!
+        Location realMockLocation = new Location(LocationManager.GPS_PROVIDER);
+        realMockLocation.setLatitude(0.0);
+        realMockLocation.setLongitude(0.0);
+        realMockLocation.setElapsedRealtimeNanos(0L);
+        realMockLocation.setMock(true);
+
+        mSatelliteAccessControllerUT.requestIsCommunicationAllowedForCurrentLocation(
+                mSatelliteAllowedReceiver, false);
+        mTestableLooper.processAllMessages();
+
+        // Verify location request
+        verify(mMockLocationManager).getCurrentLocation(eq(LocationManager.FUSED_PROVIDER),
+                any(LocationRequest.class), mLocationRequestCancellationSignalCaptor.capture(),
+                any(Executor.class), mLocationRequestConsumerCaptor.capture());
+
+        logd("testMockLocation_blocked: isMock=" + realMockLocation.isMock()
+                + ", isMockModemAllowed=" + mSatelliteAccessControllerUT.isMockModemAllowed());
+
+        // 3. Feed the mock location
+        sendLocationRequestResult(realMockLocation);
+
+        // 4. Assert that it is BLOCKED (allowed = false)
+        assertTrue(waitForRequestIsSatelliteAllowedForCurrentLocationResult(
+                mSatelliteAllowedSemaphore, 1));
+        assertEquals(SATELLITE_RESULT_SUCCESS, mQueriedSatelliteAllowedResultCode);
+        assertFalse(mQueriedSatelliteAllowed); // Must be false
+    }
+
+    @Test
+    public void testMockLocation_allowedWhenMockModemAllowed() throws Exception {
+        // 1. Configure mock modem to be ALLOWED
+        mSatelliteAccessControllerUT.setMockModemAllowedOverride(true);
+
+        // Configure satellite to be SUPPORTED and ENABLED
+        setUpResponseForRequestIsSatelliteSupported(true, SATELLITE_RESULT_SUCCESS);
+        doReturn(true).when(mMockLocationManager).isLocationEnabled();
+
+        // 2. Request allowed state with a mock location
+        clearAllInvocations();
+        when(mMockCountryDetector.getCurrentNetworkCountryIso()).thenReturn(EMPTY_STRING_LIST);
+        when(mMockTelecomManager.isInEmergencyCall()).thenReturn(false);
+        when(mMockPhone.isInEcm()).thenReturn(true);
+        mSatelliteAccessControllerUT.elapsedRealtimeNanos = TEST_LOCATION_FRESH_DURATION_NANOS + 1;
+
+        // Create a real Location object and set it as mock
+        Location realMockLocation = new Location(LocationManager.GPS_PROVIDER);
+        realMockLocation.setLatitude(0.0);
+        realMockLocation.setLongitude(0.0);
+        realMockLocation.setElapsedRealtimeNanos(0L);
+        realMockLocation.setMock(true);
+
+        // Mock on-device access controller to return allowed (config ID 1)
+        when(mMockSatelliteOnDeviceAccessController.getRegionalConfigIdForLocation(any()))
+                .thenReturn(1);
+
+        mSatelliteAccessControllerUT.requestIsCommunicationAllowedForCurrentLocation(
+                mSatelliteAllowedReceiver, false);
+        mTestableLooper.processAllMessages();
+
+        verify(mMockLocationManager).getCurrentLocation(eq(LocationManager.FUSED_PROVIDER),
+                any(LocationRequest.class), mLocationRequestCancellationSignalCaptor.capture(),
+                any(Executor.class), mLocationRequestConsumerCaptor.capture());
+
+        logd("testMockLocation_allowed: isMock=" + realMockLocation.isMock()
+                + ", isMockModemAllowed=" + mSatelliteAccessControllerUT.isMockModemAllowed());
+
+        // 3. Feed the mock location
+        sendLocationRequestResult(realMockLocation);
+
+        // 4. Assert that it is ALLOWED (allowed = true)
+        assertTrue(waitForRequestIsSatelliteAllowedForCurrentLocationResult(
+                mSatelliteAllowedSemaphore, 1));
+        assertEquals(SATELLITE_RESULT_SUCCESS, mQueriedSatelliteAllowedResultCode);
+        assertTrue(mQueriedSatelliteAllowed); // Should be true
     }
 }

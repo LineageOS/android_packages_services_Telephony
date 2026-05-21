@@ -14912,6 +14912,8 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
      */
     public boolean overrideCarrierRoamingNtnEligibilityChanged(boolean state,
             boolean resetRequired) {
+        TelephonyPermissions.enforceShellOnly(Binder.getCallingUid(),
+                "overrideCarrierRoamingNtnEligibilityChanged");
         final long identity = Binder.clearCallingIdentity();
         try {
             return mSatelliteAccessController.overrideCarrierRoamingNtnEligibilityChanged(state,
