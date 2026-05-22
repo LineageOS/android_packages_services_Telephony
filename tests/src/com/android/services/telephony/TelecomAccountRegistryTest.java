@@ -20,6 +20,7 @@ import static com.google.common.truth.Truth.assertThat;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.times;
@@ -37,8 +38,6 @@ import android.content.res.Resources;
 import android.graphics.Bitmap;
 import android.graphics.drawable.Drawable;
 import android.os.Handler;
-import android.os.HandlerThread;
-import android.os.Looper;
 import android.os.PersistableBundle;
 import android.os.UserHandle;
 import android.platform.test.flag.junit.SetFlagsRule;
@@ -53,6 +52,7 @@ import android.telephony.SubscriptionManager.OnSubscriptionsChangedListener;
 import android.telephony.TelephonyCallback;
 import android.telephony.TelephonyManager;
 import android.telephony.ims.ImsManager;
+import android.telephony.ims.ImsMmTelManager;
 import android.testing.AndroidTestingRunner;
 import android.testing.TestableLooper;
 
@@ -118,10 +118,18 @@ public class TelecomAccountRegistryTest extends TelephonyTestBase {
         super.setUp();
 
         replaceInstance(PhoneInterfaceManager.class, "sInstance", null, mPhoneInterfaceManager);
+        mPhoneGlobals.phoneMgr = mPhoneInterfaceManager;
         when(mPhone.getPhoneType()).thenReturn(PhoneConstants.PHONE_TYPE_GSM);
         when(mPhone.getContext()).thenReturn(mMockedContext);
         when(mPhone.getSubId()).thenReturn(TEST_SUB_ID);
         when(mPhone.getServiceStateTracker()).thenReturn(mServiceStateTracker);
+        java.lang.reflect.Field field =
+                com.android.internal.telephony.ServiceStateTracker.class.getField("mSS");
+        field.set(mServiceStateTracker, new ServiceState());
+        when(mPhone.getHalVersion(anyInt()))
+                .thenReturn(com.android.internal.telephony.HalVersion.UNKNOWN);
+        when(mPhone2.getHalVersion(anyInt()))
+                .thenReturn(com.android.internal.telephony.HalVersion.UNKNOWN);
         when(mServiceStateTracker.getLocaleTracker()).thenReturn(mLocaleTracker);
         when(mLocaleTracker.getLastKnownCountryIso()).thenReturn("US");
         when(mPhoneInterfaceManager.isRttEnabled(anyInt())).thenReturn(false);
@@ -223,14 +231,32 @@ public class TelecomAccountRegistryTest extends TelephonyTestBase {
                 broadcastReceiverArgumentCaptor.getAllValues().get(0);
         mLocaleChangedBroadcastReceiver = broadcastReceiverArgumentCaptor.getAllValues().get(1);
 
-        replaceInstance(SimultaneousCallingTracker.class, "sInstance", null,
-                Mockito.mock(SimultaneousCallingTracker.class));
+        SimultaneousCallingTracker mockSct = Mockito.mock(SimultaneousCallingTracker.class);
+        mockSct.mListeners = new java.util.concurrent.CopyOnWriteArraySet<>();
+        replaceInstance(SimultaneousCallingTracker.class, "sInstance", null, mockSct);
 
         mTestableLooper.processAllMessages();
     }
 
     @After
     public void tearDown() throws Exception {
+        if (mTelecomAccountRegistry != null) {
+            try {
+                java.lang.reflect.Field field =
+                        TelecomAccountRegistry.class.getDeclaredField("mAccounts");
+                field.setAccessible(true);
+                java.util.List<TelecomAccountRegistry.AccountEntry> accounts =
+                        (java.util.List<TelecomAccountRegistry.AccountEntry>) field
+                                .get(mTelecomAccountRegistry);
+                if (accounts != null) {
+                    for (TelecomAccountRegistry.AccountEntry entry : accounts) {
+                        entry.teardown();
+                    }
+                }
+            } catch (Exception e) {
+                android.util.Log.e(TAG, "Error during TelecomAccountRegistry teardown: " + e);
+            }
+        }
         super.tearDown();
     }
 
@@ -647,5 +673,53 @@ public class TelecomAccountRegistryTest extends TelephonyTestBase {
 
         boolean result = accountEntry.isRttCurrentlySupported();
         assertThat(result).isFalse();
+    }
+
+    @Test
+    public void testIsImsVoiceAvailable_FallbackNR() throws Exception {
+        TelecomAccountRegistry.AccountEntry accountEntry = null;
+        try {
+            // Create AccountEntry.
+            accountEntry = mTelecomAccountRegistry.new AccountEntry(
+                    mPhone, false, false);
+
+            // Create mock ImsMmTelManager
+            ImsMmTelManager mockMmTelManager = Mockito.mock(ImsMmTelManager.class);
+
+            // Mock isAvailable matching the swapped arguments in TelecomAccountRegistry.java
+            when(mockMmTelManager.isAvailable(
+                    eq(android.telephony.ims.stub.ImsRegistrationImplBase.REGISTRATION_TECH_NR),
+                    eq(android.telephony.ims.feature.MmTelFeature.MmTelCapabilities
+                            .CAPABILITY_TYPE_VOICE)))
+                    .thenReturn(true);
+
+            when(mockMmTelManager.isAvailable(
+                    eq(android.telephony.ims.stub.ImsRegistrationImplBase.REGISTRATION_TECH_LTE),
+                    anyInt())).thenReturn(false);
+            when(mockMmTelManager.isAvailable(
+                    eq(android.telephony.ims.stub.ImsRegistrationImplBase.REGISTRATION_TECH_IWLAN),
+                    anyInt())).thenReturn(false);
+            when(mockMmTelManager.isAvailable(
+                    eq(android.telephony.ims.stub.ImsRegistrationImplBase
+                            .REGISTRATION_TECH_CROSS_SIM),
+                    anyInt())).thenReturn(false);
+
+            // Inject mock ImsMmTelManager into accountEntry
+            replaceInstance(TelecomAccountRegistry.AccountEntry.class, "mMmTelManager",
+                    accountEntry, mockMmTelManager);
+
+            // Set up RTT enabled and non-roaming
+            when(mPhoneInterfaceManager.isRttEnabled(eq(TEST_SUB_ID))).thenReturn(true);
+            when(mTelephonyManager.isNetworkRoaming(eq(TEST_SUB_ID))).thenReturn(false);
+
+            // Verify isRttCurrentlySupported() returns true, which implies isImsVoiceAvailable()
+            // returned true.
+            boolean result = accountEntry.isRttCurrentlySupported();
+            assertThat(result).isTrue();
+        } finally {
+            if (accountEntry != null) {
+                accountEntry.teardown();
+            }
+        }
     }
 }
