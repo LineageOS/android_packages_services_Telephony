@@ -655,7 +655,6 @@ public class EmergencyCallDomainSelector extends DomainSelectorBase
     @Override
     public void onImsMmTelFeatureAvailableChanged() {
         // DOMAIN_CS shall be selected when ImsService is not available.
-        // TODO(b/258289015) Recover the temporary failure in ImsService connection.
     }
 
     @Override
