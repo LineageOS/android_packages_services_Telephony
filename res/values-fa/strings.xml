@@ -957,7 +957,7 @@
     <string name="radio_info_nr_frequency" msgid="1201156032796584128">"‏فرکانس NR:"</string>
     <string name="band_mode_title" msgid="7988822920724576842">"تنظیم حالت باند رادیو"</string>
     <string name="band_mode_loading" msgid="795923726636735967">"درحال بار کردن فهرست باند…"</string>
-    <string name="band_mode_set" msgid="6657819412803771421">"تنظیم"</string>
+    <string name="band_mode_set" msgid="6657819412803771421">"تعیین کردن"</string>
     <string name="band_mode_failed" msgid="1707488541847192924">"ناموفق"</string>
     <string name="band_mode_succeeded" msgid="2230018000534761063">"موفقیت‌آمیز"</string>
     <string name="phone_info_label" product="tablet" msgid="7477478709388477397">"اطلاعات رایانه لوحی"</string>
