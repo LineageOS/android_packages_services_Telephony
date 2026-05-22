@@ -37,7 +37,6 @@ import android.telephony.CarrierConfigManager;
 import android.telephony.CellInfo;
 import android.telephony.DataSpecificRegistrationInfo;
 import android.telephony.NetworkRegistrationInfo;
-import android.telephony.RadioAccessFamily;
 import android.telephony.ServiceState;
 import android.telephony.SubscriptionManager;
 import android.telephony.TelephonyCallback;
@@ -451,6 +450,9 @@ public class PhoneInformationV2FragmentDataNetwork extends Fragment {
     }
 
     private void updateUI() {
+        if (!isAdded()) {
+            return;
+        }
         mSelectedSignalStrengthIndex[mPhoneId] =
                 mViewModel.getDataSignalStrength(mPhoneId).getValue();
         mSelectedMockDataNetworkTypeIndex[mPhoneId] =
@@ -700,6 +702,9 @@ public class PhoneInformationV2FragmentDataNetwork extends Fragment {
     }
 
     private void updateNetworkType() {
+        if (!isAdded()) {
+            return;
+        }
         SubscriptionManager mSm = mContext.getSystemService(SubscriptionManager.class);
         if (SubscriptionManager.isValidPhoneId(mPhoneId) && mSm.isActiveSubscriptionId(mSubId)) {
             mDataNetwork.setText(
@@ -722,6 +727,9 @@ public class PhoneInformationV2FragmentDataNetwork extends Fragment {
     }
 
     private void updateRadioPowerState() {
+        if (!isAdded()) {
+            return;
+        }
         // delightful hack to prevent on-checked-changed calls from
         // actually forcing the radio preference to its transient/current value.
         mRadioPowerOnSwitch.setOnCheckedChangeListener(null);
@@ -730,6 +738,9 @@ public class PhoneInformationV2FragmentDataNetwork extends Fragment {
     }
 
     private void updateVolteProvisionedSwitch(boolean isEnabledByPlatform) {
+        if (!isAdded()) {
+            return;
+        }
         boolean isProvisioned = isEnabledByPlatform && isImsVolteProvisioned();
         log("updateVolteProvisionedSwitch isProvisioned" + isProvisioned);
 
@@ -741,6 +752,9 @@ public class PhoneInformationV2FragmentDataNetwork extends Fragment {
     }
 
     private void updateVtProvisionedSwitch(boolean isEnabledByPlatform) {
+        if (!isAdded()) {
+            return;
+        }
         boolean isProvisioned = isEnabledByPlatform && isImsVtProvisioned();
         log("updateVtProvisionedSwitch isProvisioned" + isProvisioned);
 
@@ -752,6 +766,9 @@ public class PhoneInformationV2FragmentDataNetwork extends Fragment {
     }
 
     private void updateWfcProvisionedSwitch(boolean isEnabledByPlatform) {
+        if (!isAdded()) {
+            return;
+        }
         boolean isProvisioned = isEnabledByPlatform && isImsWfcProvisioned();
         log("updateWfcProvisionedSwitch isProvisioned" + isProvisioned);
 
@@ -763,6 +780,9 @@ public class PhoneInformationV2FragmentDataNetwork extends Fragment {
     }
 
     private void updateEabProvisionedSwitch(boolean isEnabledByPlatform) {
+        if (!isAdded()) {
+            return;
+        }
         log("updateEabProvisionedSwitch isEabWfcProvisioned()=" + isEabProvisioned());
 
         mEabProvisionedSwitch.setOnCheckedChangeListener(null);
@@ -773,6 +793,9 @@ public class PhoneInformationV2FragmentDataNetwork extends Fragment {
     }
 
     private void updateImsProvisionedState() {
+        if (!isAdded()) {
+            return;
+        }
         if (!isImsSupportedOnDevice()) {
             return;
         }
@@ -794,6 +817,9 @@ public class PhoneInformationV2FragmentDataNetwork extends Fragment {
     }
 
     private void updateRawRegistrationState(ServiceState serviceState) {
+        if (!isAdded()) {
+            return;
+        }
         ServiceState ss = serviceState;
         ss = mTelephonyManager.getServiceStateForSlot(mPhoneId);
 
@@ -827,6 +853,9 @@ public class PhoneInformationV2FragmentDataNetwork extends Fragment {
             boolean gsm =
                     (allowedNetworkTypes & TelephonyManager.NETWORK_TYPE_BITMASK_GSM) != 0;
             mHandler.post(() -> {
+                if (!isAdded()) {
+                    return;
+                }
                 mIsUpdating = true;
 
                 mFilterNr.setChecked(nr);
@@ -868,16 +897,24 @@ public class PhoneInformationV2FragmentDataNetwork extends Fragment {
     }
 
     private void updateCellInfo(List<CellInfo> arrayCi) {
+        if (!isAdded()) {
+            return;
+        }
         mCellInfo.setText(PhoneInformationUtil.buildCellInfoString(arrayCi));
     }
 
     private void updateAllCellInfo() {
-
+        if (!isAdded()) {
+            return;
+        }
         mCellInfo.setText("");
 
         final Runnable updateAllCellInfoResults =
                 new Runnable() {
                     public void run() {
+                        if (!isAdded()) {
+                            return;
+                        }
                         updateCellInfo(mCellInfoResult);
                     }
                 };
@@ -943,6 +980,9 @@ public class PhoneInformationV2FragmentDataNetwork extends Fragment {
     }
 
     private void updateServiceState(ServiceState serviceState) {
+        if (!isAdded()) {
+            return;
+        }
         if (!SubscriptionManager.isValidSubscriptionId(mSubId)) {
             // When SIM is absent, we can't listen service state change from absent slot. Need
             // explicitly get service state from the specific slot.
@@ -996,6 +1036,9 @@ public class PhoneInformationV2FragmentDataNetwork extends Fragment {
     }
 
     private void updateNrStats() {
+        if (!isAdded()) {
+            return;
+        }
         if ((mTelephonyManager.getSupportedRadioAccessFamily()
                         & TelephonyManager.NETWORK_TYPE_BITMASK_NR)
                 == 0) {
@@ -1223,6 +1266,9 @@ public class PhoneInformationV2FragmentDataNetwork extends Fragment {
             };
 
     private void updateSelectionVisuals() {
+        if (!isAdded()) {
+            return;
+        }
         LinearLayout selectedButton, unSelectedButton;
         if (mPhoneId == 0) {
             selectedButton = mPhoneButton0;
