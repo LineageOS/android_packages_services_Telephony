@@ -142,12 +142,16 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
     private static final String sDebugPackageName =
             PhoneInterfaceManagerTest.class.getPackageName();
 
+    @Mock Phone mPhone;
+
     @Mock
     FeatureFlags mFeatureFlags;
     @Mock
     PackageManager mPackageManager;
     @Mock
     private SubscriptionManagerService mSubscriptionManagerService;
+    @Mock
+    private com.android.internal.telephony.data.DataNetworkController mDataNetworkController;
 
     @Mock
     private AppOpsManager mAppOps;
