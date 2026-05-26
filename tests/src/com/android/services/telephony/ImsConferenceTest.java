@@ -32,12 +32,16 @@ import static org.mockito.Mockito.when;
 
 import android.net.Uri;
 import android.os.Bundle;
+import android.platform.test.annotations.RequiresFlagsEnabled;
+import android.platform.test.flag.junit.CheckFlagsRule;
+import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.telecom.Call;
 import android.telecom.Conference;
 import android.telecom.Connection;
 import android.telecom.PhoneAccountHandle;
 import android.telecom.StatusHints;
 import android.telecom.TelecomManager;
+import android.telecom.VideoProfile;
 import android.telephony.TelephonyManager;
 import android.testing.AndroidTestingRunner;
 
@@ -45,9 +49,11 @@ import androidx.test.filters.SmallTest;
 
 import com.android.TelephonyTestBase;
 import com.android.ims.internal.ConferenceParticipant;
+import com.android.internal.telephony.flags.Flags;
 
 import org.junit.After;
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.ArgumentCaptor;
@@ -59,6 +65,10 @@ import java.util.List;
 
 @RunWith(AndroidTestingRunner.class)
 public class ImsConferenceTest extends TelephonyTestBase {
+    @Rule
+    public final CheckFlagsRule mCheckFlagsRule =
+            DeviceFlagsValueProvider.createCheckFlagsRule();
+
     @Mock
     private TelephonyConnectionServiceProxy mMockTelephonyConnectionServiceProxy;
 
@@ -966,5 +976,42 @@ public class ImsConferenceTest extends TelephonyTestBase {
                 new ImsConference.CarrierConfiguration.Builder().build());
 
         assertNotNull(imsConference2.getStatusHints());
+    }
+
+    @Test
+    @SmallTest
+    @RequiresFlagsEnabled(Flags.FLAG_PROPAGATE_CONFERENCE_VIDEO_STATE_TO_PARTICIPANTS)
+    public void testOnVideoStateChangedPropagatesToChildren() {
+        when(mMockTelecomAccountRegistry.isUsingSimCallManager(any(PhoneAccountHandle.class)))
+                .thenReturn(false);
+
+        ImsConference imsConference = new ImsConference(mMockTelecomAccountRegistry,
+                mMockTelephonyConnectionServiceProxy, mConferenceHost,
+                null /* phoneAccountHandle */, () -> true /* featureFlagProxy */,
+                new ImsConference.CarrierConfiguration.Builder().build());
+
+        ConferenceParticipant participant1 = new ConferenceParticipant(
+                Uri.parse("tel:6505551212"),
+                "A",
+                Uri.parse("sip:6505551212@testims.com"),
+                Connection.STATE_ACTIVE,
+                Call.Details.DIRECTION_OUTGOING);
+        ConferenceParticipant participant2 = new ConferenceParticipant(
+                Uri.parse("tel:6505551213"),
+                "A",
+                Uri.parse("sip:6505551213@testims.com"),
+                Connection.STATE_ACTIVE,
+                Call.Details.DIRECTION_INCOMING);
+        imsConference.handleConferenceParticipantsUpdate(mConferenceHost,
+                Arrays.asList(participant1, participant2));
+        assertEquals(2, imsConference.getNumberOfParticipants());
+
+        int newVideoState = VideoProfile.STATE_BIDIRECTIONAL;
+        mConferenceHost.getTelephonyConnectionListeners().forEach(
+                l -> l.onVideoStateChanged(mConferenceHost, newVideoState));
+
+        for (Connection connection : imsConference.getConnections()) {
+            assertEquals(newVideoState, connection.getVideoState());
+        }
     }
 }

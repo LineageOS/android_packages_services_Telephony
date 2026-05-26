@@ -256,6 +256,14 @@ public class ImsConference extends TelephonyConferenceBase implements Holdable {
                 public void onVideoStateChanged(android.telecom.Connection c, int videoState) {
                     Log.d(this, "onVideoStateChanged video state %d", videoState);
                     setVideoState(c, videoState);
+                    if (Flags.propagateConferenceVideoStateToParticipants()) {
+                        synchronized (mUpdateSyncRoot) {
+                            for (ConferenceParticipantConnection connection :
+                                    mConferenceParticipantConnections.values()) {
+                                connection.setVideoState(videoState);
+                            }
+                        }
+                    }
                 }
 
                 @Override
