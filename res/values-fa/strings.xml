@@ -493,7 +493,7 @@
     <string name="simContacts_title" msgid="2714029230160136647">"انتخاب مخاطبین برای وارد کردن"</string>
     <string name="simContacts_airplaneMode" msgid="4654884030631503808">"برای وارد کردن مخاطبین از سیم کارت، حالت هواپیما را خاموش کنید."</string>
     <string name="enable_pin" msgid="967674051730845376">"فعال کردن/غیر فعال کردن پین سیم"</string>
-    <string name="change_pin" msgid="3657869530942905790">"تغییر پین سیم"</string>
+    <string name="change_pin" msgid="3657869530942905790">"تغییر دادن پین سیم"</string>
     <string name="enter_pin_text" msgid="3182311451978663356">"پین سیم:"</string>
     <string name="oldPinLabel" msgid="8618515202411987721">"پین قدیمی"</string>
     <string name="newPinLabel" msgid="3585899083055354732">"پین جدید"</string>
