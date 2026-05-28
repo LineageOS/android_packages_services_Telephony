@@ -493,7 +493,7 @@
     <string name="simContacts_title" msgid="2714029230160136647">"ஏற்ற தொடர்புகளைத் தேர்ந்தெடு"</string>
     <string name="simContacts_airplaneMode" msgid="4654884030631503808">"SIM கார்டிலிருந்து தொடர்புகளை இறக்க, விமானப் பயன்முறையை முடக்கவும்."</string>
     <string name="enable_pin" msgid="967674051730845376">"சிம்மின் பின்னை இயக்கு/முடக்கு"</string>
-    <string name="change_pin" msgid="3657869530942905790">"சிம்மின் பின்னை மாற்று"</string>
+    <string name="change_pin" msgid="3657869530942905790">"சிம் பின்னை மாற்று"</string>
     <string name="enter_pin_text" msgid="3182311451978663356">"சிம் பின்:"</string>
     <string name="oldPinLabel" msgid="8618515202411987721">"பழைய பின்"</string>
     <string name="newPinLabel" msgid="3585899083055354732">"புதிய பின்"</string>

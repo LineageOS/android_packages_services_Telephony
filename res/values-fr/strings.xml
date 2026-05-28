@@ -605,7 +605,7 @@
     <string name="importToFDNfromContacts" msgid="5068664870738407341">"Importer à partir des contacts"</string>
     <string name="singleContactImportedMsg" msgid="3619804066300998934">"Contact importé"</string>
     <string name="failedToImportSingleContactMsg" msgid="228095510489830266">"Échec de l\'importation du contact."</string>
-    <string name="hac_mode_title" msgid="4127986689621125468">"Assistance auditive"</string>
+    <string name="hac_mode_title" msgid="4127986689621125468">"Appareils auditifs"</string>
     <string name="hac_mode_summary" msgid="7774989500136009881">"Activer la compatibilité avec les appareils auditifs"</string>
     <string name="rtt_mode_title" msgid="3075948111362818043">"Appel texte en temps réel"</string>
     <string name="rtt_mode_summary" msgid="8631541375609989562">"Autoriser l\'échange de messages pendant les appels vocaux"</string>
