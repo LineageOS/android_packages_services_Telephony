@@ -484,7 +484,7 @@ public class PhoneGlobals extends ContextWrapper {
     }
 
     public void onCreate() {
-        if (VDBG) Log.v(LOG_TAG, "onCreate()...");
+        Log.v(LOG_TAG, "onCreate()...");
 
         ContentResolver resolver = getContentResolver();
 
