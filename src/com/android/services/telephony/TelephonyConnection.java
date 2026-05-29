@@ -2723,7 +2723,11 @@ abstract class TelephonyConnection extends Connection implements Holdable, Commu
                                                 .KEY_AUTO_UNHOLD_ON_REMOTE_DISCONNECT_BOOL)
                                 && hasRemoteDisconnectCause;
                         // Try unholding the background call if it exists.
-                        if (isAutoUnholdSupported) {
+                        Phone phone = getPhone();
+                        Call bgCall = (phone != null) ? phone.getBackgroundCall() : null;
+                        if (isAutoUnholdSupported
+                                && bgCall != null
+                                && bgCall.getState() == Call.State.HOLDING) {
                             sendUnhold();
                         }
                         close();
