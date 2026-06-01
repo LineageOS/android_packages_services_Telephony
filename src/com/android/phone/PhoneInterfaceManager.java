@@ -75,6 +75,7 @@ import android.os.Message;
 import android.os.Messenger;
 import android.os.ParcelFileDescriptor;
 import android.os.ParcelUuid;
+import android.os.ParcelableException;
 import android.os.PersistableBundle;
 import android.os.Process;
 import android.os.RemoteException;
@@ -115,6 +116,7 @@ import android.telephony.ClientRequestStats;
 import android.telephony.DataThrottlingRequest;
 import android.telephony.IBootstrapAuthenticationCallback;
 import android.telephony.ICellInfoCallback;
+import android.telephony.ISignalStrengthOutcomeReceiver;
 import android.telephony.IccOpenLogicalChannelResponse;
 import android.telephony.LocationAccessPolicy;
 import android.telephony.ModemActivityInfo;
@@ -409,6 +411,8 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
     private static final int EVENT_IS_VONR_ENABLED_DONE = 116;
     private static final int CMD_PURCHASE_PREMIUM_CAPABILITY = 117;
     private static final int EVENT_PURCHASE_PREMIUM_CAPABILITY_DONE = 118;
+    private static final int CMD_GET_SIGNAL_STRENGTH_UPDATE = 119;
+    private static final int CMD_GET_SIGNAL_STRENGTH_UPDATE_DONE = 120;
 
     // Parameters of select command.
     private static final int SELECT_COMMAND = 0xA4;
@@ -2068,6 +2072,36 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
                             // Ignore if the remote process is no longer available to call back.
                             Log.w(LOG_TAG, "setSimPower: callback not available.");
                         }
+                    }
+                    break;
+                }
+                case CMD_GET_SIGNAL_STRENGTH_UPDATE: {
+                    request = (MainThreadRequest) msg.obj;
+                    onCompleted = obtainMessage(CMD_GET_SIGNAL_STRENGTH_UPDATE_DONE, request);
+                    request.phone.requestSignalStrengthUpdate(
+                            onCompleted, request.workSource);
+                    break;
+                }
+                case CMD_GET_SIGNAL_STRENGTH_UPDATE_DONE: {
+                    ar = (AsyncResult) msg.obj;
+                    request = (MainThreadRequest) ar.userObj;
+
+                    ISignalStrengthOutcomeReceiver outcomeReceiver =
+                            (ISignalStrengthOutcomeReceiver) request.argument;
+
+                    try {
+                        if (ar.result instanceof SignalStrength) {
+                            outcomeReceiver.onResult((SignalStrength) ar.result);
+                        } else if (ar.exception instanceof Exception) {
+                            outcomeReceiver.onError(new ParcelableException(ar.exception));
+                        } else {
+                            outcomeReceiver.onError(
+                                    new ParcelableException(
+                                            new IllegalStateException(
+                                                    "No Valid Response Received")));
+                        }
+                    } catch (RemoteException re) {
+                        Log.w(LOG_TAG, "Discarded callback due to unavailable receiver");
                     }
                     break;
                 }
@@ -9341,6 +9375,43 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
         } finally {
             Binder.restoreCallingIdentity(identity);
         }
+    }
+
+    @Override
+    public void requestSignalStrengthUpdate(
+            int subId, @NonNull ISignalStrengthOutcomeReceiver cb,
+            String callingPackage, String callingFeatureId) {
+        enforceTelephonyFeatureWithException(callingPackage,
+                PackageManager.FEATURE_TELEPHONY_RADIO_ACCESS, "requestSignalStrengthUpdate");
+        mApp.getSystemService(AppOpsManager.class)
+                .checkPackage(Binder.getCallingUid(), callingPackage);
+
+        if (!mFeatureFlags.requestSignalStrength()) {
+            throw new UnsupportedOperationException("Naughty attempt to "
+                    + "requestSignalStrengthUpdate before the flag ramp!");
+        }
+
+        enforceReadPrivilegedPermission("requestSignalStrengthUpdate");
+
+        if (!SubscriptionManager.isValidSubscriptionId(subId)
+                && subId != SubscriptionManager.INVALID_SUBSCRIPTION_ID) {
+            throw new IllegalArgumentException("Invalid Subscription Id: " + subId);
+        }
+
+        final WorkSource workSource = getWorkSource(Binder.getCallingUid());
+
+        final Phone phone = getPhoneFromSubId(subId);
+        if (phone == null) {
+            try {
+                cb.onError(new ParcelableException(
+                            new IllegalStateException("Subscription not found or inactive.")));
+            } catch (RemoteException ignored) {
+                Log.w(LOG_TAG, "Unable to send ISE to caller of requestSignalStrength");
+            }
+            return;
+        }
+
+        sendRequestAsync(CMD_GET_SIGNAL_STRENGTH_UPDATE, cb, phone, workSource);
     }
 
     /**

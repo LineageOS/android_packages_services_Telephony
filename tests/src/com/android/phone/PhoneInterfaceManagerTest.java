@@ -63,7 +63,10 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.content.res.Resources;
+import android.os.AsyncResult;
 import android.os.Bundle;
+import android.os.Message;
+import android.os.ParcelableException;
 import android.os.Process;
 import android.os.ResultReceiver;
 import android.os.UserHandle;
@@ -73,9 +76,11 @@ import android.platform.test.flag.junit.SetFlagsRule;
 import android.preference.PreferenceManager;
 import android.provider.Settings;
 import android.telephony.CarrierConfigManager;
+import android.telephony.ISignalStrengthOutcomeReceiver;
 import android.telephony.NetworkSecurityEvent;
 import android.telephony.RadioAccessFamily;
 import android.telephony.Rlog;
+import android.telephony.SignalStrength;
 import android.telephony.SubscriptionInfo;
 import android.telephony.SubscriptionManager;
 import android.telephony.TelephonyManager;
@@ -228,6 +233,7 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
         doReturn(mPackageManager).when(mPhoneGlobals).getPackageManager();
         doReturn(true).when(mPackageManager).hasSystemFeature(anyString());
         doReturn(new String[]{sDebugPackageName}).when(mPackageManager).getPackagesForUid(anyInt());
+        doReturn(sDebugPackageName).when(mPackageManager).getNameForUid(anyInt());
 
         mPhoneInterfaceManager.setAppOpsManager(mAppOps);
         when(mPhoneGlobals.getSystemServiceName(AppOpsManager.class)).thenReturn(
@@ -1443,5 +1449,131 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
         assertNotNull(ws);
         assertEquals(uid, ws.getUid(0));
         assertEquals("root", ws.getPackageName(0));
+    }
+
+    @Test
+    public void testRequestSignalStrengthUpdate_flagDisabled() {
+        mPhoneInterfaceManager.setFeatureFlags(mFeatureFlags);
+        doReturn(false).when(mFeatureFlags).requestSignalStrength();
+        ISignalStrengthOutcomeReceiver cb = mock(ISignalStrengthOutcomeReceiver.class);
+
+        assertThrows(UnsupportedOperationException.class, () -> {
+            mPhoneInterfaceManager.requestSignalStrengthUpdate(
+                    SubscriptionManager.INVALID_SUBSCRIPTION_ID, cb, sDebugPackageName, null);
+        });
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_REQUEST_SIGNAL_STRENGTH)
+    public void testRequestSignalStrengthUpdate_invalidSubId() {
+        mPhoneInterfaceManager.setFeatureFlags(mFeatureFlags);
+        doReturn(true).when(mFeatureFlags).requestSignalStrength();
+        ISignalStrengthOutcomeReceiver cb = mock(ISignalStrengthOutcomeReceiver.class);
+
+        assertThrows(IllegalArgumentException.class, () -> {
+            mPhoneInterfaceManager.requestSignalStrengthUpdate(
+                    -2, cb, sDebugPackageName, null);
+        });
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_REQUEST_SIGNAL_STRENGTH)
+    public void testRequestSignalStrengthUpdate_phoneNull() throws Exception {
+        mPhoneInterfaceManager.setFeatureFlags(mFeatureFlags);
+        doReturn(true).when(mFeatureFlags).requestSignalStrength();
+        doReturn(1).when(mSubscriptionManagerService).getPhoneId(anyInt());
+        ISignalStrengthOutcomeReceiver cb = mock(ISignalStrengthOutcomeReceiver.class);
+
+        // passing a subId that has no phone associated in the test environment
+        mPhoneInterfaceManager.requestSignalStrengthUpdate(
+                9999, cb, sDebugPackageName, null);
+
+        verify(cb).onError(any());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_REQUEST_SIGNAL_STRENGTH)
+    public void testRequestSignalStrengthUpdate_success() throws Exception {
+        mPhoneInterfaceManager.setFeatureFlags(mFeatureFlags);
+        doReturn(true).when(mFeatureFlags).requestSignalStrength();
+        ISignalStrengthOutcomeReceiver cb = mock(ISignalStrengthOutcomeReceiver.class);
+
+        mPhoneInterfaceManager.requestSignalStrengthUpdate(
+                SubscriptionManager.INVALID_SUBSCRIPTION_ID, cb, sDebugPackageName, null);
+
+        TestableLooper.get(this).processAllMessages();
+
+        verify(mPhone).requestSignalStrengthUpdate(any(), any());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_REQUEST_SIGNAL_STRENGTH)
+    public void testRequestSignalStrengthUpdate_done_success() throws Exception {
+        mPhoneInterfaceManager.setFeatureFlags(mFeatureFlags);
+        doReturn(true).when(mFeatureFlags).requestSignalStrength();
+        ISignalStrengthOutcomeReceiver cb = mock(ISignalStrengthOutcomeReceiver.class);
+
+        mPhoneInterfaceManager.requestSignalStrengthUpdate(
+                SubscriptionManager.INVALID_SUBSCRIPTION_ID, cb, sDebugPackageName, null);
+
+        TestableLooper.get(this).processAllMessages();
+
+        ArgumentCaptor<Message> messageCaptor = ArgumentCaptor.forClass(Message.class);
+        verify(mPhone).requestSignalStrengthUpdate(messageCaptor.capture(), any());
+        Message onCompleted = messageCaptor.getValue();
+
+        SignalStrength signalStrength = mock(SignalStrength.class);
+        AsyncResult.forMessage(onCompleted, signalStrength, null);
+        onCompleted.sendToTarget();
+        TestableLooper.get(this).processAllMessages();
+
+        verify(cb).onResult(signalStrength);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_REQUEST_SIGNAL_STRENGTH)
+    public void testRequestSignalStrengthUpdate_done_exception() throws Exception {
+        mPhoneInterfaceManager.setFeatureFlags(mFeatureFlags);
+        doReturn(true).when(mFeatureFlags).requestSignalStrength();
+        ISignalStrengthOutcomeReceiver cb = mock(ISignalStrengthOutcomeReceiver.class);
+
+        mPhoneInterfaceManager.requestSignalStrengthUpdate(
+                SubscriptionManager.INVALID_SUBSCRIPTION_ID, cb, sDebugPackageName, null);
+
+        TestableLooper.get(this).processAllMessages();
+
+        ArgumentCaptor<Message> messageCaptor = ArgumentCaptor.forClass(Message.class);
+        verify(mPhone).requestSignalStrengthUpdate(messageCaptor.capture(), any());
+        Message onCompleted = messageCaptor.getValue();
+
+        Exception ex = new Exception("Test exception");
+        AsyncResult.forMessage(onCompleted, null, ex);
+        onCompleted.sendToTarget();
+        TestableLooper.get(this).processAllMessages();
+
+        verify(cb).onError(any(ParcelableException.class));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_REQUEST_SIGNAL_STRENGTH)
+    public void testRequestSignalStrengthUpdate_done_null() throws Exception {
+        mPhoneInterfaceManager.setFeatureFlags(mFeatureFlags);
+        doReturn(true).when(mFeatureFlags).requestSignalStrength();
+        ISignalStrengthOutcomeReceiver cb = mock(ISignalStrengthOutcomeReceiver.class);
+
+        mPhoneInterfaceManager.requestSignalStrengthUpdate(
+                SubscriptionManager.INVALID_SUBSCRIPTION_ID, cb, sDebugPackageName, null);
+
+        TestableLooper.get(this).processAllMessages();
+
+        ArgumentCaptor<Message> messageCaptor = ArgumentCaptor.forClass(Message.class);
+        verify(mPhone).requestSignalStrengthUpdate(messageCaptor.capture(), any());
+        Message onCompleted = messageCaptor.getValue();
+
+        AsyncResult.forMessage(onCompleted, null, null);
+        onCompleted.sendToTarget();
+        TestableLooper.get(this).processAllMessages();
+
+        verify(cb).onError(any(ParcelableException.class));
     }
 }
