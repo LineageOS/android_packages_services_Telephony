@@ -2549,7 +2549,9 @@ public class SatelliteAccessController extends Handler {
         Bundle bundle = new Bundle();
         if (location != null) {
             plogd("onCurrentLocationAvailable: lat=" + Rlog.pii(TAG, location.getLatitude())
-                    + ", long=" + Rlog.pii(TAG, location.getLongitude()));
+                    + ", long=" + Rlog.pii(TAG, location.getLongitude())
+                    + ", isMock=" + location.isMock()
+                    + ", isMockModemAllowed=" + isMockModemAllowed());
             if (location.isMock() && !isMockModemAllowed()) {
                 logd("location is mock");
                 bundle.putBoolean(KEY_SATELLITE_COMMUNICATION_ALLOWED, false);
@@ -2968,7 +2970,7 @@ public class SatelliteAccessController extends Handler {
         mUpdateSystemSelectionChannelsResultReceivers.clear();
     }
 
-    private static boolean getSatelliteAccessAllowFromOverlayConfig(@NonNull Context context) {
+    private boolean getSatelliteAccessAllowFromOverlayConfig(@NonNull Context context) {
         Boolean accessAllowed = null;
         try {
             accessAllowed = context.getResources().getBoolean(
@@ -3006,7 +3008,7 @@ public class SatelliteAccessController extends Handler {
     }
 
     @Nullable
-    private static String getSatelliteS2CellFileFromOverlayConfig(@NonNull Context context) {
+    private String getSatelliteS2CellFileFromOverlayConfig(@NonNull Context context) {
         String s2CellFile = null;
         try {
             s2CellFile = context.getResources().getString(
@@ -3025,7 +3027,7 @@ public class SatelliteAccessController extends Handler {
     }
 
     @NonNull
-    private static List<String> getSatelliteCountryCodesFromOverlayConfig(
+    private List<String> getSatelliteCountryCodesFromOverlayConfig(
             @NonNull Context context) {
         String[] countryCodes = readStringArrayFromOverlayConfig(context,
                 com.android.internal.R.array.config_oem_enabled_satellite_country_codes);
@@ -3113,7 +3115,7 @@ public class SatelliteAccessController extends Handler {
         return strArray;
     }
 
-    private static long getSatelliteLocationFreshDurationFromOverlayConfig(
+    private long getSatelliteLocationFreshDurationFromOverlayConfig(
             @NonNull Context context) {
         Integer freshDuration = null;
         try {
@@ -3169,8 +3171,8 @@ public class SatelliteAccessController extends Handler {
         AnomalyReporter.reportAnomaly(UUID.fromString(uuid), log);
     }
 
-    private static boolean isMockModemAllowed() {
-        return (DEBUG || SystemProperties.getBoolean(ALLOW_MOCK_MODEM_PROPERTY, true)
+    protected boolean isMockModemAllowed() {
+        return (DEBUG || SystemProperties.getBoolean(ALLOW_MOCK_MODEM_PROPERTY, false)
                 || SystemProperties.getBoolean(BOOT_ALLOW_MOCK_MODEM_PROPERTY, false));
     }
 
