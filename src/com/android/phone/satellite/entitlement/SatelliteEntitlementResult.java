@@ -19,8 +19,8 @@ package com.android.phone.satellite.entitlement;
 import static android.telephony.CarrierConfigManager.SATELLITE_DATA_SUPPORT_ALL;
 import static android.telephony.CarrierConfigManager.SATELLITE_DATA_SUPPORT_BANDWIDTH_CONSTRAINED;
 import static android.telephony.NetworkRegistrationInfo.SERVICE_TYPE_DATA;
-import static android.telephony.NetworkRegistrationInfo.SERVICE_TYPE_VOICE;
 import static android.telephony.NetworkRegistrationInfo.SERVICE_TYPE_SMS;
+import static android.telephony.NetworkRegistrationInfo.SERVICE_TYPE_VOICE;
 
 import static com.android.internal.telephony.satellite.SatelliteController.SATELLITE_DATA_PLAN_METERED;
 import static com.android.internal.telephony.satellite.SatelliteController.SATELLITE_DATA_PLAN_UNMETERED;
@@ -69,6 +69,10 @@ public class SatelliteEntitlementResult {
      * from the entitlement server
      */
     private List<String> mBarredPlmnList;
+    /**
+     * List storing the purchase-capable PLMN.
+     */
+    private List<String> mPurchaseCapablePLMNList;
 
     /**
      * Store the result of the satellite entitlement response.
@@ -83,6 +87,12 @@ public class SatelliteEntitlementResult {
         mEntitlementStatus = entitlementStatus;
         mAllowedSatelliteNetworkInfoList = allowedSatelliteNetworkInfoList;
         mBarredPlmnList = barredPlmnList;
+        mPurchaseCapablePLMNList = new ArrayList<>();
+        for (SatelliteNetworkInfo info : allowedSatelliteNetworkInfoList) {
+            if (info.mPurchaseCapable) {
+                mPurchaseCapablePLMNList.add(info.mPlmn);
+            }
+        }
     }
 
     /**
@@ -203,5 +213,14 @@ public class SatelliteEntitlementResult {
             }
         }
         return servicePolicyInfo;
+    }
+
+    /**
+     * Get the purchase-capable PLMN list.
+     *
+     * @return The purchase-capable PLMN list.
+     */
+    public List<String> getPurchaseCapablePLMNList() {
+        return mPurchaseCapablePLMNList;
     }
 }

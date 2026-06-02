@@ -845,7 +845,8 @@ public class SatelliteEntitlementController extends Handler {
                 entitlementResult.getDataPlanInfoForPlmnList(),
                 entitlementResult.getAvailableServiceTypeInfoForPlmnList(),
                 entitlementResult.getDataServicePolicyInfoForPlmnList(),
-                entitlementResult.getVoiceServicePolicyInfoForPlmnList());
+                entitlementResult.getVoiceServicePolicyInfoForPlmnList(),
+                entitlementResult.getPurchaseCapablePLMNList());
     }
 
     private void clearRetryCountForSubId(int subId) {
@@ -967,7 +968,8 @@ public class SatelliteEntitlementController extends Handler {
                     enabledResult.getDataPlanInfoForPlmnList(),
                     enabledResult.getAvailableServiceTypeInfoForPlmnList(),
                     enabledResult.getDataServicePolicyInfoForPlmnList(),
-                    enabledResult.getVoiceServicePolicyInfoForPlmnList());
+                    enabledResult.getVoiceServicePolicyInfoForPlmnList(),
+                    enabledResult.getPurchaseCapablePLMNList());
         }
         resetEntitlementQueryPerSubId(subId);
     }
@@ -1139,7 +1141,8 @@ public class SatelliteEntitlementController extends Handler {
             Map<String, Integer> plmnDataPlanMap,
             Map<String, List<Integer>> plmnAllowedServicesMap,
             Map<String, Integer> plmnDataServicePolicyMap,
-            Map<String, Integer> plmnVoiceServicePolicyMap) {
+            Map<String, Integer> plmnVoiceServicePolicyMap,
+            List<String> purchaseCapablePLMNList) {
         SatelliteController.getInstance()
                 .onSatelliteEntitlementStatusUpdated(
                         subId,
@@ -1150,6 +1153,7 @@ public class SatelliteEntitlementController extends Handler {
                         plmnAllowedServicesMap,
                         plmnDataServicePolicyMap,
                         plmnVoiceServicePolicyMap,
+                        purchaseCapablePLMNList,
                         null);
     }
 
