@@ -37,8 +37,16 @@ import com.android.internal.telephony.Call;
 import com.android.internal.telephony.PhoneConstants;
 import com.android.internal.telephony.d2d.DtmfTransport;
 import com.android.internal.telephony.d2d.RtpTransport;
+import com.android.internal.telephony.gsm.SuppServiceNotification;
 import com.android.internal.telephony.imsphone.ImsPhoneConnection;
 import com.android.phone.R;
+
+
+import android.platform.test.annotations.EnableFlags;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.flag.junit.SetFlagsRule;
+import com.android.internal.telephony.flags.Flags;
+import org.junit.Rule;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -49,6 +57,9 @@ import java.util.ArrayList;
 
 @RunWith(AndroidJUnit4.class)
 public class TelephonyConnectionTest extends TelephonyTestBase {
+    @Rule
+    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
+
     @Mock
     private ImsPhoneConnection mImsPhoneConnection;
     @Mock
@@ -427,6 +438,69 @@ public class TelephonyConnectionTest extends TelephonyTestBase {
         c.setOriginalConnection(mImsPhoneConnection);
         assertFalse(c.getExtras() != null && c.getExtras().containsKey(
                 Connection.EXTRA_ANSWERING_DROPS_FG_CALL));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_MAP_CS_REMOTE_HOLD_EVENTS)
+    public void testSuppServiceNotification_RemoteHold_SendsTelecomEvent() {
+        TestTelephonyConnection c = new TestTelephonyConnection();
+        c.setOriginalConnection(mImsPhoneConnection);
+
+        // Capture the handler registered on the mock phone
+        org.mockito.ArgumentCaptor<android.os.Handler> handlerCaptor =
+                org.mockito.ArgumentCaptor.forClass(android.os.Handler.class);
+        org.mockito.ArgumentCaptor<Integer> whatCaptor =
+                org.mockito.ArgumentCaptor.forClass(Integer.class);
+        verify(c.getPhone()).registerForSuppServiceNotification(
+                handlerCaptor.capture(), whatCaptor.capture(), any());
+
+        android.os.Handler handler = handlerCaptor.getValue();
+        int what = whatCaptor.getValue();
+
+        // Create a SuppServiceNotification for Remote Hold
+        SuppServiceNotification ssn = new SuppServiceNotification();
+        ssn.notificationType = SuppServiceNotification.NOTIFICATION_TYPE_CODE_2;
+        ssn.code = SuppServiceNotification.CODE_2_CALL_ON_HOLD;
+
+        // Trigger the handler
+        android.os.AsyncResult ar = new android.os.AsyncResult(null, ssn, null);
+        android.os.Message msg = handler.obtainMessage(what, ar);
+        // Direct call to handleMessage is safe in unit test if we are on same thread
+        handler.handleMessage(msg);
+
+        // Verify that EVENT_CALL_REMOTELY_HELD was sent
+        assertTrue(c.getLastConnectionEvents().contains(
+                android.telecom.Connection.EVENT_CALL_REMOTELY_HELD));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_MAP_CS_REMOTE_HOLD_EVENTS)
+    public void testSuppServiceNotification_RemoteRetrieve_SendsTelecomEvent() {
+        TestTelephonyConnection c = new TestTelephonyConnection();
+        c.setOriginalConnection(mImsPhoneConnection);
+
+        org.mockito.ArgumentCaptor<android.os.Handler> handlerCaptor =
+                org.mockito.ArgumentCaptor.forClass(android.os.Handler.class);
+        org.mockito.ArgumentCaptor<Integer> whatCaptor =
+                org.mockito.ArgumentCaptor.forClass(Integer.class);
+        verify(c.getPhone()).registerForSuppServiceNotification(
+                handlerCaptor.capture(), whatCaptor.capture(), any());
+
+        android.os.Handler handler = handlerCaptor.getValue();
+        int what = whatCaptor.getValue();
+
+        // Create a SuppServiceNotification for Remote Retrieve
+        SuppServiceNotification ssn = new SuppServiceNotification();
+        ssn.notificationType = SuppServiceNotification.NOTIFICATION_TYPE_CODE_2;
+        ssn.code = SuppServiceNotification.CODE_2_CALL_RETRIEVED;
+
+        android.os.AsyncResult ar = new android.os.AsyncResult(null, ssn, null);
+        android.os.Message msg = handler.obtainMessage(what, ar);
+        handler.handleMessage(msg);
+
+        // Verify that EVENT_CALL_REMOTELY_UNHELD was sent
+        assertTrue(c.getLastConnectionEvents().contains(
+                android.telecom.Connection.EVENT_CALL_REMOTELY_UNHELD));
     }
 
     private EmergencyNumber getEmergencyNumber(int eccCategory) {
