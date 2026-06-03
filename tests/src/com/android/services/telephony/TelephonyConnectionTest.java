@@ -23,10 +23,17 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import org.junit.Rule;
+import org.mockito.ArgumentCaptor;
+
 import android.os.Bundle;
 import android.os.PersistableBundle;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
+import android.platform.test.flag.junit.SetFlagsRule;
 import android.telecom.Connection;
 import android.telephony.CarrierConfigManager;
+import android.telephony.ServiceState;
 import android.telephony.DisconnectCause;
 import android.telephony.emergency.EmergencyNumber;
 import android.telephony.ims.ImsReasonInfo;
@@ -43,19 +50,11 @@ import com.android.internal.telephony.gsm.SuppServiceNotification;
 import com.android.internal.telephony.imsphone.ImsPhoneConnection;
 import com.android.phone.R;
 
-
-import android.platform.test.annotations.EnableFlags;
-import android.platform.test.annotations.DisableFlags;
-import android.platform.test.flag.junit.SetFlagsRule;
-import com.android.internal.telephony.flags.Flags;
-import org.junit.Rule;
-
 import static org.junit.Assume.assumeFalse;
 
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
-import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 
 import java.util.ArrayList;
@@ -69,6 +68,7 @@ public class TelephonyConnectionTest extends TelephonyTestBase {
     private ImsPhoneConnection mImsPhoneConnection;
     @Mock
     private TelephonyConnectionService mTelephonyConnectionService;
+
 
     @Before
     public void setUp() throws Exception {
@@ -544,6 +544,95 @@ public class TelephonyConnectionTest extends TelephonyTestBase {
                 c.getConnectionProperties() & Connection.PROPERTY_IS_RTT);
         assertEquals(Connection.CAPABILITY_SUPPORT_HOLD,
                 c.getConnectionCapabilities() & Connection.CAPABILITY_SUPPORT_HOLD);
+    }
+
+    @EnableFlags(Flags.FLAG_DYNAMIC_DROPS_FG_CALL_EXTRA)
+    @Test
+    public void testMaybePersistDropsFgCallExtra_FlagEnabled_ConcurrentCallsPossible() {
+        TestTelephonyConnection c = new TestTelephonyConnection();
+        c.setOriginalConnection(mImsPhoneConnection);
+        when(mImsPhoneConnection.isActiveCallDisconnectedOnAnswer()).thenReturn(false);
+
+        // Extra set, config on, but concurrent calls possible -> extra should be REMOVED
+        c.getCarrierConfigBundle().putBoolean(
+                CarrierConfigManager.KEY_SHOW_VOWIFI_DROP_DIALOG_ON_DSDS_BOOL, true);
+        Bundle extras = new Bundle();
+        extras.putBoolean(Connection.EXTRA_ANSWERING_DROPS_FG_CALL, true);
+        c.putTelephonyExtras(extras);
+
+        // Mock TelephonyManager to report concurrent calls possible
+        when(c.mMockTelephonyManager.getMaxNumberOfSimultaneouslyActiveSims()).thenReturn(2);
+
+        c.setOriginalConnection(mImsPhoneConnection);
+        assertFalse(c.getExtras() != null && c.getExtras().containsKey(
+                Connection.EXTRA_ANSWERING_DROPS_FG_CALL));
+    }
+
+    @DisableFlags(Flags.FLAG_DYNAMIC_DROPS_FG_CALL_EXTRA)
+    @Test
+    public void testMaybePersistDropsFgCallExtra_FlagDisabled_ConcurrentCallsPossible() {
+        TestTelephonyConnection c = new TestTelephonyConnection();
+        c.setOriginalConnection(mImsPhoneConnection);
+        when(mImsPhoneConnection.isActiveCallDisconnectedOnAnswer()).thenReturn(false);
+
+        // Extra set, config on, concurrent calls possible, but flag disabled -> extra should be
+        // PERSISTED
+        c.getCarrierConfigBundle().putBoolean(
+                CarrierConfigManager.KEY_SHOW_VOWIFI_DROP_DIALOG_ON_DSDS_BOOL, true);
+        Bundle extras = new Bundle();
+        extras.putBoolean(Connection.EXTRA_ANSWERING_DROPS_FG_CALL, true);
+        c.putTelephonyExtras(extras);
+
+        // Mock TelephonyManager to report concurrent calls possible
+        when(c.mMockTelephonyManager.getMaxNumberOfSimultaneouslyActiveSims()).thenReturn(2);
+
+        c.setOriginalConnection(mImsPhoneConnection);
+        assertTrue(c.getExtras().getBoolean(Connection.EXTRA_ANSWERING_DROPS_FG_CALL));
+    }
+
+    @EnableFlags(Flags.FLAG_DYNAMIC_DROPS_FG_CALL_EXTRA)
+    @Test
+    public void testRatChangeTriggersRefreshAnsweringDropsFgCall() {
+        TestTelephonyConnection c = new TestTelephonyConnection();
+
+        com.android.internal.telephony.Connection mockRadioConnection =
+                mock(com.android.internal.telephony.Connection.class);
+        when(mockRadioConnection.getState()).thenReturn(Call.State.ACTIVE);
+        when(mockRadioConnection.getCallRadioTech()).thenReturn(
+                ServiceState.RIL_RADIO_TECHNOLOGY_IWLAN);
+        when(mockRadioConnection.isActiveCallDisconnectedOnAnswer()).thenReturn(true);
+
+        c.setOriginalConnection(mockRadioConnection);
+
+        ArgumentCaptor<com.android.internal.telephony.Connection.Listener> listenerCaptor =
+                ArgumentCaptor.forClass(com.android.internal.telephony.Connection.Listener.class);
+        verify(mockRadioConnection).addListener(listenerCaptor.capture());
+        com.android.internal.telephony.Connection.Listener listener = listenerCaptor.getValue();
+
+        c.getCarrierConfigBundle().putBoolean(
+                CarrierConfigManager.KEY_SHOW_VOWIFI_DROP_DIALOG_ON_DSDS_BOOL, true);
+        Bundle extras = new Bundle();
+        extras.putBoolean(Connection.EXTRA_ANSWERING_DROPS_FG_CALL, true);
+        c.putTelephonyExtras(extras);
+
+        when(c.mMockTelephonyManager.getMaxNumberOfSimultaneouslyActiveSims()).thenReturn(1);
+
+        c.setOriginalConnection(mockRadioConnection);
+        assertTrue(c.getExtras().getBoolean(Connection.EXTRA_ANSWERING_DROPS_FG_CALL));
+
+        // Mock to report concurrent calls possible
+        when(c.mMockTelephonyManager.getMaxNumberOfSimultaneouslyActiveSims()).thenReturn(2);
+        when(mockRadioConnection.isActiveCallDisconnectedOnAnswer()).thenReturn(false);
+
+        // Simulate RAT change to LTE
+        listener.onCallRadioTechChanged(ServiceState.RIL_RADIO_TECHNOLOGY_LTE);
+
+        // Flush handler
+        androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+
+        // Extra should be removed now
+        assertFalse(c.getExtras() != null && c.getExtras().containsKey(
+                Connection.EXTRA_ANSWERING_DROPS_FG_CALL));
     }
 
     private EmergencyNumber getEmergencyNumber(int eccCategory) {

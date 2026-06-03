@@ -97,6 +97,7 @@ import com.android.internal.telephony.emergency.RadioOnHelper;
 import com.android.internal.telephony.emergency.RadioOnStateListener;
 import com.android.internal.telephony.flags.FeatureFlags;
 import com.android.internal.telephony.flags.FeatureFlagsImpl;
+import com.android.internal.telephony.flags.Flags;
 import com.android.internal.telephony.imsphone.ImsExternalCallTracker;
 import com.android.internal.telephony.imsphone.ImsPhone;
 import com.android.internal.telephony.imsphone.ImsPhoneConnection;
@@ -4895,7 +4896,9 @@ public class TelephonyConnectionService extends ConnectionService {
             @NonNull PhoneAccountHandle incomingHandle,
             boolean answeringDropsFgCall,
             TelephonyManagerProxy telephonyManagerProxy) {
-        if (telephonyManagerProxy.isConcurrentCallsPossible() && !answeringDropsFgCall) {
+        boolean shouldSkipDisconnect = telephonyManagerProxy.isConcurrentCallsPossible()
+                && (Flags.dynamicDropsFgCallExtra() || !answeringDropsFgCall);
+        if (shouldSkipDisconnect) {
             return;
         }
         connections.stream()

@@ -330,6 +330,7 @@ abstract class TelephonyConnection extends Connection implements Holdable, Commu
                         updateConnectionProperties();
                         updateStatusHints();
                         refreshDisableAddCall();
+                        refreshAnsweringDropsFgCall();
                     }
                     break;
                 case MSG_ON_CONNECTION_EVENT:
@@ -1784,15 +1785,10 @@ abstract class TelephonyConnection extends Connection implements Holdable, Commu
         }
         mIsMultiParty = mOriginalConnection.isMultiparty();
 
+        updateAnsweringDropsFgCall(mOriginalConnection.isActiveCallDisconnectedOnAnswer());
+
         Bundle extrasToPut = new Bundle();
         List<String> extrasToRemove = new ArrayList<>();
-        boolean persistDropsFgCallExtra = maybePersistDropsFgCallExtra();
-        Log.i(this, "persistDropsFgCallExtra? " + persistDropsFgCallExtra);
-        if (mOriginalConnection.isActiveCallDisconnectedOnAnswer()) {
-            extrasToPut.putBoolean(Connection.EXTRA_ANSWERING_DROPS_FG_CALL, true);
-        } else if (!persistDropsFgCallExtra) {
-            extrasToRemove.add(Connection.EXTRA_ANSWERING_DROPS_FG_CALL);
-        }
 
         if (shouldSetDisableAddCallExtra()) {
             extrasToPut.putBoolean(Connection.EXTRA_DISABLE_ADD_CALL, true);
@@ -1823,6 +1819,9 @@ abstract class TelephonyConnection extends Connection implements Holdable, Commu
     }
 
     private boolean maybePersistDropsFgCallExtra() {
+        if (Flags.dynamicDropsFgCallExtra() && isConcurrentCallsPossible()) {
+            return false;
+        }
         Bundle extras = getExtras();
         // Check if the extras already has the drops fg call extra already set (e.g. by Telecom).
         // Used to prevent removal in the case that KEY_SHOW_VOWIFI_DROP_DIALOG_ON_DSDS_BOOL is
@@ -1832,6 +1831,25 @@ abstract class TelephonyConnection extends Connection implements Holdable, Commu
         return b.getBoolean(
                 CarrierConfigManager.KEY_SHOW_VOWIFI_DROP_DIALOG_ON_DSDS_BOOL)
                 && extras.getBoolean(Connection.EXTRA_ANSWERING_DROPS_FG_CALL, false);
+    }
+
+    private boolean isConcurrentCallsPossible() {
+        Phone phone = getPhone();
+        if (phone == null || phone.getContext() == null) {
+            return false;
+        }
+        TelephonyManager tm = (TelephonyManager) phone.getContext()
+                .getSystemService(Context.TELEPHONY_SERVICE);
+        if (tm == null) {
+            return false;
+        }
+        try {
+            return tm.getMaxNumberOfSimultaneouslyActiveSims() > 1
+                || (tm.getPhoneCapability() != null
+                    && tm.getPhoneCapability().getMaxActiveVoiceSubscriptions() > 1);
+        } catch (IllegalStateException ise) {
+            return false;
+        }
     }
 
     /**
@@ -1898,6 +1916,28 @@ abstract class TelephonyConnection extends Connection implements Holdable, Commu
             putTelephonyExtras(newExtras);
         } else {
             removeExtras(Connection.EXTRA_DISABLE_ADD_CALL);
+        }
+    }
+
+    private void updateAnsweringDropsFgCall(boolean answeringDisconnects) {
+        Bundle extrasToPut = new Bundle();
+        List<String> extrasToRemove = new ArrayList<>();
+        boolean persistDropsFgCallExtra = maybePersistDropsFgCallExtra();
+        if (answeringDisconnects) {
+            extrasToPut.putBoolean(Connection.EXTRA_ANSWERING_DROPS_FG_CALL, true);
+        } else if (!persistDropsFgCallExtra) {
+            extrasToRemove.add(Connection.EXTRA_ANSWERING_DROPS_FG_CALL);
+        }
+        putTelephonyExtras(extrasToPut);
+        removeTelephonyExtras(extrasToRemove);
+    }
+
+    private void refreshAnsweringDropsFgCall() {
+        if (!Flags.dynamicDropsFgCallExtra()) {
+            return;
+        }
+        if (mOriginalConnection != null) {
+            updateAnsweringDropsFgCall(mOriginalConnection.isActiveCallDisconnectedOnAnswer());
         }
     }
 
