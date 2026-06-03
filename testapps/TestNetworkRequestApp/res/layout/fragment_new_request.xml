@@ -34,7 +34,15 @@
             <RadioButton android:id="@+id/rb_xcap" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_columnWeight="1" android:text="XCAP" android:drawableStart="@drawable/ic_cap_xcap" android:drawablePadding="8dp" />
             <RadioButton android:id="@+id/rb_eims" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_columnWeight="1" android:text="EIMS" android:drawableStart="@drawable/ic_cap_eims" android:drawablePadding="8dp" />
             <RadioButton android:id="@+id/rb_mcx" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_columnWeight="1" android:text="MCX" android:drawableStart="@drawable/ic_cap_mcx" android:drawablePadding="8dp" />
-            <RadioButton android:id="@+id/rb_enterprise" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_columnWeight="1" android:text="ENTERPRISE" android:drawableStart="@drawable/ic_cap_enterprise" android:drawablePadding="8dp" />
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_columnWeight="1"
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
+                <RadioButton android:id="@+id/rb_enterprise" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="ENTERPRISE" android:drawableStart="@drawable/ic_cap_enterprise" android:drawablePadding="8dp" />
+                <Spinner android:id="@+id/sp_enterprise_id" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="4dp" android:visibility="gone" />
+            </LinearLayout>
             <RadioButton android:id="@+id/rb_vsim" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_columnWeight="1" android:text="VSIM" android:drawableStart="@drawable/ic_cap_vsim" android:drawablePadding="8dp" />
             <RadioButton android:id="@+id/rb_bip" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_columnWeight="1" android:text="BIP" android:drawableStart="@drawable/ic_cap_bip" android:drawablePadding="8dp" />
             <RadioButton android:id="@+id/rb_prioritize_latency" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_columnWeight="1" android:text="PRIORITIZE_LATENCY" android:drawableStart="@drawable/ic_cap_latency" android:drawablePadding="8dp" />

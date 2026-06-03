@@ -19,8 +19,12 @@ package com.android.phone.testapps.testnetworkrequestapp;
 import android.app.usage.NetworkStatsManager;
 import android.net.ConnectivityManager;
 import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.net.NetworkRequest;
 import android.net.TelephonyNetworkSpecifier;
+
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
@@ -51,6 +55,7 @@ public class NetworkSessionController implements INetworkSessionController {
 
     private int mSubId = -1;
     private int mTimeoutMs = 0;
+    private int mEnterpriseId = -1;
     private int mRepeatCount = 1;
     private int mCurrentIteration = 0;
     private boolean mIsStressTesting = false;
@@ -92,6 +97,11 @@ public class NetworkSessionController implements INetworkSessionController {
         }
     }
 
+    /** Sets the enterprise ID for the network request. */
+    public void setEnterpriseId(int enterpriseId) {
+        this.mEnterpriseId = enterpriseId;
+    }
+
     /** Requests the network. */
     @Override
     public void requestConnection(ConnectivityManager cm, int subId) {
@@ -109,6 +119,26 @@ public class NetworkSessionController implements INetworkSessionController {
             builder.setNetworkSpecifier(
                     new TelephonyNetworkSpecifier.Builder().setSubscriptionId(subId).build());
         }
+        if (mCapabilities.contains(NetworkCapabilities.NET_CAPABILITY_ENTERPRISE)
+                && mEnterpriseId != -1) {
+            try {
+                Field f = NetworkRequest.Builder.class.getDeclaredField("mNetworkCapabilities");
+                f.setAccessible(true);
+                NetworkCapabilities nc = (NetworkCapabilities) f.get(builder);
+
+                Method m = NetworkCapabilities.class.getDeclaredMethod(
+                        "addEnterpriseId", int.class);
+                m.setAccessible(true);
+                m.invoke(nc, mEnterpriseId);
+
+                addLog("Successfully added Enterprise ID: " + mEnterpriseId + " via reflection");
+            } catch (Exception e) {
+                addLog("Failed to add Enterprise ID via reflection: " + e.getMessage());
+                android.util.Log.e(
+                        "NetworkSessionController", "Reflection failed for addEnterpriseId", e);
+            }
+        }
+
         NetworkRequest request = builder.build();
 
         mNetworkCallback =

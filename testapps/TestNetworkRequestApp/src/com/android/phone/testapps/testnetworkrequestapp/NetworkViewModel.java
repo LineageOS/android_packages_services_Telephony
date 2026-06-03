@@ -16,6 +16,10 @@
 
 package com.android.phone.testapps.testnetworkrequestapp;
 
+import android.content.ComponentName;
+import android.content.Intent;
+import android.content.ServiceConnection;
+import android.os.IBinder;
 import android.app.Application;
 import android.net.ConnectivityManager;
 import android.net.LinkProperties;
@@ -59,6 +63,58 @@ import java.util.stream.Collectors;
  */
 public class NetworkViewModel extends AndroidViewModel {
     private static final String TAG = "TestNetAppVM";
+
+    // Service state & binding
+    private SliceMonitorService mSliceService;
+    private boolean mIsBound = false;
+    private final MutableLiveData<SliceInfo> mLiveSliceInfo = new MutableLiveData<>(null);
+    private final MutableLiveData<SliceInfo> mLastSessionSliceInfo = new MutableLiveData<>(null);
+    private final MutableLiveData<Boolean> mIsMonitorServiceRunning = new MutableLiveData<>(false);
+    private final MutableLiveData<Boolean> mIsSimulationActive = new MutableLiveData<>(false);
+
+    private final ServiceConnection mServiceConnection = new ServiceConnection() {
+        @Override
+        public void onServiceConnected(ComponentName className, IBinder service) {
+            SliceMonitorService.LocalBinder binder = (SliceMonitorService.LocalBinder) service;
+            mSliceService = binder.getService();
+            mIsBound = true;
+
+            // Retrieve last completed session info from service upon connecting
+            mLastSessionSliceInfo.postValue(mSliceService.getLastCompletedSessionInfo());
+
+            // Set live stats listener
+            mSliceService.setStatsListener(new SliceMonitorService.SliceStatsListener() {
+                @Override
+                public void onStatsUpdated(SliceInfo info) {
+                    mLiveSliceInfo.postValue(info);
+                }
+
+                @Override
+                public void onSliceDisconnected(SliceInfo finalInfo) {
+                    mLiveSliceInfo.postValue(null);
+                    mLastSessionSliceInfo.postValue(finalInfo);
+                }
+            });
+
+            mIsMonitorServiceRunning.postValue(mSliceService.isMonitoring());
+            mIsSimulationActive.postValue(mSliceService.isSimulated());
+            addGlobalLog("SliceMonitor", "Bound to background monitoring service");
+        }
+
+        @Override
+        public void onServiceDisconnected(ComponentName arg0) {
+            if (mSliceService != null) {
+                mSliceService.setStatsListener(null);
+            }
+            mSliceService = null;
+            mIsBound = false;
+            mIsMonitorServiceRunning.postValue(false);
+            mIsSimulationActive.postValue(false);
+            mLiveSliceInfo.postValue(null);
+            addGlobalLog("SliceMonitor", "Background service disconnected");
+        }
+    };
+
     private final ConnectivityManager mCm;
     private final TelephonyManager mTm;
     private final SubscriptionManager mSm;
@@ -164,6 +220,10 @@ public class NetworkViewModel extends AndroidViewModel {
                                         }
                                     }
                                 }));
+
+        // Bind to SliceMonitorService
+        Intent intent = new Intent(application, SliceMonitorService.class);
+        application.bindService(intent, mServiceConnection, Application.BIND_AUTO_CREATE);
     }
 
     private void startSystemNetworkMonitoring() {
@@ -461,12 +521,22 @@ public class NetworkViewModel extends AndroidViewModel {
     }
 
     /** Creates a new network request session. */
+    /** Creates a new network request with default enterpriseId (-1). */
     public void createNewNetworkRequest(
             List<Integer> caps, List<Integer> trans, int timeoutMs, int repeatCount) {
-        addGlobalLog("Interaction", "Creating new network request");
+        createNewNetworkRequest(caps, trans, timeoutMs, repeatCount, -1);
+    }
+
+    /** Creates a new network request with specified parameters and enterpriseId. */
+    public void createNewNetworkRequest(
+            List<Integer> caps, List<Integer> trans, int timeoutMs, int repeatCount,
+            int enterpriseId) {
+        addGlobalLog("Interaction",
+                "Creating new network request with enterpriseId=" + enterpriseId);
         NetworkSessionController controller = new NetworkSessionController(caps, trans);
         controller.setTimeout(timeoutMs);
         controller.setRepeatCount(repeatCount);
+        controller.setEnterpriseId(enterpriseId);
         controller.setListener(() -> notifySessionsChanged());
 
         List<NetworkSessionController> current = new ArrayList<>(mSessions.getValue());
@@ -567,10 +637,86 @@ public class NetworkViewModel extends AndroidViewModel {
         return null;
     }
 
+    /** Returns LiveData for active slice stats updates. */
+    public LiveData<SliceInfo> getLiveSliceInfo() {
+        return mLiveSliceInfo;
+    }
+
+    /** Returns LiveData for the last completed session metrics summary. */
+    public LiveData<SliceInfo> getLastSessionSliceInfo() {
+        return mLastSessionSliceInfo;
+    }
+
+    /** Clears the last completed session metrics history. */
+    public void clearLastSessionSliceInfo() {
+        mLastSessionSliceInfo.setValue(null);
+        if (mIsBound && mSliceService != null) {
+            mSliceService.clearLastCompletedSessionInfo();
+        }
+    }
+
+    /** Returns LiveData indicating whether the background monitoring service is active. */
+    public LiveData<Boolean> getIsMonitorServiceRunning() {
+        return mIsMonitorServiceRunning;
+    }
+
+    /** Returns LiveData indicating whether simulation connected mode is active. */
+    public LiveData<Boolean> getIsSimulationActive() {
+        return mIsSimulationActive;
+    }
+
+    /** Starts background slice usage monitoring as a Foreground Service. */
+    public void startSliceMonitor() {
+        Log.d(TAG, "startSliceMonitor called");
+        Intent intent = new Intent(getApplication(), SliceMonitorService.class);
+        intent.setAction(SliceMonitorService.ACTION_START);
+        getApplication().startForegroundService(intent);
+        mIsMonitorServiceRunning.postValue(true);
+        mIsSimulationActive.postValue(false);
+    }
+
+    /** Stops background slice usage monitoring. */
+    public void stopSliceMonitor() {
+        Log.d(TAG, "stopSliceMonitor called");
+        Intent intent = new Intent(getApplication(), SliceMonitorService.class);
+        intent.setAction(SliceMonitorService.ACTION_STOP);
+        getApplication().startService(intent);
+        mIsMonitorServiceRunning.postValue(false);
+        mIsSimulationActive.postValue(false);
+    }
+
+    /** Starts simulated 5G slice session metrics mock updates in Foreground Service. */
+    public void startSliceSimulation() {
+        Log.d(TAG, "startSliceSimulation called");
+        Intent intent = new Intent(getApplication(), SliceMonitorService.class);
+        intent.setAction(SliceMonitorService.ACTION_SIMULATE_CONNECT);
+        getApplication().startForegroundService(intent);
+        mIsMonitorServiceRunning.postValue(true);
+        mIsSimulationActive.postValue(true);
+    }
+
+    /** Stops simulated metrics updates. */
+    public void stopSliceSimulation() {
+        Log.d(TAG, "stopSliceSimulation called");
+        Intent intent = new Intent(getApplication(), SliceMonitorService.class);
+        intent.setAction(SliceMonitorService.ACTION_SIMULATE_DISCONNECT);
+        getApplication().startService(intent);
+        mIsSimulationActive.postValue(false);
+    }
+
     @Override
     protected void onCleared() {
         super.onCleared();
         mTm.unregisterTelephonyCallback(mTelephonyCallback);
+
+        // Unbind from SliceMonitorService
+        if (mIsBound) {
+            if (mSliceService != null) {
+                mSliceService.setStatsListener(null);
+            }
+            getApplication().unbindService(mServiceConnection);
+            mIsBound = false;
+        }
 
         // Release new sessions
         if (mSessions.getValue() != null) {

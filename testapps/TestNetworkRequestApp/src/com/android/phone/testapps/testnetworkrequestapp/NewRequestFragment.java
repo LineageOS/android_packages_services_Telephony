@@ -24,6 +24,8 @@ import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.RadioButton;
+import android.widget.Spinner;
+import android.widget.ArrayAdapter;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -78,9 +80,27 @@ public class NewRequestFragment extends Fragment {
                                     other.setChecked(false);
                                 }
                             }
+                            updateEnterpriseSpinnerVisibility(view);
                         });
             }
         }
+
+        // Initialize Spinner
+        Spinner spEnterpriseId = view.findViewById(R.id.sp_enterprise_id);
+        if (spEnterpriseId != null) {
+            String[] items = {
+                    "Default (ID 1)",
+                    "Enterprise ID 2",
+                    "Enterprise ID 3",
+                    "Enterprise ID 4",
+                    "Enterprise ID 5"
+            };
+            ArrayAdapter<String> adapter = new ArrayAdapter<>(
+                    requireContext(), android.R.layout.simple_spinner_item, items);
+            adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+            spEnterpriseId.setAdapter(adapter);
+        }
+        updateEnterpriseSpinnerVisibility(view);
 
         CheckBox cbCellular = view.findViewById(R.id.cb_cellular);
         CheckBox cbWifi = view.findViewById(R.id.cb_wifi);
@@ -146,7 +166,12 @@ public class NewRequestFragment extends Fragment {
                     if (cbEthernet.isChecked()) trans.add(NetworkCapabilities.TRANSPORT_ETHERNET);
                     if (cbSatellite.isChecked()) trans.add(NetworkCapabilities.TRANSPORT_SATELLITE);
 
-                    mViewModel.createNewNetworkRequest(caps, trans, 10000, 1);
+                    int enterpriseId = -1;
+                    if (checkedId == R.id.rb_enterprise && spEnterpriseId != null) {
+                        enterpriseId = spEnterpriseId.getSelectedItemPosition() + 1;
+                    }
+
+                    mViewModel.createNewNetworkRequest(caps, trans, 10000, 1, enterpriseId);
 
                     // Auto-navigate back to Active Networks
                     if (getActivity() instanceof MainActivity) {
@@ -155,5 +180,13 @@ public class NewRequestFragment extends Fragment {
                 });
 
         return view;
+    }
+
+    private void updateEnterpriseSpinnerVisibility(View rootView) {
+        RadioButton rbEnterprise = rootView.findViewById(R.id.rb_enterprise);
+        Spinner spEnterpriseId = rootView.findViewById(R.id.sp_enterprise_id);
+        if (rbEnterprise != null && spEnterpriseId != null) {
+            spEnterpriseId.setVisibility(rbEnterprise.isChecked() ? View.VISIBLE : View.GONE);
+        }
     }
 }
