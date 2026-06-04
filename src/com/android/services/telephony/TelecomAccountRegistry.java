@@ -365,13 +365,23 @@ public class TelecomAccountRegistry {
             String subscriberId = mPhone.getSubscriberId();
             int color = PhoneAccount.NO_HIGHLIGHT_COLOR;
             int slotId = SubscriptionManager.INVALID_SIM_SLOT_INDEX;
-            String line1Number = mTelephonyManager.getLine1Number(subId);
-            if (line1Number == null) {
-                line1Number = "";
-            }
-            String subNumber = mPhone.getLine1Number();
-            if (subNumber == null) {
-                subNumber = "";
+            String line1Number;
+            String subNumber;
+            if (Flags.useSubscriptionManagerForPstnPhoneNumber()) {
+                line1Number = mSubscriptionManager.getPhoneNumber(subId);
+                if (line1Number == null) {
+                    line1Number = "";
+                }
+                subNumber = line1Number;
+            } else {
+                line1Number = mTelephonyManager.getLine1Number(subId);
+                if (line1Number == null) {
+                    line1Number = "";
+                }
+                subNumber = mPhone.getLine1Number();
+                if (subNumber == null) {
+                    subNumber = "";
+                }
             }
 
             String label = "";
