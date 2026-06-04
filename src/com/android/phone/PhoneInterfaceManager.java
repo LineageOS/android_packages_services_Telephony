@@ -9901,7 +9901,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
 
         final long identity = Binder.clearCallingIdentity();
         try {
-            final Phone phone = getPhone(subId);
+            final Phone phone = getPhoneFromSubId(subId);
             if (phone == null) {
                 loge("setCarrierTestOverride fails with invalid subId: " + subId);
                 return;

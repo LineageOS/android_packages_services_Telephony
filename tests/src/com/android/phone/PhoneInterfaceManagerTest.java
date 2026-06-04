@@ -1576,4 +1576,21 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
 
         verify(cb).onError(any(ParcelableException.class));
     }
+
+    @Test
+    public void testSetCarrierTestOverride_invalidSubId_fallsBackToDefaultPhone() {
+        doNothing().when(mPhoneInterfaceManager).enforceModifyPermission();
+        Phone defaultPhone = mock(Phone.class);
+        doReturn(defaultPhone).when(mPhoneInterfaceManager).getDefaultPhone();
+        when(defaultPhone.getCarrierPrivilegesTracker()).thenReturn(null);
+
+        mPhoneInterfaceManager.setCarrierTestOverride(
+                SubscriptionManager.INVALID_SUBSCRIPTION_ID,
+                "mccmnc", "imsi", "iccid", "gid1", "gid2", "plmn", "spn",
+                "carrierPrivilegeRules", "apn");
+
+        verify(defaultPhone).setCarrierTestOverride(
+                eq("mccmnc"), eq("imsi"), eq("iccid"), eq("gid1"), eq("gid2"),
+                eq("plmn"), eq("spn"), eq("carrierPrivilegeRules"), eq("apn"));
+    }
 }
