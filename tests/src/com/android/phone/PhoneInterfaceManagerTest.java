@@ -107,6 +107,7 @@ import com.android.internal.telephony.HalVersion;
 import com.android.internal.telephony.IIntegerConsumer;
 import com.android.internal.telephony.IccLogicalChannelRequest;
 import com.android.internal.telephony.Phone;
+import com.android.internal.telephony.PhoneFactory;
 import com.android.internal.telephony.RILConstants;
 import com.android.internal.telephony.flags.FeatureFlags;
 import com.android.internal.telephony.flags.Flags;
@@ -2084,5 +2085,45 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
                                             0,
                                             ISDR_AID));
                 });
+    }
+
+    @Test
+    @EnableFlags(com.android.internal.telephony.flags.Flags.FLAG_RADIO_POWER_RACE_FIX)
+    public void testSetRadioPowerForReason_bridgesToMainThreadHandler() throws Exception {
+        mPhoneInterfaceManager.setFeatureFlags(mFeatureFlags);
+        doReturn(true).when(mFeatureFlags).radioPowerRaceFix();
+        doNothing().when(mPhoneInterfaceManager).enforceModifyPermission();
+
+        mPhoneInterfaceManager.requestRadioPowerOffForReason(
+                SubscriptionManager.INVALID_SUBSCRIPTION_ID,
+                TelephonyManager.RADIO_POWER_REASON_THERMAL);
+
+        TestableLooper.get(this).processAllMessages();
+
+        verify(PhoneFactory.getPhones()[0]).setRadioPowerForReason(
+                false, TelephonyManager.RADIO_POWER_REASON_THERMAL);
+    }
+
+    @Test
+    @EnableFlags(com.android.internal.telephony.flags.Flags.FLAG_RADIO_POWER_RACE_FIX)
+    public void testSetRadioPowerForReason_asyncBridge() throws Exception {
+        mPhoneInterfaceManager.setFeatureFlags(mFeatureFlags);
+        doReturn(true).when(mFeatureFlags).radioPowerRaceFix();
+        doNothing().when(mPhoneInterfaceManager).enforceModifyPermission();
+
+        java.util.concurrent.CompletableFuture<Boolean> future =
+                java.util.concurrent.CompletableFuture.supplyAsync(() ->
+                        mPhoneInterfaceManager.requestRadioPowerOffForReason(
+                                SubscriptionManager.INVALID_SUBSCRIPTION_ID,
+                                TelephonyManager.RADIO_POWER_REASON_THERMAL));
+
+        long startTime = System.currentTimeMillis();
+        while (!future.isDone() && (System.currentTimeMillis() - startTime < 5000)) {
+            TestableLooper.get(this).processAllMessages();
+        }
+
+        org.junit.Assert.assertTrue(future.get());
+        verify(PhoneFactory.getPhones()[0]).setRadioPowerForReason(
+                false, TelephonyManager.RADIO_POWER_REASON_THERMAL);
     }
 }

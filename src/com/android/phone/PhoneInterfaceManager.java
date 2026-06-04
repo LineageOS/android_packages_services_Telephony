@@ -414,6 +414,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
     private static final int EVENT_PURCHASE_PREMIUM_CAPABILITY_DONE = 118;
     private static final int CMD_GET_SIGNAL_STRENGTH_UPDATE = 119;
     private static final int CMD_GET_SIGNAL_STRENGTH_UPDATE_DONE = 120;
+    private static final int CMD_SET_RADIO_POWER_FOR_REASON = 121;
 
     // Parameters of select command.
     private static final int SELECT_COMMAND = 0xA4;
@@ -577,6 +578,19 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
                 @NonNull IIntegerConsumer callback) {
             this.capability = capability;
             this.callback = callback;
+        }
+    }
+
+    /**
+     * Radio power argument object.
+     */
+    private static final class RadioPowerArgument {
+        final boolean power;
+        final @TelephonyManager.RadioPowerReason int reason;
+
+        RadioPowerArgument(boolean power, @TelephonyManager.RadioPowerReason int reason) {
+            this.power = power;
+            this.reason = reason;
         }
     }
 
@@ -2230,6 +2244,14 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
                     break;
                 }
 
+                case CMD_SET_RADIO_POWER_FOR_REASON: {
+                    request = (MainThreadRequest) msg.obj;
+                    RadioPowerArgument params = (RadioPowerArgument) request.argument;
+                    request.result = setRadioPowerForReasonDirectly(params.power, params.reason);
+                    notifyRequester(request);
+                    break;
+                }
+
                 case CMD_PREPARE_UNATTENDED_REBOOT:
                     request = (MainThreadRequest) msg.obj;
                     PinStorage pinStorage = UiccController.getInstance().getPinStorage();
@@ -3073,11 +3095,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
                 + ",reason=" + reason + ",callingPackage=" + getCurrentPackageName());
         final long identity = Binder.clearCallingIdentity();
         try {
-            boolean result = false;
-            for (Phone phone : PhoneFactory.getPhones()) {
-                result = true;
-                phone.setRadioPowerForReason(false, reason);
-            }
+            boolean result = setRadioPowerForReasonInternal(false, reason);
             if (!result) {
                 loge("requestRadioPowerOffForReason: no phone exists");
             }
@@ -3085,6 +3103,38 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
         } finally {
             Binder.restoreCallingIdentity(identity);
         }
+    }
+
+    /**
+     * Helper method to bridge radio power requests to the main thread handler.
+     */
+    private boolean setRadioPowerForReasonInternal(
+            boolean power, @TelephonyManager.RadioPowerReason int reason) {
+        if (mFeatureFlags.radioPowerRaceFix()) {
+            if (Looper.myLooper() == mMainThreadHandler.getLooper()) {
+                return setRadioPowerForReasonDirectly(power, reason);
+            } else {
+                Object response = sendRequest(
+                        CMD_SET_RADIO_POWER_FOR_REASON,
+                        new RadioPowerArgument(power, reason));
+                return response instanceof Boolean && (Boolean) response;
+            }
+        } else {
+            return setRadioPowerForReasonDirectly(power, reason);
+        }
+    }
+
+    /**
+     * Directly sets the radio power reason on all modems synchronously from the main thread.
+     */
+    private boolean setRadioPowerForReasonDirectly(
+            boolean power, @TelephonyManager.RadioPowerReason int reason) {
+        boolean result = false;
+        for (Phone phone : PhoneFactory.getPhones()) {
+            result = true;
+            phone.setRadioPowerForReason(power, reason);
+        }
+        return result;
     }
 
     /**
@@ -3104,11 +3154,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
 
         final long identity = Binder.clearCallingIdentity();
         try {
-            boolean result = false;
-            for (Phone phone : PhoneFactory.getPhones()) {
-                result = true;
-                phone.setRadioPowerForReason(true, reason);
-            }
+            boolean result = setRadioPowerForReasonInternal(true, reason);
             if (!result) {
                 loge("clearRadioPowerOffForReason: no phone exists");
             }
@@ -11164,18 +11210,8 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
      * false}.
      */
     private boolean setRadioPowerForThermal(boolean enable) {
-        boolean isPhoneAvailable = false;
-        for (int i = 0; i < TelephonyManager.getDefault().getActiveModemCount(); i++) {
-            Phone phone = PhoneFactory.getPhone(i);
-            if (phone != null) {
-                phone.setRadioPowerForReason(enable, TelephonyManager.RADIO_POWER_REASON_THERMAL);
-                isPhoneAvailable = true;
-            }
-        }
-
-        // return true if successfully informed the phone object about the thermal radio power
-        // request.
-        return isPhoneAvailable;
+        return setRadioPowerForReasonInternal(
+                enable, TelephonyManager.RADIO_POWER_REASON_THERMAL);
     }
 
     private int handleDataThrottlingRequest(int subId,
