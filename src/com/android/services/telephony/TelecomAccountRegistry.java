@@ -1267,6 +1267,8 @@ public class TelecomAccountRegistry {
                     MmTelFeature.MmTelCapabilities.CAPABILITY_TYPE_VOICE)
                     || mMmTelManager.isAvailable(
                             ImsRegistrationImplBase.REGISTRATION_TECH_CROSS_SIM,
+                    MmTelFeature.MmTelCapabilities.CAPABILITY_TYPE_VOICE)
+                    || mMmTelManager.isAvailable(ImsRegistrationImplBase.REGISTRATION_TECH_NR,
                     MmTelFeature.MmTelCapabilities.CAPABILITY_TYPE_VOICE);
         }
 
