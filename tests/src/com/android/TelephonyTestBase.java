@@ -27,17 +27,23 @@ import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.Looper;
 import android.os.TestLooperManager;
+import android.telephony.ServiceState;
 import android.telephony.SubscriptionManager;
 import android.util.Log;
 
 import androidx.test.InstrumentationRegistry;
 
 import com.android.internal.telephony.GsmCdmaPhone;
+import com.android.internal.telephony.HalVersion;
+import com.android.internal.telephony.IccCard;
+import com.android.internal.telephony.IccCardConstants;
 import com.android.internal.telephony.Phone;
 import com.android.internal.telephony.PhoneConfigurationManager;
 import com.android.internal.telephony.PhoneFactory;
+import com.android.internal.telephony.ServiceStateTracker;
 import com.android.internal.telephony.data.DataConfigManager;
 import com.android.internal.telephony.data.DataNetworkController;
+import com.android.internal.telephony.emergency.EmergencyStateTracker;
 import com.android.internal.telephony.metrics.MetricsCollector;
 import com.android.internal.telephony.metrics.PersistAtomsStorage;
 import com.android.internal.telephony.satellite.SatelliteController;
@@ -71,6 +77,7 @@ public class TelephonyTestBase {
     @Mock protected PhoneGlobals mPhoneGlobals;
     @Mock protected GsmCdmaPhone mPhone;
     @Mock protected DataNetworkController mDataNetworkController;
+    @Mock protected IccCard mMockIccCard;
     @Mock private MetricsCollector mMetricsCollector;
 
     private HandlerThread mTestHandlerThread;
@@ -92,27 +99,53 @@ public class TelephonyTestBase {
         doCallRealMethod().when(mPhoneGlobals).getSystemService(Mockito.anyString());
         doCallRealMethod().when(mPhoneGlobals).getSystemService(Mockito.any(Class.class));
         doCallRealMethod().when(mPhoneGlobals).getSystemServiceName(Mockito.any(Class.class));
-        doCallRealMethod().when(mPhone).getServiceState();
+        doReturn(mPhoneGlobals).when(mPhoneGlobals).getApplicationContext();
 
         mContext = spy(new TestContext());
-        doReturn(mContext).when(mPhone).getContext();
         replaceInstance(ContextWrapper.class, "mBase", mPhoneGlobals, mContext);
 
         Resources resources = InstrumentationRegistry.getTargetContext().getResources();
         assertNotNull(resources);
         doReturn(resources).when(mContext).getResources();
 
-        replaceInstance(Handler.class, "mLooper", mPhone, Looper.myLooper());
+        ServiceStateTracker sst = Mockito.mock(ServiceStateTracker.class);
+        ServiceState ss = Mockito.mock(ServiceState.class);
+        doReturn(ss).when(sst).getServiceState();
+        doReturn(IccCardConstants.State.UNKNOWN).when(mMockIccCard).getState();
+
+        configureMockPhone(mPhone, sst, ss, mDataNetworkController);
+        // Preserve original behavior for primary mock phone to call real getServiceState()
+        doCallRealMethod().when(mPhone).getServiceState();
+
+        int numPhones = 1;
+        try {
+            Phone[] realPhones = PhoneFactory.getPhones();
+            if (realPhones != null) {
+                numPhones = realPhones.length;
+            }
+        } catch (IllegalStateException e) {
+            // PhoneFactory defaults not made yet, default to 1
+        }
+        Phone[] mockPhones = new Phone[numPhones];
+        mockPhones[0] = mPhone;
+        for (int i = 1; i < numPhones; i++) {
+            GsmCdmaPhone secondaryMock = Mockito.mock(GsmCdmaPhone.class);
+            configureMockPhone(secondaryMock, sst, ss, mDataNetworkController);
+            mockPhones[i] = secondaryMock;
+        }
+
+
+
         replaceInstance(PhoneFactory.class, "sMadeDefaults", null, true);
         replaceInstance(PhoneFactory.class, "sPhone", null, mPhone);
-        replaceInstance(PhoneFactory.class, "sPhones", null, new Phone[] {mPhone});
+        replaceInstance(PhoneFactory.class, "sPhones", null, mockPhones);
         replaceInstance(PhoneGlobals.class, "sMe", null, mPhoneGlobals);
         replaceInstance(PhoneFactory.class, "sMetricsCollector", null, mMetricsCollector);
         replaceInstance(SatelliteController.class, "sInstance", null,
                 Mockito.mock(SatelliteController.class));
-        replaceInstance(com.android.internal.telephony.emergency.EmergencyStateTracker.class,
+        replaceInstance(EmergencyStateTracker.class,
                 "INSTANCE", null,
-                Mockito.mock(com.android.internal.telephony.emergency.EmergencyStateTracker.class));
+                Mockito.mock(EmergencyStateTracker.class));
 
         doReturn(Mockito.mock(PersistAtomsStorage.class)).when(mMetricsCollector).getAtomsStorage();
 
@@ -271,6 +304,18 @@ public class TelephonyTestBase {
             return (other.mClass == mClass && other.mInstName.equals(mInstName)
                     && other.mObj == mObj);
         }
+    }
+
+    private void configureMockPhone(Phone mockPhone, ServiceStateTracker sst,
+            ServiceState ss, DataNetworkController dnc)
+            throws Exception {
+        doReturn(mContext).when(mockPhone).getContext();
+        doReturn(dnc).when(mockPhone).getDataNetworkController();
+        doReturn(sst).when(mockPhone).getServiceStateTracker();
+        doReturn(ss).when(mockPhone).getServiceState();
+        doReturn(mMockIccCard).when(mockPhone).getIccCard();
+        doReturn(HalVersion.UNKNOWN).when(mockPhone).getHalVersion(Mockito.anyInt());
+        replaceInstance(Handler.class, "mLooper", mockPhone, Looper.myLooper());
     }
 
     protected TestContext getTestContext() {

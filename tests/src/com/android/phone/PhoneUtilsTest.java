@@ -23,8 +23,9 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doAnswer;
-import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.eq;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import android.content.ComponentName;
@@ -39,8 +40,7 @@ import android.telephony.SubscriptionManager;
 import androidx.test.runner.AndroidJUnit4;
 
 import com.android.TelephonyTestBase;
-import com.android.internal.telephony.HalVersion;
-import com.android.internal.telephony.IccCard;
+import com.android.internal.telephony.PhoneFactory;
 import com.android.internal.telephony.flags.Flags;
 
 import org.junit.Before;
@@ -56,8 +56,6 @@ public class PhoneUtilsTest extends TelephonyTestBase {
     private SubscriptionManager mMockSubscriptionManager;
     @Mock
     private SubscriptionInfo mMockSubscriptionInfo;
-    @Mock
-    private IccCard mMockIccCard;
     @Rule
     public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
@@ -74,8 +72,6 @@ public class PhoneUtilsTest extends TelephonyTestBase {
         when(mMockSubscriptionManager.getActiveSubscriptionInfo(
                 eq(mPhoneAccountHandleIdInteger))).thenReturn(mMockSubscriptionInfo);
         when(mPhone.getSubId()).thenReturn(mPhoneAccountHandleIdInteger);
-        doReturn(HalVersion.UNKNOWN).when(mPhone).getHalVersion(anyInt());
-        doReturn(mMockIccCard).when(mPhone).getIccCard();
 
         CarrierConfigManager mockConfigManager =
                 mContext.getSystemService(CarrierConfigManager.class);
@@ -167,5 +163,37 @@ public class PhoneUtilsTest extends TelephonyTestBase {
 
         // No value set in bundle
         assertTrue(PhoneUtils.requiresPasswordForCallBarring(mPhoneAccountHandleIdInteger));
+    }
+
+    @Test
+    public void testRegisterIccStatus_validPhoneId() {
+        PhoneUtils.registerIccStatus(null, 1, 0);
+        verify(mMockIccCard).registerForNetworkLocked(eq(null), eq(1), eq(mPhone));
+    }
+
+    @Test
+    public void testRegisterIccStatus_invalidPhoneId_ignored() {
+        int invalidPhoneId = PhoneFactory.getPhones().length;
+        PhoneUtils.registerIccStatus(null, 1, invalidPhoneId);
+        verify(mMockIccCard, never()).registerForNetworkLocked(any(), anyInt(), any());
+
+        PhoneUtils.registerIccStatus(null, 1, -1);
+        verify(mMockIccCard, never()).registerForNetworkLocked(any(), anyInt(), any());
+    }
+
+    @Test
+    public void testUnregisterIccStatus_validPhoneId() {
+        PhoneUtils.unregisterIccStatus(null, 0);
+        verify(mMockIccCard).unregisterForNetworkLocked(eq(null));
+    }
+
+    @Test
+    public void testUnregisterIccStatus_invalidPhoneId_ignored() {
+        int invalidPhoneId = PhoneFactory.getPhones().length;
+        PhoneUtils.unregisterIccStatus(null, invalidPhoneId);
+        verify(mMockIccCard, never()).unregisterForNetworkLocked(any());
+
+        PhoneUtils.unregisterIccStatus(null, -1);
+        verify(mMockIccCard, never()).unregisterForNetworkLocked(any());
     }
 }
