@@ -43,8 +43,6 @@ public class NetworkStatsRepository {
     private final TelephonyManager mTm;
     private final ExecutorService mExecutor = Executors.newSingleThreadExecutor();
 
-    private final Map<Integer, Long> mBaselineDefault = new HashMap<>();
-    private final Map<Integer, Long> mBaselineNonDefault = new HashMap<>();
 
     public NetworkStatsRepository(Application application) {
         this.mApplication = application;
@@ -86,10 +84,14 @@ public class NetworkStatsRepository {
                         }
 
                         if (template == null) {
+                            Log.w(TAG, "Template is null, cannot query stats");
                             liveData.postValue(usageList);
                             return;
                         }
 
+                        Log.d(TAG, "Querying NetworkStats: subId=" + subId
+                                + ", startTime=" + startTime + ", endTime=" + endTime
+                                + ", template=" + template);
                         NetworkStats stats = mNsm.querySummary(template, startTime, endTime);
                         NetworkStats.Bucket bucket = new NetworkStats.Bucket();
 
@@ -100,6 +102,13 @@ public class NetworkStatsRepository {
                             stats.getNextBucket(bucket);
                             int uid = bucket.getUid();
                             long bytes = bucket.getRxBytes() + bucket.getTxBytes();
+
+                            if (bytes > 0) {
+                                Log.d(TAG, "Raw Bucket: uid=" + uid
+                                        + ", rx=" + bucket.getRxBytes()
+                                        + ", tx=" + bucket.getTxBytes()
+                                        + ", default=" + bucket.getDefaultNetworkStatus());
+                            }
 
                             if (bucket.getDefaultNetworkStatus()
                                     == NetworkStats.Bucket.DEFAULT_NETWORK_YES) {
@@ -143,25 +152,14 @@ public class NetworkStatsRepository {
                             long defUsage = defaultUsageMap.getOrDefault(uid, 0L);
                             long nonDefUsage = nonDefaultUsageMap.getOrDefault(uid, 0L);
 
-                            // Initialize baseline on first query
-                            if (!mBaselineDefault.containsKey(uid)) {
-                                mBaselineDefault.put(uid, defUsage);
-                            }
-                            if (!mBaselineNonDefault.containsKey(uid)) {
-                                mBaselineNonDefault.put(uid, nonDefUsage);
-                            }
-
-                            long defDelta = defUsage - mBaselineDefault.getOrDefault(uid, 0L);
-                            long nonDefDelta =
-                                    nonDefUsage - mBaselineNonDefault.getOrDefault(uid, 0L);
-
-                            if (defDelta > 0 || nonDefDelta > 0) {
+                            if (defUsage > 0 || nonDefUsage > 0) {
                                 usageList.add(
                                         new DataUsageFragment.AppUsageItem(
-                                                appName, packageName, defDelta, nonDefDelta));
+                                                appName, packageName, defUsage, nonDefUsage));
                             }
                         }
 
+                        Log.d(TAG, "Posting app usage list with " + usageList.size() + " items");
                         liveData.postValue(usageList);
 
                     } catch (Exception e) {

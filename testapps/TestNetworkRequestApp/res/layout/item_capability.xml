@@ -268,6 +268,67 @@
                     </LinearLayout>
                 </LinearLayout>
 
+                <!-- Slicing Monitor App Consumer breakdown -->
+                <LinearLayout
+                    android:id="@+id/layout_slice_consumers_section"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="NETWORK CONSUMERS"
+                        android:textSize="12sp"
+                        android:textStyle="bold"
+                        android:textColor="@color/textSecondary"
+                        android:layout_marginBottom="8dp" />
+
+                    <!-- Active card if monitor service running & has stats -->
+                    <LinearLayout
+                        android:id="@+id/layout_consumers_list"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:background="#F5F5F5"
+                        android:padding="12dp"
+                        android:layout_marginBottom="16dp">
+
+                        <!-- Programmatically injected app rows go here -->
+
+                    </LinearLayout>
+
+                    <!-- Inactive monitoring warning / trigger button -->
+                    <LinearLayout
+                        android:id="@+id/layout_monitor_cta"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:background="#FAFAFA"
+                        android:padding="12dp"
+                        android:gravity="center"
+                        android:layout_marginBottom="16dp">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Slice traffic monitoring is INACTIVE."
+                            android:textSize="12sp"
+                            android:textColor="@color/textSecondary"
+                            android:layout_marginBottom="8dp"
+                            android:gravity="center" />
+
+                        <Button
+                            android:id="@+id/btn_monitor_cta"
+                            style="@style/Widget.MaterialComponents.Button"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Monitor Slice Traffic"
+                            android:textSize="12sp"
+                            android:backgroundTint="@color/colorPrimary" />
+                    </LinearLayout>
+                </LinearLayout>
 
             </LinearLayout>
         </LinearLayout>

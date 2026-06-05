@@ -12,4 +12,8 @@
         android:id="@+id/action_data_usage"
         android:icon="@android:drawable/ic_menu_report_image"
         android:title="Data Usage" />
+    <item
+        android:id="@+id/action_slice_monitor"
+        android:icon="@android:drawable/ic_menu_view"
+        android:title="Slice Monitor" />
 </menu>

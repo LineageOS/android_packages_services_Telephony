@@ -95,6 +95,9 @@ public class MainActivity extends AppCompatActivity {
                     } else if (item.getItemId() == R.id.action_data_usage) {
                         loadFragment(new DataUsageFragment());
                         return true;
+                    } else if (item.getItemId() == R.id.action_slice_monitor) {
+                        loadFragment(new SliceMonitorFragment());
+                        return true;
                     }
                     return false;
                 });

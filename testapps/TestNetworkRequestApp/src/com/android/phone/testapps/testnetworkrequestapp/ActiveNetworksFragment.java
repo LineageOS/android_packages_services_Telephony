@@ -16,6 +16,12 @@
 
 package com.android.phone.testapps.testnetworkrequestapp;
 
+import android.widget.LinearLayout;
+import android.widget.ProgressBar;
+import android.content.pm.PackageManager;
+import android.graphics.drawable.Drawable;
+import android.graphics.Color;
+import java.util.Locale;
 import android.net.NetworkCapabilities;
 import android.os.Bundle;
 import android.view.LayoutInflater;
@@ -58,6 +64,10 @@ public class ActiveNetworksFragment extends Fragment {
                 .getFilteredSystemNetworks()
                 .observe(getViewLifecycleOwner(), networks -> mAdapter.setSystemItems(networks));
 
+        mViewModel
+                .getLiveSliceInfo()
+                .observe(getViewLifecycleOwner(), info -> mAdapter.setSliceStats(info));
+
         return view;
     }
 
@@ -72,6 +82,60 @@ public class ActiveNetworksFragment extends Fragment {
     private class RequestAdapter extends RecyclerView.Adapter<RequestViewHolder>
             implements OnItemClickListener {
         private List<Models.SystemNetworkItem> mItems = new ArrayList<>();
+        private SliceInfo mCurrentSliceStats = null;
+
+        void setSliceStats(SliceInfo info) {
+            this.mCurrentSliceStats = info;
+            if (info != null) {
+                for (int i = 0; i < mItems.size(); i++) {
+                    Models.SystemNetworkItem item = mItems.get(i);
+                    if (item.linkProperties != null
+                            && item.linkProperties.getInterfaceName() != null
+                            && item.linkProperties.getInterfaceName().equals(info.getIface())) {
+                        notifyItemChanged(i);
+                        break;
+                    }
+                }
+            } else {
+                notifyDataSetChanged();
+            }
+        }
+
+        private boolean isSlicingNetwork(Models.SystemNetworkItem item) {
+            if (item == null) return false;
+            if (item.capabilities != null) {
+                NetworkCapabilities nc = item.capabilities;
+                return nc.hasCapability(
+                                NetworkCapabilities
+                                        .NET_CAPABILITY_PRIORITIZE_UNIFIED_COMMUNICATIONS)
+                        || nc.hasCapability(
+                                NetworkCapabilities.NET_CAPABILITY_PRIORITIZE_LATENCY)
+                        || nc.hasCapability(
+                                NetworkCapabilities.NET_CAPABILITY_PRIORITIZE_BANDWIDTH)
+                        || nc.hasCapability(NetworkCapabilities.NET_CAPABILITY_ENTERPRISE);
+            }
+            if (item.sessionController != null) {
+                List<Integer> caps = item.sessionController.getCapabilities();
+                if (caps != null) {
+                    return caps.contains(
+                                    NetworkCapabilities
+                                            .NET_CAPABILITY_PRIORITIZE_UNIFIED_COMMUNICATIONS)
+                            || caps.contains(
+                                    NetworkCapabilities.NET_CAPABILITY_PRIORITIZE_LATENCY)
+                            || caps.contains(
+                                    NetworkCapabilities.NET_CAPABILITY_PRIORITIZE_BANDWIDTH)
+                            || caps.contains(NetworkCapabilities.NET_CAPABILITY_ENTERPRISE);
+                }
+            }
+            return false;
+        }
+
+        private String formatBytes(long bytes) {
+            if (bytes < 1024) return bytes + " B";
+            int exp = (int) (Math.log((double) bytes) / Math.log(1024));
+            char pre = "KMGTPE".charAt(exp - 1);
+            return String.format(Locale.getDefault(), "%.1f %cB", bytes / Math.pow(1024, exp), pre);
+        }
 
         void setSystemItems(List<Models.SystemNetworkItem> items) {
             this.mItems = items;
@@ -363,6 +427,102 @@ public class ActiveNetworksFragment extends Fragment {
                 holder.mBtnPing.setVisibility(View.GONE);
                 holder.mBtnHttp.setVisibility(View.GONE);
             }
+
+            // Slicing Monitor Consumers Integration
+            holder.mLayoutConsumersList.removeAllViews();
+            holder.mLayoutSliceConsumersSection.setVisibility(View.GONE);
+
+            if (isSlicingNetwork(item)) {
+                holder.mLayoutSliceConsumersSection.setVisibility(View.VISIBLE);
+
+                Boolean running = mViewModel.getIsMonitorServiceRunning().getValue();
+                boolean isRunning = running != null && running;
+
+                if (!isRunning) {
+                    holder.mLayoutMonitorCta.setVisibility(View.VISIBLE);
+                    holder.mLayoutConsumersList.setVisibility(View.GONE);
+                    holder.mBtnMonitorCta.setOnClickListener(v -> mViewModel.startSliceMonitor());
+                } else {
+                    holder.mLayoutMonitorCta.setVisibility(View.GONE);
+                    holder.mLayoutConsumersList.setVisibility(View.VISIBLE);
+
+                    String cardIface = item.linkProperties != null
+                            ? item.linkProperties.getInterfaceName() : null;
+                    boolean isActiveStatsForThisIface = cardIface != null
+                            && mCurrentSliceStats != null
+                            && cardIface.equals(mCurrentSliceStats.getIface());
+
+                    if (isActiveStatsForThisIface) {
+                        List<AppUsage> apps = mCurrentSliceStats.getAppUsages();
+                        if (apps != null && !apps.isEmpty()) {
+                            long sumAppBytes = 0;
+                            for (AppUsage app : apps) {
+                                sumAppBytes += app.getRxBytes() + app.getTxBytes();
+                            }
+
+                            LayoutInflater inflater = LayoutInflater.from(
+                                    holder.itemView.getContext());
+                            PackageManager pm = holder.itemView.getContext().getPackageManager();
+
+                            for (AppUsage app : apps) {
+                                View appRow = inflater.inflate(
+                                        R.layout.item_app_usage_row,
+                                        holder.mLayoutConsumersList,
+                                        false);
+
+                                ImageView ivIcon = appRow.findViewById(R.id.iv_app_icon);
+                                TextView tvName = appRow.findViewById(R.id.tv_app_name);
+                                TextView tvUid = appRow.findViewById(R.id.tv_app_uid);
+                                TextView tvVolume = appRow.findViewById(R.id.tv_app_volume);
+                                TextView tvPercentage = appRow.findViewById(R.id.tv_app_percentage);
+                                ProgressBar progress = appRow.findViewById(R.id.progress_app_share);
+
+                                tvName.setText(app.getAppName());
+                                tvUid.setText("UID: " + app.getUid());
+
+                                long appBytes = app.getRxBytes() + app.getTxBytes();
+                                tvVolume.setText(formatBytes(appBytes));
+
+                                int percentage = sumAppBytes > 0
+                                        ? (int) ((appBytes * 100) / sumAppBytes) : 0;
+                                tvPercentage.setText(percentage + "%");
+                                progress.setProgress(percentage);
+
+                                try {
+                                    String[] packages = pm.getPackagesForUid(app.getUid());
+                                    if (packages != null && packages.length > 0) {
+                                        Drawable icon = pm.getApplicationIcon(packages[0]);
+                                        ivIcon.setImageDrawable(icon);
+                                        ivIcon.clearColorFilter();
+                                    } else {
+                                        ivIcon.setImageResource(android.R.drawable.ic_menu_agenda);
+                                    }
+                                } catch (Exception e) {
+                                    ivIcon.setImageResource(android.R.drawable.ic_menu_agenda);
+                                }
+
+                                holder.mLayoutConsumersList.addView(appRow);
+                            }
+                        } else {
+                            TextView tvEmpty = new TextView(holder.itemView.getContext());
+                            tvEmpty.setText(
+                                    "Active monitoring. Waiting for slice package traffic...");
+                            tvEmpty.setTextColor(Color.GRAY);
+                            tvEmpty.setTextSize(12);
+                            tvEmpty.setPadding(0, 8, 0, 8);
+                            holder.mLayoutConsumersList.addView(tvEmpty);
+                        }
+                    } else {
+                        TextView tvWaiting = new TextView(holder.itemView.getContext());
+                        tvWaiting.setText(
+                                "Active monitoring. Waiting for active slice interface...");
+                        tvWaiting.setTextColor(Color.GRAY);
+                        tvWaiting.setTextSize(12);
+                        tvWaiting.setPadding(0, 8, 0, 8);
+                        holder.mLayoutConsumersList.addView(tvWaiting);
+                    }
+                }
+            }
         }
 
         @Override
@@ -436,6 +596,12 @@ public class ActiveNetworksFragment extends Fragment {
         private final View mLayoutConnCap;
         private final TextView mTvConnCapValue;
 
+        // Slice monitor view fields
+        private final View mLayoutSliceConsumersSection;
+        private final LinearLayout mLayoutConsumersList;
+        private final View mLayoutMonitorCta;
+        private final Button mBtnMonitorCta;
+
         Models.SystemNetworkItem mItem;
 
         RequestViewHolder(View v, OnItemClickListener listener) {
@@ -466,6 +632,12 @@ public class ActiveNetworksFragment extends Fragment {
             mTvOsappidValue = v.findViewById(R.id.tv_osappid_value);
             mLayoutConnCap = v.findViewById(R.id.layout_conn_cap);
             mTvConnCapValue = v.findViewById(R.id.tv_conn_cap_value);
+
+            // Bind slice monitor overlay views
+            mLayoutSliceConsumersSection = v.findViewById(R.id.layout_slice_consumers_section);
+            mLayoutConsumersList = v.findViewById(R.id.layout_consumers_list);
+            mLayoutMonitorCta = v.findViewById(R.id.layout_monitor_cta);
+            mBtnMonitorCta = v.findViewById(R.id.btn_monitor_cta);
 
             mBtnRelease.setOnClickListener(
                     view -> {

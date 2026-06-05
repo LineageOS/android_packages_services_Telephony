@@ -4,7 +4,10 @@ package {
 
 android_app {
     name: "TestNetworkRequestApp",
-    srcs: ["src/**/*.java"],
+    srcs: [
+        "src/**/*.java",
+        "src/**/*.kt",
+    ],
     resource_dirs: ["res"],
     platform_apis: true,
     certificate: "platform",
@@ -17,6 +20,8 @@ android_app {
         "androidx.lifecycle_lifecycle-extensions",
         "androidx.lifecycle_lifecycle-viewmodel",
         "androidx.lifecycle_lifecycle-livedata",
+        "androidx.core_core-ktx",
+        "kotlin-stdlib",
     ],
     required: ["privapp-permissions-testnetworkrequest.xml"],
     optimize: {
