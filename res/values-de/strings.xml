@@ -64,7 +64,7 @@
     <string name="apn_settings" msgid="1978652203074756623">"Zugangspunkte (APNs)"</string>
     <string name="settings_label" msgid="9101778088412567956">"Netzwerkeinstellungen"</string>
     <string name="phone_accounts" msgid="1216879437523774604">"Anrufkonten"</string>
-    <string name="phone_accounts_make_calls_with" msgid="16747814788918145">"Telefonieren mit"</string>
+    <string name="phone_accounts_make_calls_with" msgid="16747814788918145">"Anrufen mit"</string>
     <string name="phone_accounts_make_sip_calls_with" msgid="4691221006731847255">"SIP-Anrufe tätigen mit"</string>
     <string name="phone_accounts_ask_every_time" msgid="6192347582666047168">"Erst fragen"</string>
     <string name="phone_accounts_default_account_label" msgid="5107598881335931101">"Kein Netzwerk verfügbar"</string>
@@ -75,12 +75,14 @@
     <string name="phone_accounts_configure_account_settings" msgid="6622119715253196586">"Kontoeinstellungen konfigurieren"</string>
     <string name="phone_accounts_all_calling_accounts" msgid="1609600743500618823">"Alle Anrufkonten"</string>
     <string name="phone_accounts_all_calling_accounts_summary" msgid="2214134955430107240">"Auswählen, welche Konten Anrufe tätigen können"</string>
+    <string name="voip_call_log_integration_label" msgid="2349275524959944815">"Drittanbieter-Apps"</string>
+    <string name="voip_call_log_integration_summary" msgid="196486049335079938">"Zulassen, dass andere Apps Anrufe in deiner Anrufliste anzeigen. Wenn diese Option deaktiviert ist, werden diese Anrufe nur in der jeweiligen App angezeigt."</string>
     <string name="wifi_calling" msgid="3650509202851355742">"WLAN-Telefonie"</string>
     <string name="connection_service_default_label" msgid="7332739049855715584">"Integrierter Verbindungsdienst"</string>
     <string name="voicemail" msgid="7697769412804195032">"Mailbox"</string>
     <string name="voicemail_settings_with_label" msgid="4228431668214894138">"Mailbox (<xliff:g id="SUBSCRIPTIONLABEL">%s</xliff:g>)"</string>
     <string name="voicemail_abbreviated" msgid="7746778673131551185">"MB:"</string>
-    <string name="make_and_receive_calls" msgid="4868913166494621109">"Anrufe tätigen und annehmen"</string>
+    <string name="make_and_receive_calls" msgid="4868913166494621109">"Anrufen oder angerufen werden"</string>
     <string name="smart_forwarding_settings_menu" msgid="8850429887958938540">"Intelligente Weiterleitung"</string>
     <string name="smart_forwarding_settings_menu_summary" msgid="5096947726032885325">"Wenn eine Nummer nicht erreichbar ist, werden Anrufe immer an deine andere Nummer weitergeleitet"</string>
     <string name="voicemail_notifications_preference_title" msgid="7829238858063382977">"Benachrichtigungen"</string>
@@ -481,7 +483,7 @@
     <string name="delete_fdn_contact" msgid="7027405651994507077">"Zugelassene Rufnummer löschen"</string>
     <string name="deleting_fdn_contact" msgid="6872320570844460428">"Zugelassene Rufnummer wird gelöscht..."</string>
     <string name="fdn_contact_deleted" msgid="1680714996763848838">"Zugelassene Rufnummer gelöscht"</string>
-    <string name="pin2_invalid" msgid="2313954262684494442">"Die Liste der zugelassenen Rufnummern konnte nicht aktualisiert werden, da du eine falsche PIN eingegeben hast."</string>
+    <string name="pin2_invalid" msgid="7366835930615792402">"Falsche PIN2. Die Rufnummernbeschränkung wurde nicht aktualisiert."</string>
     <string name="fdn_invalid_number" msgid="9067189814657840439">"Die Rufnummernbeschränkung wurde nicht aktualisiert, da die Nummer länger als <xliff:g id="FDN_NUMBER_LIMIT_LENGTH">%d</xliff:g> Ziffern ist."</string>
     <string name="pin2_or_fdn_invalid" msgid="7542639487955868181">"Die Liste der zugelassenen Rufnummern konnte nicht aktualisiert werden. Die eingegebene PIN2 ist ungültig oder die Rufnummer wurde abgelehnt."</string>
     <string name="fdn_failed" msgid="216592346853420250">"Fehler bei der Rufnummernbeschränkung"</string>
@@ -520,6 +522,7 @@
     <string name="label_puk2_code" msgid="2852217004288085562">"PUK2 eingeben"</string>
     <string name="fdn_enable_puk2_requested" msgid="5793652792131588041">"Passwort falsch. PIN2 ist jetzt gesperrt. Ändere PIN2, um es erneut zu versuchen."</string>
     <string name="puk2_requested" msgid="6992374450720307514">"Passwort falsch. SIM-Karte ist jetzt gesperrt. Bitte PUK2 eingeben."</string>
+    <string name="pin2_blocked" msgid="1179589285280498087">"PIN2 ist gesperrt. Gib den PUK2 ein, um die Sperre aufzuheben."</string>
     <string name="puk2_blocked" msgid="3131139031779319911">"PUK2 wurde endgültig gesperrt."</string>
     <string name="pin2_attempts" msgid="5625178102026453023">\n"Du hast noch <xliff:g id="NUMBER">%d</xliff:g> Versuche."</string>
     <string name="puk2_locked" msgid="6497760825455461057">"PUK2 gesperrt. Wende dich zum Entsperren an den Mobilfunkanbieter."</string>
@@ -806,7 +809,7 @@
     <string name="messageCallBarring" msgid="5537730400652466912">"Passwort eingeben"</string>
     <string name="call_barring_settings" msgid="4616607285790258919">"Einstellungen zur Anrufsperre"</string>
     <string name="callFailed_NetworkBusy" msgid="5437103975842913681">"Das Netzwerk ist ausgelastet. Bitte versuche es später noch einmal."</string>
-    <string name="callFailed_NetworkCongested" msgid="6801283142342775380">"Das Netzwerk ist überlastet. Bitte wende dich an deinen Mobilfunkanbieter, wenn du Hilfe benötigst."</string>
+    <string name="callFailed_NetworkCongested" msgid="6435774140964732036">"Das Netzwerk ist überlastet. Bitte versuche es später noch einmal."</string>
     <string name="supp_service_notification_call_deflected" msgid="4980942818105909813">"Anruf umgeleitet."</string>
     <string name="supp_service_notification_call_forwarded" msgid="7102930311735433088">"Anruf weitergeleitet."</string>
     <string name="supp_service_notification_call_waiting" msgid="4577403881609445324">"Anklopfen."</string>
@@ -836,6 +839,12 @@
     <string name="supp_service_over_ut_precautions_dialog_dismiss" msgid="5934541487903081652">"Schließen"</string>
     <string name="radio_info_data_connection_enable" msgid="6183729739783252840">"Datenverbindung aktivieren"</string>
     <string name="radio_info_data_connection_disable" msgid="6404751291511368706">"Datenverbindung deaktivieren"</string>
+    <string name="radio_info_apply_preferred_network_type" msgid="8828433232282314858">"Übernehmen"</string>
+    <string name="radio_info_all_label" msgid="4326377691373938122">"Alle"</string>
+    <string name="radio_info_nr_label" msgid="4346984853962997752">"NR (5G)"</string>
+    <string name="radio_info_lte_label" msgid="5721318031926928485">"LTE (4G)"</string>
+    <string name="radio_info_wcdma_label" msgid="5157664869835235769">"UMTS (3G)"</string>
+    <string name="radio_info_gsm_label" msgid="2947899997551185529">"GSM (2G)"</string>
     <string name="volte_provisioned_switch_string" msgid="4812874990480336178">"VoLTE-Kennzeichnung"</string>
     <string name="vt_provisioned_switch_string" msgid="8295542122512195979">"Videoanrufe eingerichtet"</string>
     <string name="wfc_provisioned_switch_string" msgid="3835004640321078988">"WLAN-Anrufe eingerichtet"</string>
@@ -867,6 +876,7 @@
     <string name="satellite_data_restricted_string" msgid="8729402021843670205">"Eingeschränkt"</string>
     <string name="satellite_data_constrained_string" msgid="4594481912792241881">"Begrenzt"</string>
     <string name="satellite_data_unConstrained_string" msgid="3957333012703408141">"Unbegrenzt"</string>
+    <string name="satellite_data_purchaseMode_string" msgid="6679321502869610051">"Kaufmodus"</string>
     <string name="esos_satellite_string" msgid="7274794226125968657">"eSOS-Modus mit echtem Satelliten testen (nur Debug-Build)"</string>
     <string name="esos_satellite_label" msgid="4640776617354089322">"eSOS-Modus mit echtem Satelliten testen"</string>
     <string name="satellite_enable_non_emergency_mode_string" msgid="9005332650950637932">"non-eSOS-Modus mit echtem Satelliten testen (nur Debug-Build)"</string>
@@ -882,7 +892,7 @@
     <string name="radio_info_ims_reg_status_not_registered" msgid="8045821447288876085">"Nicht registriert"</string>
     <string name="radio_info_ims_feature_status_available" msgid="6493200914756969292">"Verfügbar"</string>
     <string name="radio_info_ims_feature_status_unavailable" msgid="8930391136839759778">"Nicht verfügbar"</string>
-    <string name="radio_info_ims_reg_status" msgid="25582845222446390">"IMS-Registrierung: <xliff:g id="STATUS">%1$s</xliff:g>\nVoice-over-LTE: <xliff:g id="AVAILABILITY_0">%2$s</xliff:g>\nVoice-over-WLAN: <xliff:g id="AVAILABILITY_1">%3$s</xliff:g>\nVideoanrufe: <xliff:g id="AVAILABILITY_2">%4$s</xliff:g>\nUT-Oberfläche: <xliff:g id="AVAILABILITY_3">%5$s</xliff:g>"</string>
+    <string name="radio_info_ims_reg_status" msgid="6148299348990353595">"IMS-Registrierung: <xliff:g id="STATUS">%1$s</xliff:g>\nSprachanruf über LTE: <xliff:g id="AVAILABILITY_0">%2$s</xliff:g>\nSprachanruf über NR: <xliff:g id="AVAILABILITY_1">%3$s</xliff:g>\nSIM-übergreifender Sprachanruf: <xliff:g id="AVAILABILITY_2">%4$s</xliff:g>\nSprachanrufe über WLAN: <xliff:g id="AVAILABILITY_3">%5$s</xliff:g>\nVideoanruf: <xliff:g id="AVAILABILITY_4">%6$s</xliff:g>\nUT-Oberfläche: <xliff:g id="AVAILABILITY_5">%7$s</xliff:g>"</string>
     <string name="radioInfo_service_in" msgid="45753418231446400">"In Betrieb"</string>
     <string name="radioInfo_service_out" msgid="287972405416142312">"Außer Betrieb"</string>
     <string name="radioInfo_service_emergency" msgid="4763879891415016848">"Nur Notrufe"</string>
@@ -974,6 +984,7 @@
     <string name="satellite_config_version_label" msgid="1153447193166314791">"Version:"</string>
     <string name="satellite_config_version_for_skylo_label" msgid="7068241597009832840">"Skylo-Version:"</string>
     <string name="satellite_max_allowed_data_mode_label" msgid="1808484802651916339">"maximal zulässiger Datenmodus:"</string>
+    <string name="satellite_provider_plmn_list_label" msgid="7289533883006851963">"PLMNs aller Satellitenanbieter:"</string>
     <string name="satellite_config_version_for_starlink_label" msgid="7984209491963621773">"Starlink-Version:"</string>
     <string name="satellite_config_service_type_label" msgid="21749170241956082">"subId/plmn/servicetype:"</string>
     <string name="satellite_config_allow_access_label" msgid="3806779900418131140">"allow_access:"</string>
@@ -983,6 +994,8 @@
     <string name="nb_iot_config_viewer" msgid="1427724000750959794">"NB-IOT Config Viewer"</string>
     <string name="ims_registration_value" msgid="3195763957048314776">"IMS-Registrierung:"</string>
     <string name="voice_over_lte_value" msgid="1317318233598235658">"Sprachanruf über LTE:"</string>
+    <string name="voice_over_nr_value" msgid="6079800359344928663">"Sprachanruf über NR:"</string>
+    <string name="voice_over_xsim_value" msgid="7006166015206853203">"SIM-übergreifender Sprachanruf:"</string>
     <string name="voice_over_wifi_value" msgid="4958925307364093356">"Sprachanruf über WLAN:"</string>
     <string name="video_calling_value" msgid="156519861684819255">"Videoanrufe:"</string>
     <string name="ut_interface_value" msgid="9038789989481463774">"UT-Schnittstelle:"</string>

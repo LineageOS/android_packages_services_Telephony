@@ -1,4 +1,4 @@
-revision: 2
+revision: 3
 countries {
   iso_code: "AD"
   eccs {
@@ -1380,6 +1380,16 @@ countries {
     types: FIRE
   }
   eccs {
+    phone_number: "101"
+    types: FIRE
+    routing: NORMAL
+  }
+  eccs {
+    phone_number: "102"
+    types: AMBULANCE
+    routing: NORMAL
+  }
+  eccs {
     phone_number: "108"
     types: AMBULANCE
     routing: NORMAL
@@ -1406,12 +1416,12 @@ countries {
 countries {
   iso_code: "IQ"
   eccs {
-    phone_number: "130"
+    phone_number: "911"
     types: POLICE
     types: AMBULANCE
     types: FIRE
   }
-  ecc_fallback: "112"
+  ecc_fallback: "911"
 }
 countries {
   iso_code: "IR"

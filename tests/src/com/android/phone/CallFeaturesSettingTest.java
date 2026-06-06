@@ -21,13 +21,19 @@ import static androidx.test.espresso.assertion.ViewAssertions.matches;
 import static androidx.test.espresso.matcher.ViewMatchers.isDisplayed;
 import static androidx.test.espresso.matcher.ViewMatchers.withText;
 
+import static com.google.common.truth.Truth.assertThat;
+
+import static org.junit.Assume.assumeFalse;
+import static org.junit.Assume.assumeTrue;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.when;
 
 import android.app.KeyguardManager;
 import android.content.Context;
+import android.content.pm.PackageManager;
 
 import androidx.test.InstrumentationRegistry;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.FlakyTest;
 import androidx.test.rule.ActivityTestRule;
 
@@ -36,14 +42,17 @@ import com.android.internal.telephony.Phone;
 import com.android.internal.telephony.PhoneConstants;
 
 import org.junit.Before;
+import org.junit.BeforeClass;
 import org.junit.Ignore;
 import org.junit.Rule;
 import org.junit.Test;
+import org.junit.runner.RunWith;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
 import java.lang.reflect.Field;
 
+@RunWith(AndroidJUnit4.class)
 public class CallFeaturesSettingTest {
     @Mock
     Phone mMockPhone;
@@ -54,11 +63,26 @@ public class CallFeaturesSettingTest {
             new ActivityTestRule<>(CallFeaturesSetting.class, false, true);
     private CallFeaturesSetting mActivity;
 
+    @BeforeClass
+    public static void checkFeatureSupport() {
+        Context context = InstrumentationRegistry.getInstrumentation().getContext();
+        PackageManager pm = context.getPackageManager();
+        boolean hasTelephonyCalling = pm.hasSystemFeature(PackageManager.FEATURE_TELEPHONY_CALLING);
+        boolean hasAutomotive = pm.hasSystemFeature(PackageManager.FEATURE_AUTOMOTIVE);
+        // If FEATURE_TELEPHONY_CALLING is NOT available, skip all tests in this class
+        assumeTrue("Test class skipped: FEATURE_TELEPHONY_CALLING is not supported on this device.",
+                hasTelephonyCalling);
+
+        // If FEATURE_AUTOMOTIVE, skip all these tests.
+        assumeFalse("Test class skipped; FEATURE_AUTOMOTIVE is set so no Telephony UI",
+                hasAutomotive);
+    }
+
     @Before
     public void setUp() throws Throwable {
+        Context targetContext = InstrumentationRegistry.getTargetContext();
         MockitoAnnotations.initMocks(this);
         mActivity = mRule.getActivity();
-        Context targetContext = InstrumentationRegistry.getTargetContext();
         doReturn(targetContext).when(mMockPhone).getContext();
         keepScreenOn(mRule, mActivity);
     }
@@ -108,6 +132,21 @@ public class CallFeaturesSettingTest {
 
         // Check the FDN menu is not displayed.
         onView(withText(R.string.fdn)).check(doesNotExist());
+    }
+
+    @Test
+    public void testAirplaneMode_disablesVideoAndWifiCalling() throws Exception {
+        mActivity.runOnUiThread(() -> {
+            mActivity.handleAirplaneModeChange(true);
+        });
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+
+        if (mActivity.getEnableVideoCallingPref() != null) {
+            assertThat(mActivity.getEnableVideoCallingPref().isEnabled()).isFalse();
+        }
+        if (mActivity.getButtonWifiCallingPref() != null) {
+            assertThat(mActivity.getButtonWifiCallingPref().isEnabled()).isFalse();
+        }
     }
 
     private Field getField(String fieldName) throws NoSuchFieldException {

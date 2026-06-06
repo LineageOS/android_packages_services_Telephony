@@ -44,6 +44,7 @@ import android.telephony.EmergencyRegistrationResult;
 import android.telephony.NetworkRegistrationInfo;
 import android.telephony.ServiceState;
 import android.telephony.SubscriptionManager;
+import android.telephony.TelephonyManager;
 import android.telephony.TransportSelectorCallback;
 import android.telephony.WwanSelectorCallback;
 import android.telephony.ims.ImsManager;
@@ -812,6 +813,134 @@ public class NormalCallDomainSelectorTest {
         mNormalCallDomainSelector.reselectDomain(attributes);
         assertFalse(mNormalCallDomainSelector.hasMessages(
                 NormalCallDomainSelector.MSG_WAIT_FOR_IMS_STATE_TIMEOUT));
+    }
+
+    @Test
+    public void testCsVoiceCapable_inService() {
+        final TestTransportSelectorCallback transportSelectorCallback =
+                new TestTransportSelectorCallback(mNormalCallDomainSelector);
+
+        final ServiceState serviceState = new ServiceState();
+        serviceState.setState(ServiceState.STATE_IN_SERVICE);
+        // Ensure IMS is NOT available to select CS domain.
+        initialize(serviceState, false, false, false, false);
+
+        DomainSelectionService.SelectionAttributes attributes =
+                new DomainSelectionService.SelectionAttributes.Builder(
+                                SLOT_ID, SUB_ID_1, SELECTOR_TYPE_CALLING)
+                        .setAddress(TEST_URI)
+                        .setCallId(TEST_CALLID)
+                        .setEmergency(false)
+                        .setVideoCall(false)
+                        .setExitedFromAirplaneMode(false)
+                        .build();
+
+        mNormalCallDomainSelector.selectDomain(attributes, transportSelectorCallback);
+        processAllMessages();
+
+        assertEquals(NetworkRegistrationInfo.DOMAIN_CS, transportSelectorCallback.mSelectedDomain);
+    }
+
+    @Test
+    public void testCsVoiceCapable_psOnlyLte() {
+        final TestTransportSelectorCallback transportSelectorCallback =
+                new TestTransportSelectorCallback(mNormalCallDomainSelector);
+
+        final ServiceState serviceState = new ServiceState();
+        serviceState.setState(ServiceState.STATE_OUT_OF_SERVICE);
+
+        // Add PS network registration information on LTE.
+        NetworkRegistrationInfo psRegInfo =
+                new NetworkRegistrationInfo.Builder()
+                        .setDomain(NetworkRegistrationInfo.DOMAIN_PS)
+                        .setTransportType(AccessNetworkConstants.TRANSPORT_TYPE_WWAN)
+                        .setRegistrationState(NetworkRegistrationInfo.REGISTRATION_STATE_HOME)
+                        .setAccessNetworkTechnology(TelephonyManager.NETWORK_TYPE_LTE)
+                        .build();
+        serviceState.addNetworkRegistrationInfo(psRegInfo);
+
+        // Ensure IMS is NOT available to select CS domain.
+        initialize(serviceState, false, false, false, false);
+
+        DomainSelectionService.SelectionAttributes attributes =
+                new DomainSelectionService.SelectionAttributes.Builder(
+                                SLOT_ID, SUB_ID_1, SELECTOR_TYPE_CALLING)
+                        .setAddress(TEST_URI)
+                        .setCallId(TEST_CALLID)
+                        .setEmergency(false)
+                        .setVideoCall(false)
+                        .setExitedFromAirplaneMode(false)
+                        .build();
+
+        mNormalCallDomainSelector.selectDomain(attributes, transportSelectorCallback);
+        processAllMessages();
+
+        assertEquals(NetworkRegistrationInfo.DOMAIN_CS, transportSelectorCallback.mSelectedDomain);
+    }
+
+    @Test
+    public void testCsVoiceCapable_psOnlyNr() {
+        final TestTransportSelectorCallback transportSelectorCallback =
+                new TestTransportSelectorCallback(mNormalCallDomainSelector);
+
+        final ServiceState serviceState = new ServiceState();
+        serviceState.setState(ServiceState.STATE_OUT_OF_SERVICE);
+
+        // Add PS network registration information on NR.
+        NetworkRegistrationInfo psRegInfo =
+                new NetworkRegistrationInfo.Builder()
+                        .setDomain(NetworkRegistrationInfo.DOMAIN_PS)
+                        .setTransportType(AccessNetworkConstants.TRANSPORT_TYPE_WWAN)
+                        .setRegistrationState(NetworkRegistrationInfo.REGISTRATION_STATE_HOME)
+                        .setAccessNetworkTechnology(TelephonyManager.NETWORK_TYPE_NR)
+                        .build();
+        serviceState.addNetworkRegistrationInfo(psRegInfo);
+
+        // Ensure IMS is NOT available to select CS domain.
+        initialize(serviceState, false, false, false, false);
+
+        DomainSelectionService.SelectionAttributes attributes =
+                new DomainSelectionService.SelectionAttributes.Builder(
+                                SLOT_ID, SUB_ID_1, SELECTOR_TYPE_CALLING)
+                        .setAddress(TEST_URI)
+                        .setCallId(TEST_CALLID)
+                        .setEmergency(false)
+                        .setVideoCall(false)
+                        .setExitedFromAirplaneMode(false)
+                        .build();
+
+        mNormalCallDomainSelector.selectDomain(attributes, transportSelectorCallback);
+        processAllMessages();
+
+        assertEquals(NetworkRegistrationInfo.DOMAIN_CS, transportSelectorCallback.mSelectedDomain);
+    }
+
+    @Test
+    public void testCsVoiceCapable_outOfService() {
+        final TestTransportSelectorCallback transportSelectorCallback =
+                new TestTransportSelectorCallback(mNormalCallDomainSelector);
+
+        final ServiceState serviceState = new ServiceState();
+        serviceState.setState(ServiceState.STATE_OUT_OF_SERVICE);
+
+        // Ensure IMS is NOT available.
+        initialize(serviceState, false, false, false, false);
+
+        DomainSelectionService.SelectionAttributes attributes =
+                new DomainSelectionService.SelectionAttributes.Builder(
+                                SLOT_ID, SUB_ID_1, SELECTOR_TYPE_CALLING)
+                        .setAddress(TEST_URI)
+                        .setCallId(TEST_CALLID)
+                        .setEmergency(false)
+                        .setVideoCall(false)
+                        .setExitedFromAirplaneMode(false)
+                        .build();
+
+        mNormalCallDomainSelector.selectDomain(attributes, transportSelectorCallback);
+        processAllMessages();
+
+        assertTrue(transportSelectorCallback.mSelectionTerminated);
+        assertEquals(DisconnectCause.OUT_OF_SERVICE, transportSelectorCallback.mCauseCode);
     }
 
     static class TestTransportSelectorCallback implements TransportSelectorCallback,

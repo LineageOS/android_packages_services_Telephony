@@ -64,9 +64,11 @@ import android.telephony.ims.stub.ImsRegistrationImplBase;
 import android.text.TextUtils;
 
 import com.android.ims.ImsManager;
+import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.telephony.ExponentialBackoff;
 import com.android.internal.telephony.Phone;
 import com.android.internal.telephony.PhoneFactory;
+import com.android.internal.telephony.ServiceStateTracker;
 import com.android.internal.telephony.SimultaneousCallingTracker;
 import com.android.internal.telephony.flags.Flags;
 import com.android.internal.telephony.subscription.SubscriptionManagerService;
@@ -136,7 +138,7 @@ public class TelecomAccountRegistry {
     private static final String EXTRA_SUPPORTS_VIDEO_CALLING_FALLBACK =
             "android.telecom.extra.SUPPORTS_VIDEO_CALLING_FALLBACK";
 
-    private Handler mHandler;
+    private final Handler mHandler;
 
     final class AccountEntry implements PstnPhoneCapabilitiesNotifier.Listener {
         private final Phone mPhone;
@@ -144,7 +146,8 @@ public class TelecomAccountRegistry {
         private SimultaneousCallingTracker mSCT;
         private final PstnIncomingCallNotifier mIncomingCallNotifier;
         private final PstnPhoneCapabilitiesNotifier mPhoneCapabilitiesNotifier;
-        private boolean mIsEmergency;
+        @VisibleForTesting
+        boolean mIsEmergency;
         private boolean mIsRttCapable;
         private boolean mIsCallComposerCapable;
         private boolean mIsAdhocConfCapable;
@@ -172,17 +175,14 @@ public class TelecomAccountRegistry {
             mIsEmergency = isEmergency;
             mIsTestAccount = isTest;
             mIsAdhocConfCapable = mPhone.isImsRegistered();
-            if (Flags.simultaneousCallingIndications()) {
-                mSCT = SimultaneousCallingTracker.getInstance();
-                mSimultaneousCallSupportedSubIds =
-                        mSCT.getSubIdsSupportingSimultaneousCalling(mPhone.getSubId());
-            }
+            mSCT = SimultaneousCallingTracker.getInstance();
+            mSimultaneousCallSupportedSubIds =
+                    mSCT.getSubIdsSupportingSimultaneousCalling(mPhone.getSubId());
             mAccount = registerPstnPhoneAccount(isEmergency, isTest);
             Log.i(this, "Registered phoneAccount: %s with handle: %s",
                     mAccount, mAccount.getAccountHandle());
             mIncomingCallNotifier = new PstnIncomingCallNotifier((Phone) mPhone);
-            mPhoneCapabilitiesNotifier = new PstnPhoneCapabilitiesNotifier((Phone) mPhone,
-                    this);
+            mPhoneCapabilitiesNotifier = new PstnPhoneCapabilitiesNotifier((Phone) mPhone, this);
 
             if (mIsTestAccount || isEmergency) {
                 // For test and emergency entries, there is no sub ID that can be assigned, so do
@@ -230,20 +230,18 @@ public class TelecomAccountRegistry {
             };
             registerImsRegistrationCallback();
 
-            if (Flags.simultaneousCallingIndications()) {
-                //Register SimultaneousCallingTracker listener:
-                mSimultaneousCallingTrackerListener = new SimultaneousCallingTracker.Listener() {
-                    @Override
-                    public void onSimultaneousCallingSupportChanged(Map<Integer,
-                            Set<Integer>> simultaneousCallSubSupportMap) {
-                        updateSimultaneousCallSubSupportMap(simultaneousCallSubSupportMap);
-                    }
-                };
-                SimultaneousCallingTracker.getInstance()
-                        .addListener(mSimultaneousCallingTrackerListener);
-                Log.d(LOG_TAG, "Finished registering mSimultaneousCallingTrackerListener for "
-                        + "phoneId = " + mPhone.getPhoneId() + "; subId = " + mPhone.getSubId());
-            }
+            //Register SimultaneousCallingTracker listener:
+            mSimultaneousCallingTrackerListener = new SimultaneousCallingTracker.Listener() {
+                @Override
+                public void onSimultaneousCallingSupportChanged(Map<Integer,
+                        Set<Integer>> simultaneousCallSubSupportMap) {
+                    updateSimultaneousCallSubSupportMap(simultaneousCallSubSupportMap);
+                }
+            };
+            SimultaneousCallingTracker.getInstance()
+                    .addListener(mSimultaneousCallingTrackerListener);
+            Log.d(LOG_TAG, "Finished registering mSimultaneousCallingTrackerListener for "
+                    + "phoneId = " + mPhone.getPhoneId() + "; subId = " + mPhone.getSubId());
         }
 
         void teardown() {
@@ -258,10 +256,8 @@ public class TelecomAccountRegistry {
                     mMmTelManager.unregisterImsRegistrationCallback(mImsRegistrationCallback);
                 }
             }
-            if (Flags.simultaneousCallingIndications()) {
-                SimultaneousCallingTracker.getInstance()
-                        .removeListener(mSimultaneousCallingTrackerListener);
-            }
+            SimultaneousCallingTracker.getInstance()
+                    .removeListener(mSimultaneousCallingTrackerListener);
         }
 
         private void registerMmTelCapabilityCallback() {
@@ -272,7 +268,8 @@ public class TelecomAccountRegistry {
             }
 
             try {
-                mMmTelManager.registerMmTelCapabilityCallback(mContext.getMainExecutor(),
+                mMmTelManager.registerMmTelCapabilityCallback(
+                        new HandlerExecutor(mHandler),
                         mMmtelCapabilityCallback);
             } catch (ImsException e) {
                 Log.w(this, "registerMmTelCapabilityCallback: registration failed, no ImsService"
@@ -291,7 +288,8 @@ public class TelecomAccountRegistry {
             }
 
             try {
-                mMmTelManager.registerImsRegistrationCallback(mContext.getMainExecutor(),
+                mMmTelManager.registerImsRegistrationCallback(
+                        new HandlerExecutor(mHandler),
                         mImsRegistrationCallback);
             } catch (ImsException e) {
                 Log.w(this, "registerImsRegistrationCallback: registration failed, no ImsService"
@@ -452,6 +450,10 @@ public class TelecomAccountRegistry {
                 mIsRttCapable = false;
             }
 
+            if (isCarrierRttDowngradeToAudioSupported()) {
+                capabilities |= PhoneAccount.CAPABILITY_CHANGE_RTT_CALL_TO_AUDIO_CALL;
+            }
+
             if (mIsCallComposerCapable) {
                 capabilities |= PhoneAccount.CAPABILITY_CALL_COMPOSER;
             }
@@ -490,8 +492,18 @@ public class TelecomAccountRegistry {
                 extras.putAll(getPhoneAccountExtras());
             }
 
+            if (Flags.supportLowBatteryAlert()) {
+                extras.putAll(getExtrasForLowBatteryAlert());
+            }
+
             if (mIsAdhocConfCapable && isCarrierAdhocConferenceCallSupported()) {
-                capabilities |= PhoneAccount.CAPABILITY_ADHOC_CONFERENCE_CALLING;
+                // If there is an active conference call, disable adhoc conference capability.
+                if (mTelephonyConnectionService != null
+                        && mTelephonyConnectionService.isConferenceActive(phoneAccountHandle)) {
+                    capabilities &= ~PhoneAccount.CAPABILITY_ADHOC_CONFERENCE_CALLING;
+                } else {
+                    capabilities |= PhoneAccount.CAPABILITY_ADHOC_CONFERENCE_CALLING;
+                }
             } else {
                 capabilities &= ~PhoneAccount.CAPABILITY_ADHOC_CONFERENCE_CALLING;
             }
@@ -587,14 +599,18 @@ public class TelecomAccountRegistry {
                     .setExtras(extras)
                     .setGroupId(groupId);
 
-            if (Flags.simultaneousCallingIndications()) {
-                Set <PhoneAccountHandle> simultaneousCallingHandles =
-                        mSimultaneousCallSupportedSubIds.stream()
-                                .map(subscriptionId -> PhoneUtils.makePstnPhoneAccountHandleWithId(
-                                        String.valueOf(subscriptionId), userToRegister))
-                                .collect(Collectors.toSet());
-                accountBuilder.setSimultaneousCallingRestriction(simultaneousCallingHandles);
-            }
+            Set <PhoneAccountHandle> simultaneousCallingHandles =
+                    mSimultaneousCallSupportedSubIds.stream()
+                            .map(subscriptionId -> {
+                                Phone p = PhoneFactory.getPhone(
+                                        SubscriptionManager.getPhoneId(subscriptionId));
+                                UserHandle userHandle = p != null
+                                        ? p.getUserHandle() : userToRegister;
+                                return PhoneUtils.makePstnPhoneAccountHandleWithId(
+                                        String.valueOf(subscriptionId), userHandle);
+                            })
+                            .collect(Collectors.toSet());
+            accountBuilder.setSimultaneousCallingRestriction(simultaneousCallingHandles);
 
 
             return accountBuilder.build();
@@ -868,6 +884,16 @@ public class TelecomAccountRegistry {
         }
 
         /**
+         * Determines from carrier config whether changing an RTT call to audio-only is supported.
+         */
+        private boolean isCarrierRttDowngradeToAudioSupported() {
+            PersistableBundle b =
+                    PhoneGlobals.getInstance().getCarrierConfigForSubId(mPhone.getSubId());
+            if (b == null) return false;
+            return b.getBoolean(CarrierConfigManager.KEY_RTT_DOWNGRADE_SUPPORTED_BOOL);
+        }
+
+        /**
          * Where a device supports instant lettering and call subjects, retrieves the necessary
          * PhoneAccount extras for those features.
          *
@@ -887,6 +913,35 @@ public class TelecomAccountRegistry {
                     instantLetteringMaxLength);
             phoneAccountExtras.putString(PhoneAccount.EXTRA_CALL_SUBJECT_CHARACTER_ENCODING,
                     instantLetteringEncoding);
+            return phoneAccountExtras;
+        }
+
+        /**
+         * When low battery alert feature is enabled,then set the necessary PhoneAccount
+         * extras for those features.
+         *
+         * @return The {@link PhoneAccount} extras associated with the current subscription.
+         */
+        private Bundle getExtrasForLowBatteryAlert() {
+            PersistableBundle b =
+                    PhoneGlobals.getInstance().getCarrierConfigForSubId(mPhone.getSubId());
+            if (b == null) return new Bundle();
+            int batteryAlertInterval = b.getInt(
+                    CarrierConfigManager.KEY_LOW_BATTERY_ALERT_INTERVAL_INT,
+                    PhoneAccount.LOW_BATTERY_ALERT_DISABLED);
+            int batteryLevelThreshold = b.getInt(
+                    CarrierConfigManager.KEY_LOW_BATTERY_ALERT_THRESHOLD_INT,
+                    PhoneAccount.LOW_BATTERY_ALERT_DISABLED);
+            if (batteryAlertInterval == PhoneAccount.LOW_BATTERY_ALERT_DISABLED
+                    || batteryLevelThreshold == PhoneAccount.LOW_BATTERY_ALERT_DISABLED) {
+                return new Bundle();
+            }
+
+            Bundle phoneAccountExtras = new Bundle();
+            phoneAccountExtras.putInt(PhoneAccount.EXTRA_LOW_BATTERY_ALERT_INTERVAL_SECONDS,
+                    batteryAlertInterval);
+            phoneAccountExtras.putInt(PhoneAccount.EXTRA_LOW_BATTERY_ALERT_LEVEL_THRESHOLD,
+                    batteryLevelThreshold);
             return phoneAccountExtras;
         }
 
@@ -928,7 +983,6 @@ public class TelecomAccountRegistry {
 
         public void updateSimultaneousCallSubSupportMap(Map<Integer,
                 Set<Integer>> simultaneousCallSubSupportMap) {
-            if (!Flags.simultaneousCallingIndications()) { return; }
             //Check if the simultaneous call support subIds for this account have changed:
             Set<Integer> updatedSimultaneousCallSupportSubIds = new HashSet<>(3);
             updatedSimultaneousCallSupportSubIds.addAll(
@@ -1056,7 +1110,8 @@ public class TelecomAccountRegistry {
          * Determines whether RTT is supported given the current state of the
          * device.
          */
-        private boolean isRttCurrentlySupported() {
+        @VisibleForTesting
+        boolean isRttCurrentlySupported() {
             // First check the emergency case -- if it's supported and turned on,
             // we want to present RTT as available on the emergency-only phone account
             if (mIsEmergency) {
@@ -1070,13 +1125,25 @@ public class TelecomAccountRegistry {
                     return false;
                 }
                 // Next check whether we're in or near a country that supports it
-                String country =
-                        mPhone.getServiceStateTracker().getLocaleTracker()
-                                .getLastKnownCountryIso().toLowerCase(Locale.ROOT);
+                String country = "";
+                try {
+                    ServiceStateTracker sst = mPhone.getServiceStateTracker();
+                    if (sst != null && sst.getLocaleTracker() != null) {
+                        country =
+                                sst.getLocaleTracker()
+                                        .getLastKnownCountryIso()
+                                        .toLowerCase(Locale.ROOT);
+                    }
+                } catch (RuntimeException e) {
+                    // Defensive catch for potential runtime exceptions due to async
+                    // initialization races.
+                    Log.e(this, e, "isRttCurrentlySupported: error getting country");
+                }
 
                 String[] supportedCountries = mContext.getResources().getStringArray(
                         R.array.config_simless_emergency_rtt_supported_countries);
-                if (supportedCountries == null || Arrays.stream(supportedCountries).noneMatch(
+                if (TextUtils.isEmpty(country) || supportedCountries == null
+                        || Arrays.stream(supportedCountries).noneMatch(
                         Predicate.isEqual(country))) {
                     Log.i(this, "isRttCurrentlySupported -- emergency acct and"
                             + " not supported in this country: " + country);
@@ -1200,7 +1267,13 @@ public class TelecomAccountRegistry {
                     MmTelFeature.MmTelCapabilities.CAPABILITY_TYPE_VOICE)
                     || mMmTelManager.isAvailable(
                             ImsRegistrationImplBase.REGISTRATION_TECH_CROSS_SIM,
+                    MmTelFeature.MmTelCapabilities.CAPABILITY_TYPE_VOICE)
+                    || mMmTelManager.isAvailable(ImsRegistrationImplBase.REGISTRATION_TECH_NR,
                     MmTelFeature.MmTelCapabilities.CAPABILITY_TYPE_VOICE);
+        }
+
+        public Set<Integer> getSimultaneousCallSupportedSubIds() {
+            return mSimultaneousCallSupportedSubIds;
         }
     }
 
@@ -1210,14 +1283,15 @@ public class TelecomAccountRegistry {
         public void onSubscriptionsChanged() {
             if (mSubscriptionListenerState != LISTENER_STATE_REGISTERED) {
                 mRegisterSubscriptionListenerBackoff.stop();
-                mHandlerThread.quitSafely();
             }
             mSubscriptionListenerState = LISTENER_STATE_REGISTERED;
 
             // Any time the SubscriptionInfo changes rerun the setup
             Log.i(this, "TelecomAccountRegistry: onSubscriptionsChanged - update accounts");
-            tearDownAccounts();
-            setupAccounts();
+            mHandler.post(() -> {
+                tearDownAccounts();
+                setupAccounts();
+            });
         }
 
         @Override
@@ -1229,8 +1303,10 @@ public class TelecomAccountRegistry {
             // Even though registering the listener failed, we will still try to setup the phone
             // accounts now; the phone instances should already be present and ready, so even if
             // telephony registry is poking along we can still try to setup the phone account.
-            tearDownAccounts();
-            setupAccounts();
+            mHandler.post(() -> {
+                tearDownAccounts();
+                setupAccounts();
+            });
 
             if (mSubscriptionListenerState == LISTENER_STATE_UNREGISTERED) {
                 // Initial registration attempt failed; start exponential backoff.
@@ -1246,33 +1322,62 @@ public class TelecomAccountRegistry {
     private final BroadcastReceiver mReceiver = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
-            if (Intent.ACTION_USER_SWITCHED.equals(intent.getAction())) {
-                Log.i(this, "TelecomAccountRegistry: User changed, re-registering phone accounts.");
+            // Perform the operations via a handler so that we don't perform expensive operations
+            // on the main thread while holding up the broadcast. Instead post it on the background
+            // handler and using goAsync, allow this to be processed with an extended timeout.
+            final PendingResult result = goAsync();
+            mHandler.post(() -> {
+                try {
+                    if (Intent.ACTION_USER_SWITCHED.equals(intent.getAction())) {
+                        Log.i(this, "TelecomAccountRegistry: User changed, re-registering phone "
+                                + "accounts.");
 
-                UserHandle currentUser = intent.getParcelableExtra(Intent.EXTRA_USER);
-                mDoesUserSupportVideoCalling = currentUser == null ? true : currentUser.isSystem();
+                        UserHandle currentUser = intent.getParcelableExtra(Intent.EXTRA_USER);
+                        mDoesUserSupportVideoCalling = currentUser == null
+                                ? true : currentUser.isSystem();
 
-                // Any time the user changes, re-register the accounts.
-                tearDownAccounts();
-                setupAccounts();
-            } else if (CarrierConfigManager.ACTION_CARRIER_CONFIG_CHANGED.equals(
-                    intent.getAction())) {
-                Log.i(this, "TelecomAccountRegistry: Carrier-config changed, "
-                        + "checking for phone account updates.");
-                int subId = intent.getIntExtra(SubscriptionManager.EXTRA_SUBSCRIPTION_INDEX,
-                        SubscriptionManager.INVALID_SUBSCRIPTION_ID);
-                handleCarrierConfigChange(subId);
-            }
+                        // Any time the user changes, re-register the accounts.
+                        tearDownAccounts();
+                        setupAccounts();
+                    } else if (CarrierConfigManager.ACTION_CARRIER_CONFIG_CHANGED.equals(
+                            intent.getAction())) {
+                        Log.i(this, "TelecomAccountRegistry: Carrier-config changed, "
+                                + "checking for phone account updates.");
+                        int subId = intent.getIntExtra(SubscriptionManager.EXTRA_SUBSCRIPTION_INDEX,
+                                SubscriptionManager.INVALID_SUBSCRIPTION_ID);
+                        handleCarrierConfigChange(subId);
+                    }
+                } finally {
+                    // Ensure that we finish the pending result to notify that we're done processing
+                    // the broadcast.
+                    if (result != null) {
+                        result.finish();
+                    }
+                }
+            });
         }
     };
 
     private BroadcastReceiver mLocaleChangeReceiver = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
-            Log.i(this, "TelecomAccountRegistry: Locale change; re-registering "
-                    + "phone accounts.");
-            tearDownAccounts();
-            setupAccounts();
+            // Perform the operations via a handler so that we don't perform expensive operations
+            // on the main thread and potentially cause an ANR.
+            final PendingResult result = goAsync();
+            mHandler.post(() -> {
+                try {
+                    Log.i(this, "TelecomAccountRegistry: Locale change; re-registering "
+                            + "phone accounts.");
+                    tearDownAccounts();
+                    setupAccounts();
+                } finally {
+                    // Ensure that we finish the pending result to notify that we're done processing
+                    // the broadcast.
+                    if (result != null) {
+                        result.finish();
+                    }
+                }
+            });
         }
     };
 
@@ -1321,12 +1426,14 @@ public class TelecomAccountRegistry {
     private List<AccountEntry> mAccounts = new LinkedList<AccountEntry>();
     private final Object mAccountsLock = new Object();
     private int mSubscriptionListenerState = LISTENER_STATE_UNREGISTERED;
-    private int mServiceState = ServiceState.STATE_POWER_OFF;
-    private int mActiveDataSubscriptionId = SubscriptionManager.INVALID_SUBSCRIPTION_ID;
-    private boolean mDoesUserSupportVideoCalling =
+    private volatile int mServiceState = ServiceState.STATE_POWER_OFF;
+    private volatile int mActiveDataSubscriptionId = SubscriptionManager.INVALID_SUBSCRIPTION_ID;
+    private volatile boolean mDoesUserSupportVideoCalling =
             UserHandle.of(ActivityManager.getCurrentUser()).isSystem();
     private ExponentialBackoff mRegisterSubscriptionListenerBackoff;
     private ExponentialBackoff mTelecomReadyBackoff;
+    // Lifecycle is tied to the com.android.phone process; it is a singleton that lives for
+    // the lifetime of the process.
     private final HandlerThread mHandlerThread = new HandlerThread("TelecomAccountRegistry");
 
     // TODO: Remove back-pointer from app singleton to Service, since this is not a preferred
@@ -1399,19 +1506,25 @@ public class TelecomAccountRegistry {
         mTelephonyManager = TelephonyManager.from(context);
         mSubscriptionManager = SubscriptionManager.from(context);
         mHandlerThread.start();
-        mHandler = new Handler(Looper.getMainLooper());
-        mRegisterSubscriptionListenerBackoff = new ExponentialBackoff(
-                REGISTER_START_DELAY_MS,
-                REGISTER_MAXIMUM_DELAY_MS,
-                2, /* multiplier */
-                mHandlerThread.getLooper(),
-                mRegisterOnSubscriptionsChangedListenerRunnable);
-        mTelecomReadyBackoff = new ExponentialBackoff(
-                TELECOM_CONNECT_START_DELAY_MS,
-                TELECOM_CONNECT_MAX_DELAY_MS,
-                2, /* multiplier */
-                mContext.getMainLooper(),
-                mCheckTelecomReadyRunnable);
+        Looper looper =
+                Flags.initializeTelecomAccountRegistryAsync()
+                        ? mHandlerThread.getLooper()
+                        : Looper.getMainLooper();
+        mHandler = new Handler(looper);
+        mRegisterSubscriptionListenerBackoff =
+                new ExponentialBackoff(
+                        REGISTER_START_DELAY_MS,
+                        REGISTER_MAXIMUM_DELAY_MS,
+                        2, /* multiplier */
+                        mHandlerThread.getLooper(),
+                        mRegisterOnSubscriptionsChangedListenerRunnable);
+        mTelecomReadyBackoff =
+                new ExponentialBackoff(
+                        TELECOM_CONNECT_START_DELAY_MS,
+                        TELECOM_CONNECT_MAX_DELAY_MS,
+                        2, /* multiplier */
+                        looper,
+                        mCheckTelecomReadyRunnable);
     }
 
     /**
@@ -1623,7 +1736,9 @@ public class TelecomAccountRegistry {
      *               calling.
      */
     public void refreshAdhocConference(boolean isEnableAdhocConf, PhoneAccountHandle handle) {
-        if (!isSimultaneousCallingEnabled() || handle == null) {
+        boolean simultaneousCallingEnabled = isSimultaneousCallingSupported()
+                && isSimultaneousCallingEnabled();
+        if (!simultaneousCallingEnabled || handle == null) {
             refreshAdhocConference(isEnableAdhocConf);
         } else { // For simultaneous calling, we will allow adhoc conferences to be added per
             // subscription.
@@ -1649,7 +1764,7 @@ public class TelecomAccountRegistry {
         }
     }
 
-    private boolean isSimultaneousCallingEnabled() {
+    private boolean isSimultaneousCallingSupported() {
         try {
             return mTelephonyManager.getMaxNumberOfSimultaneouslyActiveSims() > 1
                     || mTelephonyManager.getPhoneCapability().getMaxActiveVoiceSubscriptions() > 1;
@@ -1657,8 +1772,24 @@ public class TelecomAccountRegistry {
             Log.w(this, "Telephony not supported");
             return false;
         } catch (Exception e) {
-            Log.w(this, "exception in isSimultaneousCallingEnabled(): ", e);
+            Log.w(this, "exception in isSimultaneousCallingSupported(): ", e);
             return false;
+        }
+    }
+
+    /**
+     * Checks the simultaneous call supported subscription id list to determine whether
+     * simultaneous calling is enabled (different from supported). If any of the entries has an
+     * empty list, we will consider simultaneous calling to be disabled.
+     * @return {@code true} if enabled, {@code false} otherwise.
+     */
+    private boolean isSimultaneousCallingEnabled() {
+        if (!Flags.dsdaAdhocFiltering()) {
+            return true;
+        }
+        synchronized (mAccountsLock) {
+            return mAccounts.stream().noneMatch(
+                    entry -> entry.getSimultaneousCallSupportedSubIds().isEmpty());
         }
     }
 
@@ -1684,11 +1815,17 @@ public class TelecomAccountRegistry {
      * Waits for Telecom to come up first and then sets up.
      */
     public void setupOnBoot() {
-        if (Flags.delayPhoneAccountRegistration() && !isTelecomReady()) {
+        if (!isTelecomReady()) {
             Log.i(this, "setupOnBoot: delaying start for Telecom...");
             mTelecomReadyBackoff.start();
         } else {
-            setupOnBootInternal();
+            if (Flags.initializeTelecomAccountRegistryAsync()) {
+                Log.i(this, "setupOnBoot: Posting to handler...");
+                mHandler.post(() -> setupOnBootInternal());
+            } else {
+                setupOnBootInternal();
+            }
+
         }
     }
 
@@ -1832,34 +1969,8 @@ public class TelecomAccountRegistry {
                     for (Phone phone : phones) {
                         int subscriptionId = phone.getSubId();
                         Log.i(this, "setupAccounts: Phone with subscription id %d", subscriptionId);
-                        // setupAccounts can be called multiple times during service changes.
-                        // Don't add an account if subscription is not ready.
-                        if (!SubscriptionManager.isValidSubscriptionId(subscriptionId)) {
-                            Log.d(this, "setupAccounts: skipping invalid subid %d", subscriptionId);
-                            continue;
-                        }
-                        // Don't add account if it's opportunistic subscription, which is considered
-                        // data only for now.
-                        SubscriptionInfo info = SubscriptionManager.from(mContext)
-                                .getActiveSubscriptionInfo(subscriptionId);
-                        if (info == null || info.isOpportunistic()) {
-                            Log.d(this, "setupAccounts: skipping unknown or opportunistic subid %d",
-                                    subscriptionId);
-                            continue;
-                        }
 
-                        // Skip the sim for bootstrap
-                        if (info.getProfileClass() == SubscriptionManager
-                                .PROFILE_CLASS_PROVISIONING) {
-                            Log.d(this, "setupAccounts: skipping bootstrap sub id "
-                                    + subscriptionId);
-                            continue;
-                        }
-
-                        // Skip the sim for satellite as it does not support call for now
-                        if (info.isOnlyNonTerrestrialNetwork()) {
-                            Log.d(this, "setupAccounts: skipping satellite sub id "
-                                    + subscriptionId);
+                        if (shouldSkipAccountEntry(subscriptionId)) {
                             continue;
                         }
 
@@ -1920,6 +2031,49 @@ public class TelecomAccountRegistry {
         cleanupPhoneAccounts();
     }
 
+    private boolean shouldSkipAccountEntry(int subscriptionId) {
+        // setupAccounts can be called multiple times during service changes.
+        // Don't add an account if subscription is not ready.
+        if (!SubscriptionManager.isValidSubscriptionId(subscriptionId)) {
+            Log.d(this, "setupAccounts: skipping invalid subid %d", subscriptionId);
+            return true;
+        }
+
+        // Don't add account if it's opportunistic subscription, which is considered
+        // data only for now.
+        SubscriptionInfo info = mSubscriptionManager.getActiveSubscriptionInfo(subscriptionId);
+        if (info == null || info.isOpportunistic()) {
+            Log.d(this, "setupAccounts: skipping unknown or opportunistic subid %d",
+                    subscriptionId);
+            return true;
+        }
+
+        // Private networks are considered data only for now. Skip them for telecom
+        // accounts.
+        if (info.isPrivateNetwork()) {
+            Log.d(this, "setupAccounts: skipping private network subid %d",
+                    subscriptionId);
+            return true;
+        }
+
+        // Skip the sim for bootstrap
+        if (info.getProfileClass() == SubscriptionManager
+                .PROFILE_CLASS_PROVISIONING) {
+            Log.d(this, "setupAccounts: skipping bootstrap sub id "
+                    + subscriptionId);
+            return true;
+        }
+
+        // Skip the sim for satellite as it does not support call for now
+        if (info.isOnlyNonTerrestrialNetwork()) {
+            Log.d(this, "setupAccounts: skipping satellite sub id "
+                    + subscriptionId);
+            return true;
+        }
+
+        return false;
+    }
+
     private void tearDownAccounts() {
         synchronized (mAccountsLock) {
             for (AccountEntry entry : mAccounts) {
@@ -1953,5 +2107,9 @@ public class TelecomAccountRegistry {
                 }
             }
         }
+    }
+
+    public Handler getHandler() {
+        return mHandler;
     }
 }

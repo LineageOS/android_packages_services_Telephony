@@ -75,6 +75,8 @@
     <string name="phone_accounts_configure_account_settings" msgid="6622119715253196586">"Конфигуриране на настройките на профила"</string>
     <string name="phone_accounts_all_calling_accounts" msgid="1609600743500618823">"Всички профили за обаждане"</string>
     <string name="phone_accounts_all_calling_accounts_summary" msgid="2214134955430107240">"Изберете от кои профили могат да се извършват обаждания"</string>
+    <string name="voip_call_log_integration_label" msgid="2349275524959944815">"Приложения на трети страни"</string>
+    <string name="voip_call_log_integration_summary" msgid="196486049335079938">"Разрешаване на другите приложения да показват обаждания в историята на обажданията ви. Ако е изключено, тези обаждания ще се показват само в съответните им приложения."</string>
     <string name="wifi_calling" msgid="3650509202851355742">"Обаждания през Wi-Fi"</string>
     <string name="connection_service_default_label" msgid="7332739049855715584">"Вградена услуга за свързване"</string>
     <string name="voicemail" msgid="7697769412804195032">"Гласова поща"</string>
@@ -182,7 +184,7 @@
     <string name="register_on_network" msgid="4194770527833960423">"Извършва се регистрация на <xliff:g id="NETWORK">%s</xliff:g>…"</string>
     <string name="not_allowed" msgid="8541221928746104798">"SIM картата ви не позволява връзка с тази мрежа."</string>
     <string name="connect_later" msgid="1950138106010005425">"В момента не може да се осъществи връзка с тази мрежа. Опитайте отново по-късно."</string>
-    <string name="registration_done" msgid="5337407023566953292">"Регистрация в мрежа."</string>
+    <string name="registration_done" msgid="5337407023566953292">"Регистрирано в мрежа."</string>
     <string name="already_auto" msgid="8607068290733079336">"Вече е избрано автоматично"</string>
     <string name="select_automatically" msgid="779750291257872651">"Автоматично избиране на мрежа"</string>
     <string name="manual_mode_disallowed_summary" msgid="3970048592179890197">"Не е налице при връзка към %1$s"</string>
@@ -191,7 +193,7 @@
     <string name="preferred_network_mode_title" msgid="5253395265169539830">"Предпочитан тип мрежа"</string>
     <string name="preferred_network_mode_summary" msgid="3787989000044330064">"Промяна на операционния режим на мрежата"</string>
     <string name="preferred_network_mode_dialogtitle" msgid="2781447433514459696">"Предпочитан тип мрежа"</string>
-    <string name="forbidden_network" msgid="5081729819561333023">"(забранена)"</string>
+    <string name="forbidden_network" msgid="5081729819561333023">"(забранено)"</string>
     <string name="choose_network_title" msgid="5335832663422653082">"Избиране на мрежа"</string>
     <string name="network_disconnected" msgid="8844141106841160825">"Връзката е прекратена"</string>
     <string name="network_connected" msgid="2760235679963580224">"Има връзка"</string>
@@ -481,7 +483,7 @@
     <string name="delete_fdn_contact" msgid="7027405651994507077">"Изтриване на фиксирани номера за набиране"</string>
     <string name="deleting_fdn_contact" msgid="6872320570844460428">"Фиксираните номера за набиране се изтриват…"</string>
     <string name="fdn_contact_deleted" msgid="1680714996763848838">"Фиксираните номера за набиране са изтрити."</string>
-    <string name="pin2_invalid" msgid="2313954262684494442">"FDN не бе актуализирано, защото сте въвели неправилен ПИН."</string>
+    <string name="pin2_invalid" msgid="7366835930615792402">"Неправилен PIN2. FDN не е актуализиран."</string>
     <string name="fdn_invalid_number" msgid="9067189814657840439">"FDN не бе актуализиран, защото номерът надвишава <xliff:g id="FDN_NUMBER_LIMIT_LENGTH">%d</xliff:g> цифри."</string>
     <string name="pin2_or_fdn_invalid" msgid="7542639487955868181">"FDN не е актуализирано. PIN2 бе неправилен или телефонният номер бе отхвърлен."</string>
     <string name="fdn_failed" msgid="216592346853420250">"Операцията с фиксираните номера за набиране (FDN) не бе успешна."</string>
@@ -520,6 +522,7 @@
     <string name="label_puk2_code" msgid="2852217004288085562">"Въведете PUK2 код"</string>
     <string name="fdn_enable_puk2_requested" msgid="5793652792131588041">"Паролата е неправилна. ПИН2 кодът вече е блокиран. За да опитате отново, го променете."</string>
     <string name="puk2_requested" msgid="6992374450720307514">"Паролата е неправилна. SIM картата вече е заключена. Въведете PUK2 кода."</string>
+    <string name="pin2_blocked" msgid="1179589285280498087">"ПИН2 е блокиран. Въведете PUK2, за да отблокирате."</string>
     <string name="puk2_blocked" msgid="3131139031779319911">"PUK2 е блокиран завинаги."</string>
     <string name="pin2_attempts" msgid="5625178102026453023">\n"Остават ви <xliff:g id="NUMBER">%d</xliff:g> опита."</string>
     <string name="puk2_locked" msgid="6497760825455461057">"Заключена с PUK2. За отключване се обърнете към оператора."</string>
@@ -806,7 +809,7 @@
     <string name="messageCallBarring" msgid="5537730400652466912">"Въведете парола"</string>
     <string name="call_barring_settings" msgid="4616607285790258919">"Настройки за забрана на обажданията"</string>
     <string name="callFailed_NetworkBusy" msgid="5437103975842913681">"Мрежата е заета. Моля, опитайте да се обадите отново по-късно."</string>
-    <string name="callFailed_NetworkCongested" msgid="6801283142342775380">"Мрежата е претоварена. Свържете се с мобилния си оператор за съдействие."</string>
+    <string name="callFailed_NetworkCongested" msgid="6435774140964732036">"Мрежата е претоварена. Моля, опитайте да се обадите отново по-късно."</string>
     <string name="supp_service_notification_call_deflected" msgid="4980942818105909813">"Обаждането е отклонено."</string>
     <string name="supp_service_notification_call_forwarded" msgid="7102930311735433088">"Обаждането е пренасочено."</string>
     <string name="supp_service_notification_call_waiting" msgid="4577403881609445324">"Обаждането чака."</string>
@@ -836,6 +839,12 @@
     <string name="supp_service_over_ut_precautions_dialog_dismiss" msgid="5934541487903081652">"Отхвърляне"</string>
     <string name="radio_info_data_connection_enable" msgid="6183729739783252840">"Активиране на връзката за данни"</string>
     <string name="radio_info_data_connection_disable" msgid="6404751291511368706">"Деактивиране на връзката за данни"</string>
+    <string name="radio_info_apply_preferred_network_type" msgid="8828433232282314858">"Прилагане"</string>
+    <string name="radio_info_all_label" msgid="4326377691373938122">"Всички"</string>
+    <string name="radio_info_nr_label" msgid="4346984853962997752">"NR (5G)"</string>
+    <string name="radio_info_lte_label" msgid="5721318031926928485">"LTE (4G)"</string>
+    <string name="radio_info_wcdma_label" msgid="5157664869835235769">"UMTS (3G)"</string>
+    <string name="radio_info_gsm_label" msgid="2947899997551185529">"GSM (2G)"</string>
     <string name="volte_provisioned_switch_string" msgid="4812874990480336178">"Обезпечен за VoLTE"</string>
     <string name="vt_provisioned_switch_string" msgid="8295542122512195979">"Видеообажданията са обезпечени"</string>
     <string name="wfc_provisioned_switch_string" msgid="3835004640321078988">"Обажданията през Wi-Fi са обезпечени"</string>
@@ -867,6 +876,7 @@
     <string name="satellite_data_restricted_string" msgid="8729402021843670205">"С ограничения"</string>
     <string name="satellite_data_constrained_string" msgid="4594481912792241881">"Ограничено"</string>
     <string name="satellite_data_unConstrained_string" msgid="3957333012703408141">"Неограничено"</string>
+    <string name="satellite_data_purchaseMode_string" msgid="6679321502869610051">"Режим на покупка"</string>
     <string name="esos_satellite_string" msgid="7274794226125968657">"Тестване на режим на истински сателитен eSOS (само в компилацията за отстраняване на грешки)"</string>
     <string name="esos_satellite_label" msgid="4640776617354089322">"Тестване на режим на истински сателитен eSOS"</string>
     <string name="satellite_enable_non_emergency_mode_string" msgid="9005332650950637932">"Тестване на режим на истинска сателитна неспешна комуникация (само в компилацията за отстраняване на грешки)"</string>
@@ -878,11 +888,11 @@
     <string name="radioInfo_menu_viewSDN" msgid="2613431584522392842">"Преглед на номера за набиране на услуги"</string>
     <string name="radioInfo_menu_getIMS" msgid="1950869267853198232">"Състояние на услугата IMS"</string>
     <string name="radio_info_ims_reg_status_title" msgid="6875885401313992007">"Състояние на услугата IMS"</string>
-    <string name="radio_info_ims_reg_status_registered" msgid="7095182114078864326">"Регистриран"</string>
-    <string name="radio_info_ims_reg_status_not_registered" msgid="8045821447288876085">"Не е регистриран"</string>
+    <string name="radio_info_ims_reg_status_registered" msgid="7095182114078864326">"Регистрирано"</string>
+    <string name="radio_info_ims_reg_status_not_registered" msgid="8045821447288876085">"Не е регистрирано"</string>
     <string name="radio_info_ims_feature_status_available" msgid="6493200914756969292">"Налице"</string>
     <string name="radio_info_ims_feature_status_unavailable" msgid="8930391136839759778">"Не е налице"</string>
-    <string name="radio_info_ims_reg_status" msgid="25582845222446390">"Регистрация за услугата IMS: <xliff:g id="STATUS">%1$s</xliff:g>\nLTE телефония: <xliff:g id="AVAILABILITY_0">%2$s</xliff:g>\nWi-Fi телефония: <xliff:g id="AVAILABILITY_1">%3$s</xliff:g>\nВидеообаждания: <xliff:g id="AVAILABILITY_2">%4$s</xliff:g>\nИнтерфейс на UT: <xliff:g id="AVAILABILITY_3">%5$s</xliff:g>"</string>
+    <string name="radio_info_ims_reg_status" msgid="6148299348990353595">"Регистрация за IMS: <xliff:g id="STATUS">%1$s</xliff:g>\nLTE телефония: <xliff:g id="AVAILABILITY_0">%2$s</xliff:g>\nNR телефония: <xliff:g id="AVAILABILITY_1">%3$s</xliff:g>\nCross SIM телефония: <xliff:g id="AVAILABILITY_2">%4$s</xliff:g>\nWi-Fi телефония: <xliff:g id="AVAILABILITY_3">%5$s</xliff:g>\nВидеообаждания: <xliff:g id="AVAILABILITY_4">%6$s</xliff:g>\nИнтерфейс на UT: <xliff:g id="AVAILABILITY_5">%7$s</xliff:g>"</string>
     <string name="radioInfo_service_in" msgid="45753418231446400">"Работи"</string>
     <string name="radioInfo_service_out" msgid="287972405416142312">"Не работи"</string>
     <string name="radioInfo_service_emergency" msgid="4763879891415016848">"Само спешни обаждания"</string>
@@ -974,6 +984,7 @@
     <string name="satellite_config_version_label" msgid="1153447193166314791">"версия:"</string>
     <string name="satellite_config_version_for_skylo_label" msgid="7068241597009832840">"версия на skylo:"</string>
     <string name="satellite_max_allowed_data_mode_label" msgid="1808484802651916339">"максимално допустим режим за данни:"</string>
+    <string name="satellite_provider_plmn_list_label" msgid="7289533883006851963">"всички наземни мобилни мрежи на доставчиците на сателитни услуги:"</string>
     <string name="satellite_config_version_for_starlink_label" msgid="7984209491963621773">"версия на starlink:"</string>
     <string name="satellite_config_service_type_label" msgid="21749170241956082">"subId/plmn/servicetype:"</string>
     <string name="satellite_config_allow_access_label" msgid="3806779900418131140">"разрешаване на достъп:"</string>
@@ -983,6 +994,8 @@
     <string name="nb_iot_config_viewer" msgid="1427724000750959794">"Визуализатор на конфигурацията за NB-IOT"</string>
     <string name="ims_registration_value" msgid="3195763957048314776">"Регистрация за IMS:"</string>
     <string name="voice_over_lte_value" msgid="1317318233598235658">"Глас през LTE (VoLTE):"</string>
+    <string name="voice_over_nr_value" msgid="6079800359344928663">"NR телефония:"</string>
+    <string name="voice_over_xsim_value" msgid="7006166015206853203">"Cross SIM телефония:"</string>
     <string name="voice_over_wifi_value" msgid="4958925307364093356">"Глас през Wi-Fi:"</string>
     <string name="video_calling_value" msgid="156519861684819255">"Видеообаждане:"</string>
     <string name="ut_interface_value" msgid="9038789989481463774">"Интерфейс на UT:"</string>

@@ -75,6 +75,8 @@
     <string name="phone_accounts_configure_account_settings" msgid="6622119715253196586">"Konfiguratu kontuaren ezarpenak"</string>
     <string name="phone_accounts_all_calling_accounts" msgid="1609600743500618823">"Deiak egiteko kontu guztiak"</string>
     <string name="phone_accounts_all_calling_accounts_summary" msgid="2214134955430107240">"Hautatu zein kontutatik egin daitezkeen deiak"</string>
+    <string name="voip_call_log_integration_label" msgid="2349275524959944815">"Hirugarrenen aplikazioak"</string>
+    <string name="voip_call_log_integration_summary" msgid="196486049335079938">"Eman baimena beste aplikazio batzuei deien historian deiak erakusteko. Baimena ematen ez baduzu, deiak dagokien aplikazioetan soilik agertuko dira."</string>
     <string name="wifi_calling" msgid="3650509202851355742">"Wifi bidezko deiak"</string>
     <string name="connection_service_default_label" msgid="7332739049855715584">"Konektatzeko zerbitzu integratua"</string>
     <string name="voicemail" msgid="7697769412804195032">"Erantzungailua"</string>
@@ -481,7 +483,7 @@
     <string name="delete_fdn_contact" msgid="7027405651994507077">"Ezabatu markatze finkoko zenbakia"</string>
     <string name="deleting_fdn_contact" msgid="6872320570844460428">"Markatze finkoko zenbakia ezabatzen…"</string>
     <string name="fdn_contact_deleted" msgid="1680714996763848838">"Markatze finkoko zenbakia ezabatu da."</string>
-    <string name="pin2_invalid" msgid="2313954262684494442">"Ez da eguneratu markatze finkoko zenbakia, PIN okerra idatzi duzulako."</string>
+    <string name="pin2_invalid" msgid="7366835930615792402">"2. PINa ez da zuzena. Ez da eguneratu markatze finkoko zenbakia."</string>
     <string name="fdn_invalid_number" msgid="9067189814657840439">"Ez da eguneratu markatze finkoko zenbakia, zenbakiak <xliff:g id="FDN_NUMBER_LIMIT_LENGTH">%d</xliff:g> digitu baino gehiago dituelako."</string>
     <string name="pin2_or_fdn_invalid" msgid="7542639487955868181">"Ez da eguneratu markatze finkoko zenbakia. PIN2 kodea ez da zuzena edo telefono-zenbakia baztertu da."</string>
     <string name="fdn_failed" msgid="216592346853420250">"Markatze finkoko zenbakiaren eragiketak huts egin du."</string>
@@ -520,6 +522,7 @@
     <string name="label_puk2_code" msgid="2852217004288085562">"Idatzi PUK2 kodea"</string>
     <string name="fdn_enable_puk2_requested" msgid="5793652792131588041">"Pasahitza ez da zuzena. PIN2 kodea blokeatu egin da. Berriro saiatzeko, aldatu PIN2 kodea."</string>
     <string name="puk2_requested" msgid="6992374450720307514">"Pasahitza ez da zuzena. SIM txartela blokeatu egin da. Idatzi PUK2 kodea."</string>
+    <string name="pin2_blocked" msgid="1179589285280498087">"PIN2 blokeatuta dago. Desblokeatzeko, idatzi PUK2 kodea."</string>
     <string name="puk2_blocked" msgid="3131139031779319911">"PUK2 kodea betiko blokeatu da."</string>
     <string name="pin2_attempts" msgid="5625178102026453023">\n"<xliff:g id="NUMBER">%d</xliff:g> saiakera gelditzen zaizkizu."</string>
     <string name="puk2_locked" msgid="6497760825455461057">"PUK2 kodearekin blokeatuta dago SIM txartela. Desblokeatzeko, jarri operadorearekin harremanetan."</string>
@@ -625,7 +628,7 @@
     <string name="ota_title_activate" msgid="4049645324841263423">"Aktibatu telefonoa"</string>
     <string name="ota_touch_activate" msgid="838764494319694754">"Telefono-zerbitzua aktibatzeko, dei berezi bat egin behar da.\n\n\"Aktibatu\" sakatu ondoren, telefonoa aktibatzeko, entzun ematen zaizkizun argibideak."</string>
     <string name="ota_hfa_activation_title" msgid="3300556778212729671">"Aktibatzen…"</string>
-    <string name="ota_hfa_activation_dialog_message" msgid="7921718445773342996">"Telefonoa mugikorretarako datu-zerbitzua aktibatzen ari da.\n\nEragiketa gehienez 5 minutu luza daiteke."</string>
+    <string name="ota_hfa_activation_dialog_message" msgid="7921718445773342996">"Telefonoa datu-konexioaren zerbitzua aktibatzen ari da.\n\nEragiketa gehienez 5 minutu luza daiteke."</string>
     <string name="ota_skip_activation_dialog_title" msgid="7666611236789203797">"Aktibazioa saltatu nahi duzu?"</string>
     <string name="ota_skip_activation_dialog_message" msgid="6691722887019708713">"Aktibazioa saltatzen baduzu, ezingo duzu deirik egin, ez eta datu-konexioaren sareetara konektatu ere, baina Wi-Fi sareetara konektatu ahal izango duzu. Telefonoa aktibatzen duzun arte, pizten duzun bakoitzean eskatuko zaizu aktibatzeko."</string>
     <string name="ota_skip_activation_dialog_skip_label" msgid="5908029466817825633">"Saltatu"</string>
@@ -806,7 +809,7 @@
     <string name="messageCallBarring" msgid="5537730400652466912">"Idatzi pasahitza"</string>
     <string name="call_barring_settings" msgid="4616607285790258919">"Deiak debekatzeko ezarpenak"</string>
     <string name="callFailed_NetworkBusy" msgid="5437103975842913681">"Sarea okupatuta dago. Saiatu berriro deitzen geroago."</string>
-    <string name="callFailed_NetworkCongested" msgid="6801283142342775380">"Sareak gainezka egin du. Laguntza lortzeko, jarri mugikorraren operadorearekin harremanetan."</string>
+    <string name="callFailed_NetworkCongested" msgid="6435774140964732036">"Sareak gainezka egin du. Deitu berriro geroago."</string>
     <string name="supp_service_notification_call_deflected" msgid="4980942818105909813">"Automatikoki desbideratu da deia."</string>
     <string name="supp_service_notification_call_forwarded" msgid="7102930311735433088">"Desbideratu da deia."</string>
     <string name="supp_service_notification_call_waiting" msgid="4577403881609445324">"Deia zain dago."</string>
@@ -836,6 +839,12 @@
     <string name="supp_service_over_ut_precautions_dialog_dismiss" msgid="5934541487903081652">"Baztertu"</string>
     <string name="radio_info_data_connection_enable" msgid="6183729739783252840">"Gaitu datu-konexioa"</string>
     <string name="radio_info_data_connection_disable" msgid="6404751291511368706">"Desgaitu datu-konexioa"</string>
+    <string name="radio_info_apply_preferred_network_type" msgid="8828433232282314858">"Aplikatu"</string>
+    <string name="radio_info_all_label" msgid="4326377691373938122">"Guztiak"</string>
+    <string name="radio_info_nr_label" msgid="4346984853962997752">"NR (5G)"</string>
+    <string name="radio_info_lte_label" msgid="5721318031926928485">"LTE (4G)"</string>
+    <string name="radio_info_wcdma_label" msgid="5157664869835235769">"UMTS (3G)"</string>
+    <string name="radio_info_gsm_label" msgid="2947899997551185529">"GSM (2G)"</string>
     <string name="volte_provisioned_switch_string" msgid="4812874990480336178">"VoLTE hornituta"</string>
     <string name="vt_provisioned_switch_string" msgid="8295542122512195979">"Bideodeiak aktibatuta"</string>
     <string name="wfc_provisioned_switch_string" msgid="3835004640321078988">"Wifi bidezko deiak aktibatuta"</string>
@@ -867,6 +876,7 @@
     <string name="satellite_data_restricted_string" msgid="8729402021843670205">"Murriztua"</string>
     <string name="satellite_data_constrained_string" msgid="4594481912792241881">"Mugatua"</string>
     <string name="satellite_data_unConstrained_string" msgid="3957333012703408141">"Mugagabea"</string>
+    <string name="satellite_data_purchaseMode_string" msgid="6679321502869610051">"Erosketa modua"</string>
     <string name="esos_satellite_string" msgid="7274794226125968657">"Probatu satelite bidezko SOS larrialdien modua (arazketa-konpilazioa soilik)"</string>
     <string name="esos_satellite_label" msgid="4640776617354089322">"Probatu satelite bidezko SOS larrialdien modua"</string>
     <string name="satellite_enable_non_emergency_mode_string" msgid="9005332650950637932">"Probatu satelite bidezko SOS larrialdien modua ez dena (arazketa-konpilazioa soilik)"</string>
@@ -882,7 +892,7 @@
     <string name="radio_info_ims_reg_status_not_registered" msgid="8045821447288876085">"Erregistratu gabe"</string>
     <string name="radio_info_ims_feature_status_available" msgid="6493200914756969292">"Libre"</string>
     <string name="radio_info_ims_feature_status_unavailable" msgid="8930391136839759778">"Ez dago erabilgarri"</string>
-    <string name="radio_info_ims_reg_status" msgid="25582845222446390">"IMS erregistroa: <xliff:g id="STATUS">%1$s</xliff:g>\nLTE bidezko ahots-deiak: <xliff:g id="AVAILABILITY_0">%2$s</xliff:g>\nWifi bidezko ahots-deiak: <xliff:g id="AVAILABILITY_1">%3$s</xliff:g>\nBideodeiak: <xliff:g id="AVAILABILITY_2">%4$s</xliff:g>\nUT interfazea: <xliff:g id="AVAILABILITY_3">%5$s</xliff:g>"</string>
+    <string name="radio_info_ims_reg_status" msgid="6148299348990353595">"IMS erregistroa: <xliff:g id="STATUS">%1$s</xliff:g>\nLTE bidezko ahots-deiak: <xliff:g id="AVAILABILITY_0">%2$s</xliff:g>\nNR bidezko ahots-deiak: <xliff:g id="AVAILABILITY_1">%3$s</xliff:g>\nSIM bikoitzeko ahots-deiak: <xliff:g id="AVAILABILITY_2">%4$s</xliff:g>\nWifi bidezko ahots-deiak: <xliff:g id="AVAILABILITY_3">%5$s</xliff:g>\nBideodeiak: <xliff:g id="AVAILABILITY_4">%6$s</xliff:g>\nUT interfazea: <xliff:g id="AVAILABILITY_5">%7$s</xliff:g>"</string>
     <string name="radioInfo_service_in" msgid="45753418231446400">"Erabilgarri"</string>
     <string name="radioInfo_service_out" msgid="287972405416142312">"Ez erabilgarri"</string>
     <string name="radioInfo_service_emergency" msgid="4763879891415016848">"Larrialdi-deiak soilik"</string>
@@ -974,6 +984,7 @@
     <string name="satellite_config_version_label" msgid="1153447193166314791">"bertsioa:"</string>
     <string name="satellite_config_version_for_skylo_label" msgid="7068241597009832840">"skylo-ren bertsioa:"</string>
     <string name="satellite_max_allowed_data_mode_label" msgid="1808484802651916339">"baimendutako gehieneko datuen modua:"</string>
+    <string name="satellite_provider_plmn_list_label" msgid="7289533883006851963">"PLMN satelite-hornitzaile guztiak:"</string>
     <string name="satellite_config_version_for_starlink_label" msgid="7984209491963621773">"starlink-en bertsioa:"</string>
     <string name="satellite_config_service_type_label" msgid="21749170241956082">"subId/plmn/servicetype:"</string>
     <string name="satellite_config_allow_access_label" msgid="3806779900418131140">"allow_access:"</string>
@@ -983,6 +994,8 @@
     <string name="nb_iot_config_viewer" msgid="1427724000750959794">"NB-IOT konfigurazio-ikustailea"</string>
     <string name="ims_registration_value" msgid="3195763957048314776">"IMS erregistroa:"</string>
     <string name="voice_over_lte_value" msgid="1317318233598235658">"LTE bidezko ahots-deiak:"</string>
+    <string name="voice_over_nr_value" msgid="6079800359344928663">"NR bidezko ahots-deiak:"</string>
+    <string name="voice_over_xsim_value" msgid="7006166015206853203">"SIM bikoitzeko ahots-deiak:"</string>
     <string name="voice_over_wifi_value" msgid="4958925307364093356">"Wifi bidezko ahots-deia:"</string>
     <string name="video_calling_value" msgid="156519861684819255">"Bideodeiak:"</string>
     <string name="ut_interface_value" msgid="9038789989481463774">"UT interfazea:"</string>

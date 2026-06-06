@@ -28,13 +28,13 @@ import android.telecom.PhoneAccountHandle;
 import android.telecom.TelecomManager;
 import android.telephony.CarrierConfigManager;
 import android.telephony.ServiceState;
+import android.telephony.SubscriptionInfo;
 import android.telephony.SubscriptionManager;
 import android.telephony.TelephonyCallback;
 import android.telephony.TelephonyManager;
 import android.util.ArrayMap;
 import android.util.ArraySet;
 
-import com.android.internal.telephony.flags.Flags;
 import com.android.internal.telephony.IccCardConstants;
 import com.android.internal.telephony.PhoneConstants;
 import com.android.internal.telephony.TelephonyIntents;
@@ -123,21 +123,16 @@ public class VvmSimStateTracker extends BroadcastReceiver {
 
     @Override
     public void onReceive(Context context, Intent intent) {
-        if (Flags.vvmAsyncSimStateHandling()) {
-            // move all work to a background thread immediately,
-            // freeing up the main thread and preventing ANRs.
-            final PendingResult pendingResult = goAsync();
-            sBackgroundHandler.post(() -> {
-                try {
-                    handleIntent(context, intent);
-                } finally {
-                    pendingResult.finish();
-                }
-            });
-        } else {
-            // handling work on the main thread is causing ANRs
-            handleIntent(context, intent);
-        }
+        // move all work to a background thread immediately,
+        // freeing up the main thread and preventing ANRs.
+        final PendingResult pendingResult = goAsync();
+        sBackgroundHandler.post(() -> {
+            try {
+                handleIntent(context, intent);
+            } finally {
+                pendingResult.finish();
+            }
+        });
     }
 
     private void handleIntent(Context context, Intent intent) {
@@ -169,6 +164,13 @@ public class VvmSimStateTracker extends BroadcastReceiver {
                 if (!SubscriptionManager.isValidSubscriptionId(subId)) {
                     VvmLog.i(TAG, "onReceive: Received carrier config for invalid sub id.");
                     checkRemovedSim(context);
+                    return;
+                }
+
+                // Ignore bootstrap SIM so VvmService is not notified
+                if (isBootstrapSubscription(context, subId)) {
+                    VvmLog.i(TAG, "onReceive: carrier config changed. Ignore bootstrap SIM"
+                                    + " with subId=" + subId);
                     return;
                 }
 
@@ -284,5 +286,20 @@ public class VvmSimStateTracker extends BroadcastReceiver {
             PhoneAccountHandle phoneAccountHandle) {
         return context.getSystemService(TelephonyManager.class)
                 .createForPhoneAccountHandle(phoneAccountHandle);
+    }
+
+    private boolean isBootstrapSubscription(Context context, int subId) {
+        SubscriptionManager subscriptionManager
+                = context.getSystemService(SubscriptionManager.class);
+        if (subscriptionManager != null) {
+            SubscriptionInfo subInfo = subscriptionManager.getActiveSubscriptionInfo(subId);
+            if (subInfo != null && subInfo.getProfileClass()
+                                == SubscriptionManager.PROFILE_CLASS_PROVISIONING) {
+                VvmLog.i(TAG, "isBootstrapSubscription: Found bootstrap subscription subId="
+                        + subId);
+                    return true;
+            }
+        }
+        return false;
     }
 }

@@ -75,6 +75,8 @@
     <string name="phone_accounts_configure_account_settings" msgid="6622119715253196586">"Velja reikningsstillingar"</string>
     <string name="phone_accounts_all_calling_accounts" msgid="1609600743500618823">"Allir símtalareikningar"</string>
     <string name="phone_accounts_all_calling_accounts_summary" msgid="2214134955430107240">"Velja hvaða reikningar geta hringt símtöl"</string>
+    <string name="voip_call_log_integration_label" msgid="2349275524959944815">"Forrit þriðju aðila"</string>
+    <string name="voip_call_log_integration_summary" msgid="196486049335079938">"Leyfa öðrum forritum að sýna símtöl í símtalaferlinum þínum. Ef slökkt er á þessu munu þessi símtöl aðeins birtast í tilteknum forritum."</string>
     <string name="wifi_calling" msgid="3650509202851355742">"Wi-Fi símtöl"</string>
     <string name="connection_service_default_label" msgid="7332739049855715584">"Innbyggð tengingarþjónusta"</string>
     <string name="voicemail" msgid="7697769412804195032">"Talhólf"</string>
@@ -481,7 +483,7 @@
     <string name="delete_fdn_contact" msgid="7027405651994507077">"Eyða föstu númeravali"</string>
     <string name="deleting_fdn_contact" msgid="6872320570844460428">"Eyða föstu númeravali…"</string>
     <string name="fdn_contact_deleted" msgid="1680714996763848838">"Föstu númeravali eytt."</string>
-    <string name="pin2_invalid" msgid="2313954262684494442">"Fast númeraval var ekki uppfært því að þú slóst inn rangt PIN-númer."</string>
+    <string name="pin2_invalid" msgid="7366835930615792402">"Rangt PIN2-númer Fast númeraval var ekki uppfært."</string>
     <string name="fdn_invalid_number" msgid="9067189814657840439">"Fast númeraval var ekki uppfært vegna þess að númerið er lengra en <xliff:g id="FDN_NUMBER_LIMIT_LENGTH">%d</xliff:g> tölustafir."</string>
     <string name="pin2_or_fdn_invalid" msgid="7542639487955868181">"Fast númeraval var ekki uppfært. PIN2-númerið var rangt eða símanúmerinu var hafnað."</string>
     <string name="fdn_failed" msgid="216592346853420250">"Aðgerð fasts númeravals mistókst."</string>
@@ -520,6 +522,7 @@
     <string name="label_puk2_code" msgid="2852217004288085562">"Sláðu inn PUK2-númer"</string>
     <string name="fdn_enable_puk2_requested" msgid="5793652792131588041">"Rangt aðgangsorð. PIN2-númerið er nú læst. Breyttu PIN2-númerinu til að reyna aftur."</string>
     <string name="puk2_requested" msgid="6992374450720307514">"Rangt aðgangsorð. SIM-kortinu var læst. Sláðu inn PUK2-númerið."</string>
+    <string name="pin2_blocked" msgid="1179589285280498087">"PIN2 er læst. Sláðu inn PUK2 til að taka úr lás."</string>
     <string name="puk2_blocked" msgid="3131139031779319911">"PUK2 er læst fyrir fullt og allt."</string>
     <string name="pin2_attempts" msgid="5625178102026453023">\n"<xliff:g id="NUMBER">%d</xliff:g> tilraunir eru eftir."</string>
     <string name="puk2_locked" msgid="6497760825455461057">"Læst með PUK2. Hafðu samband við þjónustuaðila til að taka úr lás."</string>
@@ -627,7 +630,7 @@
     <string name="ota_hfa_activation_title" msgid="3300556778212729671">"Virkjar..."</string>
     <string name="ota_hfa_activation_dialog_message" msgid="7921718445773342996">"Síminn er að virkja farsímagagnaþjónustuna.\n\nÞetta getur tekið allt að fimm mínútur."</string>
     <string name="ota_skip_activation_dialog_title" msgid="7666611236789203797">"Sleppa virkjun?"</string>
-    <string name="ota_skip_activation_dialog_message" msgid="6691722887019708713">"Ef þú sleppir því að virkja símann getur þú ekki hringt úr honum eða tengst farsímagagnaþjónustu (þótt þú getir tengst Wi-Fi netum). Þar til þú hefur virkjað símann verður þú verður beðin(n) um að virkja hann í hvert sinn sem þú kveikir á honum."</string>
+    <string name="ota_skip_activation_dialog_message" msgid="6691722887019708713">"Ef þú sleppir því að virkja símann getur þú ekki hringt úr honum eða tengst farsímagagnaþjónustu (þótt þú getir tengst Wi-Fi netum). Þar til þú hefur virkjað símann verður þú beðin(n) um að virkja hann í hvert sinn sem þú kveikir á honum."</string>
     <string name="ota_skip_activation_dialog_skip_label" msgid="5908029466817825633">"Sleppa"</string>
     <string name="ota_activate" msgid="7939695753665438357">"Virkja"</string>
     <string name="ota_title_activate_success" msgid="1272135024761004889">"Síminn hefur verið virkjaður."</string>
@@ -806,7 +809,7 @@
     <string name="messageCallBarring" msgid="5537730400652466912">"Slá inn aðgangsorð"</string>
     <string name="call_barring_settings" msgid="4616607285790258919">"Stillingar fyrir útilokun símtala"</string>
     <string name="callFailed_NetworkBusy" msgid="5437103975842913681">"Símkerfið er upptekið. Reyndu að hringja aftur síðar."</string>
-    <string name="callFailed_NetworkCongested" msgid="6801283142342775380">"Símkerfið er upptekið. Fáðu aðstoð hjá símafyrirtækinu þínu."</string>
+    <string name="callFailed_NetworkCongested" msgid="6435774140964732036">"Of mikið álag er á símkerfinu. Reyndu að hringja aftur síðar."</string>
     <string name="supp_service_notification_call_deflected" msgid="4980942818105909813">"Símtal flutt."</string>
     <string name="supp_service_notification_call_forwarded" msgid="7102930311735433088">"Símtal framsent."</string>
     <string name="supp_service_notification_call_waiting" msgid="4577403881609445324">"Símtal er í bið."</string>
@@ -836,6 +839,12 @@
     <string name="supp_service_over_ut_precautions_dialog_dismiss" msgid="5934541487903081652">"Hunsa"</string>
     <string name="radio_info_data_connection_enable" msgid="6183729739783252840">"Kveikja á gagnatengingu"</string>
     <string name="radio_info_data_connection_disable" msgid="6404751291511368706">"Slökkva á gagnatengingu"</string>
+    <string name="radio_info_apply_preferred_network_type" msgid="8828433232282314858">"Nota"</string>
+    <string name="radio_info_all_label" msgid="4326377691373938122">"Allt"</string>
+    <string name="radio_info_nr_label" msgid="4346984853962997752">"NR (5G)"</string>
+    <string name="radio_info_lte_label" msgid="5721318031926928485">"LTE (4G)"</string>
+    <string name="radio_info_wcdma_label" msgid="5157664869835235769">"UMTS (3G)"</string>
+    <string name="radio_info_gsm_label" msgid="2947899997551185529">"GSM (2G)"</string>
     <string name="volte_provisioned_switch_string" msgid="4812874990480336178">"VoLTE-úthlutun"</string>
     <string name="vt_provisioned_switch_string" msgid="8295542122512195979">"Myndsímtali úthlutað"</string>
     <string name="wfc_provisioned_switch_string" msgid="3835004640321078988">"Wi-Fi símtali úthlutað"</string>
@@ -867,6 +876,7 @@
     <string name="satellite_data_restricted_string" msgid="8729402021843670205">"Háð skorðum"</string>
     <string name="satellite_data_constrained_string" msgid="4594481912792241881">"Takmarkað"</string>
     <string name="satellite_data_unConstrained_string" msgid="3957333012703408141">"Ótakmarkað"</string>
+    <string name="satellite_data_purchaseMode_string" msgid="6679321502869610051">"Kaupstilling"</string>
     <string name="esos_satellite_string" msgid="7274794226125968657">"Prófa eSOS-stillingu raunverulegs gervihnattar (eingöngu villuleitarsmíð)"</string>
     <string name="esos_satellite_label" msgid="4640776617354089322">"Prófa raunverulega gervihnattar-eSOS-stillingu"</string>
     <string name="satellite_enable_non_emergency_mode_string" msgid="9005332650950637932">"Prófa af-eSOS-stillingu raunverulegs gervihnattar (eingöngu villuleitarsmíð)"</string>
@@ -882,7 +892,7 @@
     <string name="radio_info_ims_reg_status_not_registered" msgid="8045821447288876085">"Ekki skráð"</string>
     <string name="radio_info_ims_feature_status_available" msgid="6493200914756969292">"Viðlátin(n)"</string>
     <string name="radio_info_ims_feature_status_unavailable" msgid="8930391136839759778">"Ekki í boði"</string>
-    <string name="radio_info_ims_reg_status" msgid="25582845222446390">"Skráning IMS: <xliff:g id="STATUS">%1$s</xliff:g>\nRödd með LTE: <xliff:g id="AVAILABILITY_0">%2$s</xliff:g>\nRödd með Wi-Fi: <xliff:g id="AVAILABILITY_1">%3$s</xliff:g>\nMyndsímtöl: <xliff:g id="AVAILABILITY_2">%4$s</xliff:g>\nUT viðmót: <xliff:g id="AVAILABILITY_3">%5$s</xliff:g>"</string>
+    <string name="radio_info_ims_reg_status" msgid="6148299348990353595">"Skráning IMS: <xliff:g id="STATUS">%1$s</xliff:g>\nRödd með LTE: <xliff:g id="AVAILABILITY_0">%2$s</xliff:g>\nRödd með NR: <xliff:g id="AVAILABILITY_1">%3$s</xliff:g>\nRödd með Cross SIM: <xliff:g id="AVAILABILITY_2">%4$s</xliff:g>\nRödd með WiFi: <xliff:g id="AVAILABILITY_3">%5$s</xliff:g>\nMyndsímtöl: <xliff:g id="AVAILABILITY_4">%6$s</xliff:g>\nUT-viðmót: <xliff:g id="AVAILABILITY_5">%7$s</xliff:g>"</string>
     <string name="radioInfo_service_in" msgid="45753418231446400">"Innan þjónustusvæðis"</string>
     <string name="radioInfo_service_out" msgid="287972405416142312">"Utan þjónustusvæðis"</string>
     <string name="radioInfo_service_emergency" msgid="4763879891415016848">"Aðeins neyðarsímtöl"</string>
@@ -974,6 +984,7 @@
     <string name="satellite_config_version_label" msgid="1153447193166314791">"útgáfa:"</string>
     <string name="satellite_config_version_for_skylo_label" msgid="7068241597009832840">"skylo-útgáfa:"</string>
     <string name="satellite_max_allowed_data_mode_label" msgid="1808484802651916339">"leyfilegt hámark gagnastillingar:"</string>
+    <string name="satellite_provider_plmn_list_label" msgid="7289533883006851963">"plmns allra þjónustuaðila gervihnatta:"</string>
     <string name="satellite_config_version_for_starlink_label" msgid="7984209491963621773">"starlink-útgáfa:"</string>
     <string name="satellite_config_service_type_label" msgid="21749170241956082">"subId/plmn/servicetype:"</string>
     <string name="satellite_config_allow_access_label" msgid="3806779900418131140">"allow_access:"</string>
@@ -983,6 +994,8 @@
     <string name="nb_iot_config_viewer" msgid="1427724000750959794">"NB-IOT Config Viewer"</string>
     <string name="ims_registration_value" msgid="3195763957048314776">"IMS-skráning:"</string>
     <string name="voice_over_lte_value" msgid="1317318233598235658">"Rödd í LTE:"</string>
+    <string name="voice_over_nr_value" msgid="6079800359344928663">"Rödd í NR:"</string>
+    <string name="voice_over_xsim_value" msgid="7006166015206853203">"Rödd í Cross SIM:"</string>
     <string name="voice_over_wifi_value" msgid="4958925307364093356">"WiFi-símtal:"</string>
     <string name="video_calling_value" msgid="156519861684819255">"Myndsímtöl:"</string>
     <string name="ut_interface_value" msgid="9038789989481463774">"UT-viðmót:"</string>

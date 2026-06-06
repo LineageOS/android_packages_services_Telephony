@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copyright (C) 2024 The Android Open Source Project
+-->
+<permissions>
+    <privapp-permissions package="com.android.phone.testapps.testnetworkrequestapp">
+        <permission name="android.permission.CONNECTIVITY_INTERNAL"/>
+        <permission name="android.permission.NETWORK_SETTINGS"/>
+        <permission name="android.permission.MODIFY_PHONE_STATE"/>
+        <permission name="android.permission.READ_PRECISE_PHONE_STATE"/>
+        <permission name="android.permission.NETWORK_STACK"/>
+        <permission name="android.permission.MAINLINE_NETWORK_STACK"/>
+    </privapp-permissions>
+</permissions>

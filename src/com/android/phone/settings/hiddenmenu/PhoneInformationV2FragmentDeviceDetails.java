@@ -22,10 +22,8 @@ import android.content.pm.ComponentInfo;
 import android.content.res.Resources;
 import android.os.Build;
 import android.os.Bundle;
-import android.os.SystemProperties;
 import android.telephony.SubscriptionManager;
 import android.telephony.TelephonyManager;
-import android.text.TextUtils;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -44,6 +42,7 @@ import androidx.fragment.app.Fragment;
 import com.android.internal.telephony.Phone;
 import com.android.internal.telephony.PhoneFactory;
 import com.android.internal.telephony.euicc.EuiccConnector;
+import com.android.internal.telephony.flags.Flags;
 import com.android.phone.R;
 
 import java.util.Locale;
@@ -61,6 +60,8 @@ public class PhoneInformationV2FragmentDeviceDetails extends Fragment {
     private TextView mSubscriptionId;
     private TextView mDds;
     private TextView mSubscriberId;
+    private TextView mGid1;
+    private TextView mCarrierId;
     private Switch mDsdsSwitch;
     private static final String ACTION_REMOVABLE_ESIM_AS_DEFAULT =
             "android.telephony.euicc.action.REMOVABLE_ESIM_AS_DEFAULT";
@@ -135,7 +136,7 @@ public class PhoneInformationV2FragmentDeviceDetails extends Fragment {
         log("onCreate: mSystemUser=" + mSystemUser);
 
         if (mSystemUser) {
-            mPhone = getPhone(SubscriptionManager.getDefaultSubscriptionId());
+            mPhone = PhoneInformationUtil.getPhone(SubscriptionManager.getDefaultSubscriptionId());
         }
         mSubId = SubscriptionManager.getDefaultSubscriptionId();
         if (mPhone != null) {
@@ -153,7 +154,7 @@ public class PhoneInformationV2FragmentDeviceDetails extends Fragment {
         mTelephonyManager =
                 mContext.getSystemService(TelephonyManager.class).createForSubscriptionId(mSubId);
 
-        sPhoneIndexLabels = getPhoneIndexLabels(mTelephonyManager);
+        sPhoneIndexLabels = PhoneInformationUtil.getPhoneIndexLabels(mTelephonyManager);
 
         mPhoneButton0 = view.findViewById(R.id.phone_button_0);
         mPhoneTitle0 = view.findViewById(R.id.phone_button_0_title);
@@ -161,24 +162,16 @@ public class PhoneInformationV2FragmentDeviceDetails extends Fragment {
         mPhoneButton1 = view.findViewById(R.id.phone_button_1);
         mPhoneTitle1 = view.findViewById(R.id.phone_button_1_title);
 
-        // Configure phone selection buttons based on the number of active modems.
-        if (sPhoneIndexLabels.length > 1) {
-            mPhoneTitle0.setText(sPhoneIndexLabels[0]);
-            mPhoneTitle1.setText(sPhoneIndexLabels[1]);
-            mPhoneButton1.setVisibility(View.VISIBLE);
-        } else if (sPhoneIndexLabels.length == 1) {
-            mPhoneTitle0.setText(sPhoneIndexLabels[0]);
-            mPhoneButton1.setVisibility(View.GONE);
-        } else {
-            mPhoneButton0.setVisibility(View.GONE);
-            mPhoneButton1.setVisibility(View.GONE);
-        }
+        PhoneInformationUtil.configurePhoneSelectionUi(mPhoneButton0, mPhoneButton1, mPhoneTitle0,
+                mPhoneTitle1, sPhoneIndexLabels);
 
         mDeviceId = (TextView) view.findViewById(R.id.imei);
         mLine1Number = (TextView) view.findViewById(R.id.number);
         mSubscriptionId = (TextView) view.findViewById(R.id.subid);
         mDds = (TextView) view.findViewById(R.id.dds);
         mSubscriberId = (TextView) view.findViewById(R.id.imsi);
+        mGid1 = (TextView) view.findViewById(R.id.gid1);
+        mCarrierId = (TextView) view.findViewById(R.id.carrier_id);
         mRemovableEsimSwitch = (Switch) view.findViewById(R.id.removable_esim_switch);
         if (!IS_USER_BUILD) {
             mRemovableEsimSwitch.setEnabled(true);
@@ -186,18 +179,19 @@ public class PhoneInformationV2FragmentDeviceDetails extends Fragment {
             mRemovableEsimSwitch.setOnCheckedChangeListener(mRemovableEsimChangeListener);
         }
         mDsdsSwitch = (Switch) view.findViewById(R.id.dsds_switch);
-        if (isDsdsSupported() && !dsdsModeOnly()) {
+        if (PhoneInformationUtil.isDsdsSupported() && !PhoneInformationUtil.dsdsModeOnly()) {
             mDsdsSwitch.setVisibility(View.VISIBLE);
-            mDsdsSwitch.setOnClickListener(v -> {
-                if (mTelephonyManager.doesSwitchMultiSimConfigTriggerReboot()) {
-                    // Undo the click action until user clicks the confirm dialog.
-                    mDsdsSwitch.toggle();
-                    showDsdsChangeDialog();
-                } else {
-                    performDsdsSwitch();
-                }
-            });
-            mDsdsSwitch.setChecked(isDsdsEnabled());
+            mDsdsSwitch.setOnClickListener(
+                    v -> {
+                        if (mTelephonyManager.doesSwitchMultiSimConfigTriggerReboot()) {
+                            // Undo the click action until user clicks the confirm dialog.
+                            mDsdsSwitch.toggle();
+                            showDsdsChangeDialog();
+                        } else {
+                            performDsdsSwitch();
+                        }
+                    });
+            mDsdsSwitch.setChecked(PhoneInformationUtil.isDsdsEnabled());
         } else {
             mDsdsSwitch.setVisibility(View.GONE);
         }
@@ -244,15 +238,6 @@ public class PhoneInformationV2FragmentDeviceDetails extends Fragment {
         mPhoneButton1.setOnClickListener(selectionListener);
     }
 
-    private static String[] getPhoneIndexLabels(TelephonyManager tm) {
-        int phones = tm.getActiveModemCount();
-        String[] labels = new String[phones];
-        for (int i = 0; i < phones; i++) {
-            labels[i] = "Phone " + i;
-        }
-        return labels;
-    }
-
     private void updatePhoneIndex() {
         log("updatePhoneIndex");
         // update the subId
@@ -281,46 +266,21 @@ public class PhoneInformationV2FragmentDeviceDetails extends Fragment {
                 ContextCompat.getColor(mContext, android.R.color.darker_gray));
     }
 
-    private Phone getPhone(int subId) {
-        log("getPhone subId = " + subId);
-        Phone phone = PhoneFactory.getPhone(SubscriptionManager.getPhoneId(subId));
-        if (phone == null) {
-            log("return the default phone");
-            return PhoneFactory.getDefaultPhone();
-        }
-
-        return phone;
-    }
-
     private void showDsdsChangeDialog() {
-        final AlertDialog confirmDialog = new AlertDialog.Builder(mContext)
-                .setTitle(R.string.dsds_dialog_title)
-                .setMessage(R.string.dsds_dialog_message)
-                .setPositiveButton(R.string.dsds_dialog_confirm, mOnDsdsDialogConfirmedListener)
-                .setNegativeButton(R.string.dsds_dialog_cancel, mOnDsdsDialogConfirmedListener)
-                .create();
+        final AlertDialog confirmDialog =
+                new AlertDialog.Builder(mContext)
+                        .setTitle(R.string.dsds_dialog_title)
+                        .setMessage(R.string.dsds_dialog_message)
+                        .setPositiveButton(
+                                R.string.dsds_dialog_confirm, mOnDsdsDialogConfirmedListener)
+                        .setNegativeButton(
+                                R.string.dsds_dialog_cancel, mOnDsdsDialogConfirmedListener)
+                        .create();
         confirmDialog.show();
-    }
-
-    private static boolean isDsdsSupported() {
-        return (TelephonyManager.getDefault().isMultiSimSupported()
-                == TelephonyManager.MULTISIM_ALLOWED);
-    }
-
-    private static boolean isDsdsEnabled() {
-        return TelephonyManager.getDefault().getPhoneCount() > 1;
     }
 
     private void performDsdsSwitch() {
         mTelephonyManager.switchMultiSimConfig(mDsdsSwitch.isChecked() ? 2 : 1);
-    }
-
-    /**
-     * @return {@code True} if the device is only supported dsds mode.
-     */
-    private boolean dsdsModeOnly() {
-        String dsdsMode = SystemProperties.get(DSDS_MODE_PROPERTY);
-        return !TextUtils.isEmpty(dsdsMode) && Integer.parseInt(dsdsMode) == ALWAYS_ON_DSDS_MODE;
     }
 
     DialogInterface.OnClickListener mOnDsdsDialogConfirmedListener =
@@ -357,15 +317,21 @@ public class PhoneInformationV2FragmentDeviceDetails extends Fragment {
     private void updateProperties() {
         Resources r = getResources();
 
+        TelephonyManager subIdTelephonyManager = mTelephonyManager.createForSubscriptionId(mSubId);
+
         String deviceId = mTelephonyManager.getImei(mPhoneId);
         mDeviceId.setText(deviceId);
 
-        String subscriberId = mTelephonyManager.getSubscriberId();
-        if (subscriberId == null || !SubscriptionManager.isValidSubscriptionId(mSubId)) {
-            subscriberId = r.getString(R.string.radioInfo_unknown);
-        }
+        String subscriberId = PhoneInformationUtil.getSubscriberId(subIdTelephonyManager, r);
 
         mSubscriberId.setText(subscriberId);
+
+        String gid1 = PhoneInformationUtil.getGid1(subIdTelephonyManager, r);
+        mGid1.setText(gid1);
+
+        String carrierIdString =
+                PhoneInformationUtil.getCarrierIdString(subIdTelephonyManager, r);
+        mCarrierId.setText(carrierIdString);
 
         SubscriptionManager subMgr = mContext.getSystemService(SubscriptionManager.class);
         int subId = mSubId;
@@ -377,8 +343,12 @@ public class PhoneInformationV2FragmentDeviceDetails extends Fragment {
                         + ", UICC:"
                         + subMgr.getPhoneNumber(subId, SubscriptionManager.PHONE_NUMBER_SOURCE_UICC)
                         + ", IMS:"
-                        + subMgr.getPhoneNumber(subId, SubscriptionManager.PHONE_NUMBER_SOURCE_IMS)
-                        + " }";
+                        + subMgr.getPhoneNumber(subId, SubscriptionManager.PHONE_NUMBER_SOURCE_IMS);
+        if (Flags.getPhoneNumberTs43Api()) {
+            number += ", TS43:" + subMgr.getPhoneNumber(
+                    subId, SubscriptionManager.PHONE_NUMBER_SOURCE_TS43);
+        }
+        number += " }";
         mLine1Number.setText(number);
     }
 

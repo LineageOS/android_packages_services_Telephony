@@ -75,12 +75,14 @@
     <string name="phone_accounts_configure_account_settings" msgid="6622119715253196586">"アカウントを設定"</string>
     <string name="phone_accounts_all_calling_accounts" msgid="1609600743500618823">"すべての通話アカウント"</string>
     <string name="phone_accounts_all_calling_accounts_summary" msgid="2214134955430107240">"通話できるアカウントを選択"</string>
+    <string name="voip_call_log_integration_label" msgid="2349275524959944815">"サードパーティ製アプリ"</string>
+    <string name="voip_call_log_integration_summary" msgid="196486049335079938">"他のアプリでの通話を通話履歴に表示できるようにします。この設定を OFF にすると、これらの通話はそれぞれのアプリでのみ表示されます。"</string>
     <string name="wifi_calling" msgid="3650509202851355742">"Wi-Fi 通話"</string>
     <string name="connection_service_default_label" msgid="7332739049855715584">"組み込みの接続サービス"</string>
     <string name="voicemail" msgid="7697769412804195032">"留守番電話"</string>
     <string name="voicemail_settings_with_label" msgid="4228431668214894138">"留守番電話（<xliff:g id="SUBSCRIPTIONLABEL">%s</xliff:g>）"</string>
     <string name="voicemail_abbreviated" msgid="7746778673131551185">"VM:"</string>
-    <string name="make_and_receive_calls" msgid="4868913166494621109">"通話の発着と着信"</string>
+    <string name="make_and_receive_calls" msgid="4868913166494621109">"通話の発信と着信"</string>
     <string name="smart_forwarding_settings_menu" msgid="8850429887958938540">"スマート転送"</string>
     <string name="smart_forwarding_settings_menu_summary" msgid="5096947726032885325">"電話がつながらない場合、必ず別の電話番号に通話を転送する"</string>
     <string name="voicemail_notifications_preference_title" msgid="7829238858063382977">"通知"</string>
@@ -195,7 +197,7 @@
     <string name="choose_network_title" msgid="5335832663422653082">"ネットワークを選択"</string>
     <string name="network_disconnected" msgid="8844141106841160825">"未接続"</string>
     <string name="network_connected" msgid="2760235679963580224">"接続中"</string>
-    <string name="network_connecting" msgid="160901383582774987">"接続処理中..."</string>
+    <string name="network_connecting" msgid="160901383582774987">"接続中..."</string>
     <string name="network_could_not_connect" msgid="6547460848093727998">"接続できませんでした"</string>
   <string-array name="preferred_network_mode_choices">
     <item msgid="4531933377509551889">"GSM / WCDMA を優先"</item>
@@ -306,7 +308,7 @@
     <string name="keywords_carrier_settings_euicc" msgid="8540160967922063745">"携帯通信会社, eSIM, SIM, eUICC, 携帯通信会社を切り替える, 携帯通信会社を追加"</string>
     <string name="carrier_settings_euicc_summary" msgid="2027941166597330117">"<xliff:g id="CARRIER_NAME">%1$s</xliff:g> — <xliff:g id="PHONE_NUMBER">%2$s</xliff:g>"</string>
     <string name="mobile_data_settings_title" msgid="7228249980933944101">"モバイルデータ"</string>
-    <string name="mobile_data_settings_summary" msgid="5012570152029118471">"モバイル ネットワーク経由でデータにアクセス"</string>
+    <string name="mobile_data_settings_summary" msgid="5012570152029118471">"モバイル ネットワーク経由でデータにアクセスします"</string>
     <string name="data_usage_disable_mobile" msgid="5669109209055988308">"モバイルデータを OFF にしますか？"</string>
     <string name="sim_selection_required_pref" msgid="6985901872978341314">"選択してください"</string>
     <string name="sim_change_data_title" msgid="9142726786345906606">"データ SIM を変更しますか？"</string>
@@ -481,7 +483,7 @@
     <string name="delete_fdn_contact" msgid="7027405651994507077">"発信番号制限の削除"</string>
     <string name="deleting_fdn_contact" msgid="6872320570844460428">"発信番号制限を削除しています..."</string>
     <string name="fdn_contact_deleted" msgid="1680714996763848838">"発信番号制限を削除しました。"</string>
-    <string name="pin2_invalid" msgid="2313954262684494442">"発信番号制限は更新されませんでした。入力したPINは正しくありません。"</string>
+    <string name="pin2_invalid" msgid="7366835930615792402">"PIN2 が正しくありません。FDN は更新されませんでした。"</string>
     <string name="fdn_invalid_number" msgid="9067189814657840439">"この電話番号の桁数が <xliff:g id="FDN_NUMBER_LIMIT_LENGTH">%d</xliff:g> 桁を超えているため、FDN を更新できませんでした。"</string>
     <string name="pin2_or_fdn_invalid" msgid="7542639487955868181">"発信番号制限は更新されませんでした。PIN2が正しくないか、電話番号が拒否されました。"</string>
     <string name="fdn_failed" msgid="216592346853420250">"発信番号制限操作に失敗しました。"</string>
@@ -520,6 +522,7 @@
     <string name="label_puk2_code" msgid="2852217004288085562">"PUK2コードを入力"</string>
     <string name="fdn_enable_puk2_requested" msgid="5793652792131588041">"パスワードが正しくありません。PIN2はブロックされました。もう一度お試しになるには、PIN2を変更してください。"</string>
     <string name="puk2_requested" msgid="6992374450720307514">"パスワードが正しくありません。SIMはロックされました。PUK2を入力してください。"</string>
+    <string name="pin2_blocked" msgid="1179589285280498087">"PIN2 はブロックされています。ブロックを解除するには PUK2 を入力してください。"</string>
     <string name="puk2_blocked" msgid="3131139031779319911">"PUK2は完全にブロックされています。"</string>
     <string name="pin2_attempts" msgid="5625178102026453023">\n"入力できるのはあと<xliff:g id="NUMBER">%d</xliff:g>回です。"</string>
     <string name="puk2_locked" msgid="6497760825455461057">"PUK2 でロックされています。ロックを解除するには、サービス プロバイダにお問い合わせください。"</string>
@@ -806,7 +809,7 @@
     <string name="messageCallBarring" msgid="5537730400652466912">"パスワードを入力"</string>
     <string name="call_barring_settings" msgid="4616607285790258919">"通話制限設定"</string>
     <string name="callFailed_NetworkBusy" msgid="5437103975842913681">"ネットワークがビジー状態です。しばらくしてからもう一度通話を発信してみてください。"</string>
-    <string name="callFailed_NetworkCongested" msgid="6801283142342775380">"ネットワークが混雑しています。サポートが必要な場合は携帯通信会社にお問い合わせください。"</string>
+    <string name="callFailed_NetworkCongested" msgid="6435774140964732036">"ネットワークが混雑しています。しばらくしてからもう一度通話を発信してみてください。"</string>
     <string name="supp_service_notification_call_deflected" msgid="4980942818105909813">"通話が転送されました。"</string>
     <string name="supp_service_notification_call_forwarded" msgid="7102930311735433088">"通話が転送されました。"</string>
     <string name="supp_service_notification_call_waiting" msgid="4577403881609445324">"応答保留中です。"</string>
@@ -836,6 +839,12 @@
     <string name="supp_service_over_ut_precautions_dialog_dismiss" msgid="5934541487903081652">"閉じる"</string>
     <string name="radio_info_data_connection_enable" msgid="6183729739783252840">"データ接続を有効にする"</string>
     <string name="radio_info_data_connection_disable" msgid="6404751291511368706">"データ接続を無効にする"</string>
+    <string name="radio_info_apply_preferred_network_type" msgid="8828433232282314858">"適用"</string>
+    <string name="radio_info_all_label" msgid="4326377691373938122">"すべて"</string>
+    <string name="radio_info_nr_label" msgid="4346984853962997752">"NR（5G）"</string>
+    <string name="radio_info_lte_label" msgid="5721318031926928485">"LTE（4G）"</string>
+    <string name="radio_info_wcdma_label" msgid="5157664869835235769">"UMTS（3G）"</string>
+    <string name="radio_info_gsm_label" msgid="2947899997551185529">"GSM（2G）"</string>
     <string name="volte_provisioned_switch_string" msgid="4812874990480336178">"VoLTE プロビジョニング有効"</string>
     <string name="vt_provisioned_switch_string" msgid="8295542122512195979">"ビデオ通話プロビジョニング有効"</string>
     <string name="wfc_provisioned_switch_string" msgid="3835004640321078988">"Wi-Fi 通話プロビジョニング有効"</string>
@@ -867,6 +876,7 @@
     <string name="satellite_data_restricted_string" msgid="8729402021843670205">"制限付き"</string>
     <string name="satellite_data_constrained_string" msgid="4594481912792241881">"制限付き"</string>
     <string name="satellite_data_unConstrained_string" msgid="3957333012703408141">"無制限"</string>
+    <string name="satellite_data_purchaseMode_string" msgid="6679321502869610051">"購入モード"</string>
     <string name="esos_satellite_string" msgid="7274794226125968657">"実際に衛星経由の緊急 SOS モードをテストする（デバッグビルドのみ）"</string>
     <string name="esos_satellite_label" msgid="4640776617354089322">"実際に衛星経由の緊急 SOS モードをテストする"</string>
     <string name="satellite_enable_non_emergency_mode_string" msgid="9005332650950637932">"実際に衛星経由の非緊急 SOS モードをテストする（デバッグビルドのみ）"</string>
@@ -882,7 +892,7 @@
     <string name="radio_info_ims_reg_status_not_registered" msgid="8045821447288876085">"未登録"</string>
     <string name="radio_info_ims_feature_status_available" msgid="6493200914756969292">"使用可能"</string>
     <string name="radio_info_ims_feature_status_unavailable" msgid="8930391136839759778">"使用不可"</string>
-    <string name="radio_info_ims_reg_status" msgid="25582845222446390">"IMS 登録: <xliff:g id="STATUS">%1$s</xliff:g>\nボイスオーバー LTE: <xliff:g id="AVAILABILITY_0">%2$s</xliff:g>\nボイスオーバー WiFi: <xliff:g id="AVAILABILITY_1">%3$s</xliff:g>\nビデオ通話: <xliff:g id="AVAILABILITY_2">%4$s</xliff:g>\nUT インターフェース: <xliff:g id="AVAILABILITY_3">%5$s</xliff:g>"</string>
+    <string name="radio_info_ims_reg_status" msgid="6148299348990353595">"IMS 登録: <xliff:g id="STATUS">%1$s</xliff:g>\nVoice over LTE: <xliff:g id="AVAILABILITY_0">%2$s</xliff:g>\nVoice over NR: <xliff:g id="AVAILABILITY_1">%3$s</xliff:g>\nVoice over Cross SIM: <xliff:g id="AVAILABILITY_2">%4$s</xliff:g>\nVoice over Wi-Fi: <xliff:g id="AVAILABILITY_3">%5$s</xliff:g>\nビデオ通話: <xliff:g id="AVAILABILITY_4">%6$s</xliff:g>\nUT インターフェース: <xliff:g id="AVAILABILITY_5">%7$s</xliff:g>"</string>
     <string name="radioInfo_service_in" msgid="45753418231446400">"圏内"</string>
     <string name="radioInfo_service_out" msgid="287972405416142312">"圏外"</string>
     <string name="radioInfo_service_emergency" msgid="4763879891415016848">"緊急通報のみ"</string>
@@ -974,6 +984,7 @@
     <string name="satellite_config_version_label" msgid="1153447193166314791">"version:"</string>
     <string name="satellite_config_version_for_skylo_label" msgid="7068241597009832840">"Skylo のバージョン:"</string>
     <string name="satellite_max_allowed_data_mode_label" msgid="1808484802651916339">"最大許容範囲のデータ モード:"</string>
+    <string name="satellite_provider_plmn_list_label" msgid="7289533883006851963">"すべての衛星プロバイダの PLMN:"</string>
     <string name="satellite_config_version_for_starlink_label" msgid="7984209491963621773">"Starlink のバージョン:"</string>
     <string name="satellite_config_service_type_label" msgid="21749170241956082">"subId/plmn/servicetype:"</string>
     <string name="satellite_config_allow_access_label" msgid="3806779900418131140">"allow_access:"</string>
@@ -983,6 +994,8 @@
     <string name="nb_iot_config_viewer" msgid="1427724000750959794">"NB-IOT Config Viewer"</string>
     <string name="ims_registration_value" msgid="3195763957048314776">"IMS 登録:"</string>
     <string name="voice_over_lte_value" msgid="1317318233598235658">"Voice over LTE:"</string>
+    <string name="voice_over_nr_value" msgid="6079800359344928663">"Voice Over NR:"</string>
+    <string name="voice_over_xsim_value" msgid="7006166015206853203">"Voice Over Cross SIM:"</string>
     <string name="voice_over_wifi_value" msgid="4958925307364093356">"Voice over Wi-Fi:"</string>
     <string name="video_calling_value" msgid="156519861684819255">"ビデオ通話:"</string>
     <string name="ut_interface_value" msgid="9038789989481463774">"UT インターフェース:"</string>

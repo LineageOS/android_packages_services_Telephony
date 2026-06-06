@@ -16,11 +16,6 @@
 
 package com.android.phone.satellite.entitlement;
 
-import static android.telephony.CarrierConfigManager.SATELLITE_DATA_SUPPORT_ALL;
-import static android.telephony.CarrierConfigManager.SATELLITE_DATA_SUPPORT_BANDWIDTH_CONSTRAINED;
-import static android.telephony.NetworkRegistrationInfo.SERVICE_TYPE_DATA;
-import static android.telephony.NetworkRegistrationInfo.SERVICE_TYPE_VOICE;
-
 import static com.android.phone.satellite.entitlement.SatelliteEntitlementResult.SATELLITE_ENTITLEMENT_STATUS_DISABLED;
 import static com.android.phone.satellite.entitlement.SatelliteEntitlementResult.SATELLITE_ENTITLEMENT_STATUS_ENABLED;
 import static com.android.phone.satellite.entitlement.SatelliteEntitlementResult.SATELLITE_ENTITLEMENT_STATUS_INCOMPATIBLE;
@@ -47,9 +42,9 @@ public class SatelliteEntitlementResponseTest {
 
     private static final List<SatelliteNetworkInfo> TEST_PLMN_DATA_PLAN_TYPE_LIST = Arrays.asList(
             new SatelliteNetworkInfo("31026", "unmetered",
-                    Map.of("data","constrained")),
+                    Map.of("data", "constrained"), false),
             new SatelliteNetworkInfo("302820", "metered",
-                    Map.of("voice","unconstrained")));
+                    Map.of("voice", "unconstrained"), false));
     private static final List<String> TEST_PLMN_BARRED_LIST = Arrays.asList("31017", "302020");
     private static final String RESPONSE_WITHOUT_SATELLITE_APP_ID =
             "{\"VERS\":{\"version\":\"1\",\"validity\":\"172800\"},"
@@ -256,5 +251,34 @@ public class SatelliteEntitlementResponseTest {
                 + "{\"PLMN\":\"302820\",\"DataPlanType\":\"metered\",\"AllowedServicesInfo\":[{\"AllowedServices\":{\"ServiceType\":\"voice\",\"ServicePolicy\":\"unconstrained\"}}]}]"
                 + getBarredPlmns(firstPlmn, secondPlmn)
                 + "}}";
+    }
+
+    @Test
+    public void testGetSatelliteEntitlementResponseWithPurchaseCapable() throws Exception {
+        String responseString = "{\"VERS\":{\"version\":\"1\",\"validity\":\"172800\"},"
+                + "\"TOKEN\":{\"token\":\"ASH127AHHA88SF\"},\""
+                + ServiceEntitlement.APP_SATELLITE_ENTITLEMENT + "\":{"
+                + "\"EntitlementStatus\":\"" + SATELLITE_ENTITLEMENT_STATUS_ENABLED + "\","
+                + "\"PLMNAllowed\":["
+                + "{\"PLMN\":\"31026\",\"PurchaseCapable\":true,\"DataPlanType\":\"unmetered\","
+                + "\"AllowedServicesInfo\":[{\"AllowedServices\":{\"ServiceType\":\"data\","
+                + "\"ServicePolicy\":\"constrained\"}}]},"
+                + "{\"PLMN\":\"302820\",\"PurchaseCapable\":false,\"DataPlanType\":\"metered\","
+                + "\"AllowedServicesInfo\":[{\"AllowedServices\":{\"ServiceType\":\"voice\","
+                + "\"ServicePolicy\":\"unconstrained\"}}]}"
+                + "]"
+                + "}}";
+
+        SatelliteEntitlementResponse response = new SatelliteEntitlementResponse(responseString);
+        assertEquals(SATELLITE_ENTITLEMENT_STATUS_ENABLED, response.getEntitlementStatus());
+        assertEquals(2, response.getPlmnAllowed().size());
+
+        // Assert PurchaseCapable is true for 31026
+        assertEquals("31026", response.getPlmnAllowed().get(0).mPlmn);
+        assertTrue(response.getPlmnAllowed().get(0).mPurchaseCapable);
+
+        // Assert PurchaseCapable is false for 302820
+        assertEquals("302820", response.getPlmnAllowed().get(1).mPlmn);
+        assertTrue(!response.getPlmnAllowed().get(1).mPurchaseCapable);
     }
 }

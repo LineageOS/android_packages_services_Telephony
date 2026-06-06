@@ -34,6 +34,7 @@ import android.util.Log;
 import android.view.Window;
 import android.widget.Toast;
 
+import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.telephony.CommandException;
 import com.android.internal.telephony.Phone;
 import com.android.phone.PhoneGlobals;
@@ -44,7 +45,7 @@ import com.android.phone.SubscriptionInfoHelper;
  * Base activity for FDN contact screen.
  */
 public abstract class BaseFdnContactScreen extends Activity
-        implements Pin2LockedDialogFragment.Listener {
+        implements FdnErrorDialogFragment.Listener {
     protected static final String LOG_TAG = PhoneGlobals.LOG_TAG;
     protected static final boolean DBG = false;
 
@@ -69,7 +70,10 @@ public abstract class BaseFdnContactScreen extends Activity
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        resolveIntent();
+        if (!resolveIntent()) {
+            finish();
+            return;
+        }
         getWindow().requestFeature(Window.FEATURE_INDETERMINATE_PROGRESS);
         getWindow().addSystemFlags(
                 android.view.WindowManager.LayoutParams
@@ -77,10 +81,14 @@ public abstract class BaseFdnContactScreen extends Activity
     }
 
     protected void authenticatePin2() {
-        Intent intent = new Intent();
-        intent.setClass(this, GetPin2Screen.class);
-        intent.setData(FdnList.getContentUri(mSubscriptionInfoHelper));
-        startActivityForResult(intent, PIN2_REQUEST_CODE);
+        if (mPhone.getIccCard().getIccPin2Blocked()) {
+            showFdnErrorDialog(FdnErrorDialogFragment.DIALOG_ID_PIN2_ALREADY_BLOCKED);
+        } else {
+            Intent intent = new Intent();
+            intent.setClass(this, GetPin2Screen.class);
+            intent.setData(FdnList.getContentUri(mSubscriptionInfoHelper));
+            startActivityForResult(intent, PIN2_REQUEST_CODE);
+        }
     }
 
     protected void displayProgress(boolean flag) {
@@ -106,14 +114,20 @@ public abstract class BaseFdnContactScreen extends Activity
         mPhone.getIccCard().supplyPin2(pin, onComplete);
     }
 
-    protected void resolveIntent() {
+    protected boolean resolveIntent() {
         Intent intent = getIntent();
 
         mSubscriptionInfoHelper = new SubscriptionInfoHelper(this, intent);
-        mPhone = mSubscriptionInfoHelper.getPhone();
+        try {
+            mPhone = getPhone();
+        } catch (IllegalStateException e) {
+            Log.e(LOG_TAG, "Phone is not ready", e);
+            return false;
+        }
 
         mName =  intent.getStringExtra(INTENT_EXTRA_NAME);
         mNumber =  intent.getStringExtra(INTENT_EXTRA_NUMBER);
+        return true;
     }
 
     /**
@@ -138,7 +152,8 @@ public abstract class BaseFdnContactScreen extends Activity
                         if (ce.getCommandError() == CommandException.Error.SIM_PUK2) {
                             // make sure we set the PUK2 state so that we can skip some
                             // redundant behaviour.
-                            showPin2LockedDialog();
+                            showFdnErrorDialog(
+                                    FdnErrorDialogFragment.DIALOG_ID_PUK2_REQUESTED_ON_PIN_ENTRY);
                         } else {
                             final int attemptsRemaining = msg.arg1;
                             if (attemptsRemaining > 0) {
@@ -188,26 +203,38 @@ public abstract class BaseFdnContactScreen extends Activity
         }
     }
 
-    private void showPin2LockedDialog() {
-        final FragmentManager fragmentManager = getFragmentManager();
-        Pin2LockedDialogFragment dialogFragment = (Pin2LockedDialogFragment) fragmentManager
-                .findFragmentByTag(Pin2LockedDialogFragment.TAG_PIN2_LOCKED_DIALOG);
-        if (dialogFragment == null) {
-            dialogFragment = new Pin2LockedDialogFragment();
-            Bundle args = new Bundle();
-            args.putInt(Pin2LockedDialogFragment.KEY_DIALOG_ID,
-                    Pin2LockedDialogFragment.DIALOG_ID_PUK2_REQUESTED_ON_PIN_ENTRY);
-            dialogFragment.setArguments(args);
-            dialogFragment.show(fragmentManager, Pin2LockedDialogFragment.TAG_PIN2_LOCKED_DIALOG);
-        } else {
-            FragmentTransaction transaction = fragmentManager.beginTransaction();
-            transaction.show(dialogFragment);
-            transaction.commitNow();
+    @VisibleForTesting
+    protected void showFdnErrorDialog(int dialogId) {
+        if (isFinishing() || isDestroyed()) {
+            return;
         }
+        FdnErrorDialogFragment.show(getFragmentManager(), dialogId);
     }
 
     @Override
     public void onRequestPuk2(int id) {
+        Intent intent = mSubscriptionInfoHelper.getIntent(FdnSetting.class);
+        intent.setAction(Intent.ACTION_MAIN);
+        // If the dialog ID is for PUK2 requested on PIN changed, we should auto launch the change
+        // PIN2 dialog, since the user was trying to change PIN2.
+        if (id == FdnErrorDialogFragment.DIALOG_ID_PUK2_REQUESTED_ON_PIN_CHANGED
+                || id == FdnErrorDialogFragment.DIALOG_ID_PIN2_ALREADY_BLOCKED) {
+            intent.putExtra(FdnSetting.EXTRA_AUTO_CHANGE_PIN2, true);
+        }
+        startActivity(intent);
         finish();
+    }
+
+    @VisibleForTesting
+    public interface PhoneReader {
+        Phone getPhone(SubscriptionInfoHelper helper);
+    }
+
+    @VisibleForTesting
+    public static PhoneReader sPhoneReader = SubscriptionInfoHelper::getPhone;
+
+    @VisibleForTesting
+    Phone getPhone() {
+        return sPhoneReader.getPhone(mSubscriptionInfoHelper);
     }
 }

@@ -75,6 +75,8 @@
     <string name="phone_accounts_configure_account_settings" msgid="6622119715253196586">"ຕັ້ງ​​ການ​ຕັ້ງ​ຄ່າ​ບັນ​ຊີ"</string>
     <string name="phone_accounts_all_calling_accounts" msgid="1609600743500618823">"ທຸກ​ບັນ​ຊີ​ການ​ໂທ"</string>
     <string name="phone_accounts_all_calling_accounts_summary" msgid="2214134955430107240">"ເລືອກວ່າ​ຈະ​ໃຫ້​ບັນ​ຊີ​ໃດ​ໂທ"</string>
+    <string name="voip_call_log_integration_label" msgid="2349275524959944815">"ແອັບພາກສ່ວນທີສາມ"</string>
+    <string name="voip_call_log_integration_summary" msgid="196486049335079938">"ອະນຸຍາດໃຫ້ແອັບອື່ນສະແດງການໂທໃນປະຫວັດການໂທຂອງທ່ານ. ຫາກປິດໄວ້, ການໂທເຫຼົ່ານີ້ຈະປາກົດໃນແອັບສະເພາະຂອງເຂົາເຈົ້າເທົ່ານັ້ນ."</string>
     <string name="wifi_calling" msgid="3650509202851355742">"ການ​ໂທ Wi-Fi"</string>
     <string name="connection_service_default_label" msgid="7332739049855715584">"ບໍ​ລິ​ການ​ການ​ເຊື່ອມ​ຕໍ່​ທີ່​ມີ​ມາ​ນຳ"</string>
     <string name="voicemail" msgid="7697769412804195032">"ຂໍ້ຄວາມສຽງ"</string>
@@ -481,7 +483,7 @@
     <string name="delete_fdn_contact" msgid="7027405651994507077">"ລຶບເບີຈຳກັດການໂທອອກ"</string>
     <string name="deleting_fdn_contact" msgid="6872320570844460428">"ກຳລັງລຶບເບີໂທຈຳກັດການໂທອອກ..."</string>
     <string name="fdn_contact_deleted" msgid="1680714996763848838">"ລຶບໝາຍເລກຈຳກັດການໂທອອກແລ້ວ."</string>
-    <string name="pin2_invalid" msgid="2313954262684494442">"FDN ບໍ່ໄດ້ອັບເດດເທື່ອ ເນື່ອງຈາກທ່ານໃສ່ລະຫັດ PIN ບໍ່ຖືກຕ້ອງ."</string>
+    <string name="pin2_invalid" msgid="7366835930615792402">"PIN2 ບໍ່ຖືກຕ້ອງ. ບໍ່ໄດ້ອັບເດດ FDN."</string>
     <string name="fdn_invalid_number" msgid="9067189814657840439">"ບໍ່ໄດ້ອັບເດດ FDN ເນື່ອງຈາກເບີໂທເກີນ <xliff:g id="FDN_NUMBER_LIMIT_LENGTH">%d</xliff:g> ຕົວເລກ."</string>
     <string name="pin2_or_fdn_invalid" msgid="7542639487955868181">"FDN ບໍ່ໄດ້ອັບເດດເທື່ອ. ລະຫັດ PIN2 ບໍ່ຖືກຕ້ອງ ຫຼືເບີໂທລະສັບຖືກປະຕິເສດ."</string>
     <string name="fdn_failed" msgid="216592346853420250">"FDN ເຮັດວຽກລົ້ມເຫຼວ!"</string>
@@ -520,6 +522,7 @@
     <string name="label_puk2_code" msgid="2852217004288085562">"ປ້ອນ​ລະ​ຫັດ PUK2 ເຂົ້າ​ໄປ"</string>
     <string name="fdn_enable_puk2_requested" msgid="5793652792131588041">"ລະ​ຫັດ​ຜ່ານ​ບໍ່​ຖືກ​ຕ້ອງ. PIN2 ຖືກບ​ລັອກ​ແລ້ວ​ດຽວ​ນີ້. ລອງ​ໃໝ່​ອີກ, ປ່ຽນ PIN 2."</string>
     <string name="puk2_requested" msgid="6992374450720307514">"ລະ​ຫັດ​ຜ່ານ​ບໍ່​ຖືກ​ຕ້ອງ​. SIM ຖືກ​ລັອກ​ແລ້ວ​ດຽວ​ນີ້​. ປ້ອນ PUK2 ເຂົ້າ​ໄປ​."</string>
+    <string name="pin2_blocked" msgid="1179589285280498087">"PIN2 ຖືກບລັອກ. ລະບຸ PUK2 ເພື່ອຍົກເລີກການບລັອກ."</string>
     <string name="puk2_blocked" msgid="3131139031779319911">"PUK2 ຖືກບລັອກຢ່າງຖາວອນແລ້ວ."</string>
     <string name="pin2_attempts" msgid="5625178102026453023">\n"ທ່ານ​ຍັງ​ພະ​ຍາ​ຍາມ​ໄດ້​ອີກ <xliff:g id="NUMBER">%d</xliff:g> ຄັ້ງ."</string>
     <string name="puk2_locked" msgid="6497760825455461057">"ລັອກ PUK2 ແລ້ວ. ຕິດຕໍ່ຜູ້ໃຫ້ບໍລິການເພື່ອປົດລັອກ."</string>
@@ -806,7 +809,7 @@
     <string name="messageCallBarring" msgid="5537730400652466912">"ໃສ່ລະຫັດຜ່ານ"</string>
     <string name="call_barring_settings" msgid="4616607285790258919">"ການຕັ້ງຄ່າການຍົກເລີກການໂທ"</string>
     <string name="callFailed_NetworkBusy" msgid="5437103975842913681">"ເຄືອຂ່າຍບໍ່ຫວ່າງ. ກະລຸນາລອງໂທໃໝ່ໃນພາຍຫຼັງ."</string>
-    <string name="callFailed_NetworkCongested" msgid="6801283142342775380">"ເຄືອຂ່າຍແອອັດ. ກະລຸນາຕິດຕໍ່ຜູ້ໃຫ້ບໍລິການມືຖືຂອງທ່ານສຳລັບຄວາມຊ່ວຍເຫຼືອ."</string>
+    <string name="callFailed_NetworkCongested" msgid="6435774140964732036">"ມີຄົນນຳໃຊ້ເຄືອຂ່າຍຈຳນວນຫຼາຍ. ກະລຸນາລອງໂທອີກຄັ້ງໃນພາຍຫຼັງ."</string>
     <string name="supp_service_notification_call_deflected" msgid="4980942818105909813">"ໂອນສາຍມາແລ້ວ."</string>
     <string name="supp_service_notification_call_forwarded" msgid="7102930311735433088">"ໂອນສາຍໄປແລ້ວ."</string>
     <string name="supp_service_notification_call_waiting" msgid="4577403881609445324">"ກຳລັງລໍຖ້າສາຍ."</string>
@@ -836,6 +839,12 @@
     <string name="supp_service_over_ut_precautions_dialog_dismiss" msgid="5934541487903081652">"ປິດໄວ້"</string>
     <string name="radio_info_data_connection_enable" msgid="6183729739783252840">"ເປີດການເຊື່ອມຕໍ່ຂໍ້ມູນ"</string>
     <string name="radio_info_data_connection_disable" msgid="6404751291511368706">"ປິດການເຊື່ອມຕໍ່ຂໍ້ມູນ"</string>
+    <string name="radio_info_apply_preferred_network_type" msgid="8828433232282314858">"ນຳໃຊ້"</string>
+    <string name="radio_info_all_label" msgid="4326377691373938122">"ທັງໝົດ"</string>
+    <string name="radio_info_nr_label" msgid="4346984853962997752">"NR (5G)"</string>
+    <string name="radio_info_lte_label" msgid="5721318031926928485">"LTE (4G)"</string>
+    <string name="radio_info_wcdma_label" msgid="5157664869835235769">"UMTS (3G)"</string>
+    <string name="radio_info_gsm_label" msgid="2947899997551185529">"GSM (2G)"</string>
     <string name="volte_provisioned_switch_string" msgid="4812874990480336178">"ນຳໃຊ້ VoLTE ແລ້ວ"</string>
     <string name="vt_provisioned_switch_string" msgid="8295542122512195979">"ຈັດຫາການໂທດ້ວຍວິດີໂອແລ້ວ"</string>
     <string name="wfc_provisioned_switch_string" msgid="3835004640321078988">"ຈັດຫາການໂທດ້ວຍ Wi-Fi ແລ້ວ"</string>
@@ -867,6 +876,7 @@
     <string name="satellite_data_restricted_string" msgid="8729402021843670205">"ຈຳກັດ"</string>
     <string name="satellite_data_constrained_string" msgid="4594481912792241881">"ຖືກຈຳກັດ"</string>
     <string name="satellite_data_unConstrained_string" msgid="3957333012703408141">"ບໍ່ໄດ້ຈຳກັດ"</string>
+    <string name="satellite_data_purchaseMode_string" msgid="6679321502869610051">"ໂໝດການຊື້"</string>
     <string name="esos_satellite_string" msgid="7274794226125968657">"ທົດສອບໂໝດ eSOS ດາວທຽມແທ້ (ສຳລັບ Build ດີບັກເທົ່ານັ້ນ)"</string>
     <string name="esos_satellite_label" msgid="4640776617354089322">"ທົດສອບໂໝດ eSOS ດາວທຽມແທ້"</string>
     <string name="satellite_enable_non_emergency_mode_string" msgid="9005332650950637932">"ທົດສອບໂໝດດາວທຽມແທ້ທີ່ບໍ່ແມ່ນ eSOS (ສຳລັບ Build ດີບັກເທົ່ານັ້ນ)"</string>
@@ -882,7 +892,7 @@
     <string name="radio_info_ims_reg_status_not_registered" msgid="8045821447288876085">"ບໍ່ໄດ້ລົງທະບຽນ"</string>
     <string name="radio_info_ims_feature_status_available" msgid="6493200914756969292">"ຫວ່າງ"</string>
     <string name="radio_info_ims_feature_status_unavailable" msgid="8930391136839759778">"ບໍ່ສາມາດໃຊ້ໄດ້"</string>
-    <string name="radio_info_ims_reg_status" msgid="25582845222446390">"ການລົງທະບຽນ IMS: <xliff:g id="STATUS">%1$s</xliff:g>\nການໂທຜ່ານ LTE: <xliff:g id="AVAILABILITY_0">%2$s</xliff:g>\nການໂທຜ່ານ WiFi: <xliff:g id="AVAILABILITY_1">%3$s</xliff:g>\nການໂທວິດີໂອ: <xliff:g id="AVAILABILITY_2">%4$s</xliff:g>\nສ່ວນຕິດຕໍ່ UT: <xliff:g id="AVAILABILITY_3">%5$s</xliff:g>"</string>
+    <string name="radio_info_ims_reg_status" msgid="6148299348990353595">"ການລົງທະບຽນ IMS: <xliff:g id="STATUS">%1$s</xliff:g>\nໂທຜ່ານ LTE: <xliff:g id="AVAILABILITY_0">%2$s</xliff:g>\nໂທຜ່ານ NR: <xliff:g id="AVAILABILITY_1">%3$s</xliff:g>\nໂທຂ້າມຊິມ: <xliff:g id="AVAILABILITY_2">%4$s</xliff:g>\nໂທຜ່ານ Wi-Fi: <xliff:g id="AVAILABILITY_3">%5$s</xliff:g>\nການໂທວິດີໂອ: <xliff:g id="AVAILABILITY_4">%6$s</xliff:g>\nສ່ວນຕິດຕໍ່ UT: <xliff:g id="AVAILABILITY_5">%7$s</xliff:g>"</string>
     <string name="radioInfo_service_in" msgid="45753418231446400">"ກຳລັງໃຫ້ບໍລິການ"</string>
     <string name="radioInfo_service_out" msgid="287972405416142312">"ນອກເຂດໃຫ້ບໍລິການ"</string>
     <string name="radioInfo_service_emergency" msgid="4763879891415016848">"ໂທສຸກເສີນເທົ່ານັ້ນ"</string>
@@ -974,6 +984,7 @@
     <string name="satellite_config_version_label" msgid="1153447193166314791">"ເວີຊັນ:"</string>
     <string name="satellite_config_version_for_skylo_label" msgid="7068241597009832840">"ເວີຊັນ skylo:"</string>
     <string name="satellite_max_allowed_data_mode_label" msgid="1808484802651916339">"ໂໝດຂໍ້ມູນສູງສຸດທີ່ອະນຸຍາດ:"</string>
+    <string name="satellite_provider_plmn_list_label" msgid="7289533883006851963">"PLMN ຂອງຜູ້ໃຫ້ບໍລິການດາວທຽມທັງໝົດ:"</string>
     <string name="satellite_config_version_for_starlink_label" msgid="7984209491963621773">"ເວີຊັນ starlink:"</string>
     <string name="satellite_config_service_type_label" msgid="21749170241956082">"subId/plmn/servicetype:"</string>
     <string name="satellite_config_allow_access_label" msgid="3806779900418131140">"allow_access:"</string>
@@ -983,6 +994,8 @@
     <string name="nb_iot_config_viewer" msgid="1427724000750959794">"ຕົວເບິ່ງການຕັ້ງຄ່າດາວທຽມ NB-IOT"</string>
     <string name="ims_registration_value" msgid="3195763957048314776">"ການລົງທະບຽນ IMS:"</string>
     <string name="voice_over_lte_value" msgid="1317318233598235658">"ສຽງຜ່ານ LTE:"</string>
+    <string name="voice_over_nr_value" msgid="6079800359344928663">"ໂທຜ່ານ NR:"</string>
+    <string name="voice_over_xsim_value" msgid="7006166015206853203">"ໂທຂ້າມຊິມ:"</string>
     <string name="voice_over_wifi_value" msgid="4958925307364093356">"ສຽງຜ່ານ Wi-Fi:"</string>
     <string name="video_calling_value" msgid="156519861684819255">"ການໂທວິດີໂອ:"</string>
     <string name="ut_interface_value" msgid="9038789989481463774">"ສ່ວນຕິດຕໍ່ UT:"</string>

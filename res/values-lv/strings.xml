@@ -75,6 +75,8 @@
     <string name="phone_accounts_configure_account_settings" msgid="6622119715253196586">"Konta iestatījumu konfigurēšana"</string>
     <string name="phone_accounts_all_calling_accounts" msgid="1609600743500618823">"Visi zvanu konti"</string>
     <string name="phone_accounts_all_calling_accounts_summary" msgid="2214134955430107240">"Atlasīt kontus, no kuriem var veikt zvanus"</string>
+    <string name="voip_call_log_integration_label" msgid="2349275524959944815">"Trešo pušu lietotnes"</string>
+    <string name="voip_call_log_integration_summary" msgid="196486049335079938">"Atļaujiet citām lietotnēm rādīt zvanus jūsu zvanu vēsturē. Ja šis iestatījums būs izslēgts, šie zvani tiks rādīti tikai to attiecīgajās lietotnēs."</string>
     <string name="wifi_calling" msgid="3650509202851355742">"Wi-Fi zvani"</string>
     <string name="connection_service_default_label" msgid="7332739049855715584">"Iebūvēts savienojuma izveides pakalpojums"</string>
     <string name="voicemail" msgid="7697769412804195032">"Balss pasts"</string>
@@ -193,7 +195,7 @@
     <string name="preferred_network_mode_dialogtitle" msgid="2781447433514459696">"Ieteicamais tīkla veids"</string>
     <string name="forbidden_network" msgid="5081729819561333023">"(aizliegts)"</string>
     <string name="choose_network_title" msgid="5335832663422653082">"Izvēlēties tīklu"</string>
-    <string name="network_disconnected" msgid="8844141106841160825">"Savienojums pārtraukts"</string>
+    <string name="network_disconnected" msgid="8844141106841160825">"Atvienots"</string>
     <string name="network_connected" msgid="2760235679963580224">"Savienojums izveidots"</string>
     <string name="network_connecting" msgid="160901383582774987">"Notiek savienojuma izveide..."</string>
     <string name="network_could_not_connect" msgid="6547460848093727998">"Nevarēja izveidot savienojumu"</string>
@@ -481,7 +483,7 @@
     <string name="delete_fdn_contact" msgid="7027405651994507077">"Fiksētā numura sastādīšanas numura dzēšana"</string>
     <string name="deleting_fdn_contact" msgid="6872320570844460428">"Notiek fiksētā numuru sastādīšanas numura dzēšana…"</string>
     <string name="fdn_contact_deleted" msgid="1680714996763848838">"Fiksētais numuru sastādīšanas numurs ir atspējots."</string>
-    <string name="pin2_invalid" msgid="2313954262684494442">"IZSN nav atjaunināts, jo tika ievadīts nepareizs PIN."</string>
+    <string name="pin2_invalid" msgid="7366835930615792402">"Nepareizs PIN2. IZSN netika atjaunināts."</string>
     <string name="fdn_invalid_number" msgid="9067189814657840439">"IZSN netika atjaunināts, jo numurā ir vairāk par <xliff:g id="FDN_NUMBER_LIMIT_LENGTH">%d</xliff:g> cipariem."</string>
     <string name="pin2_or_fdn_invalid" msgid="7542639487955868181">"IZSN netika atjaunināts. Ievadītais PIN2 nebija pareizs, vai tālruņa numurs tika noraidīts."</string>
     <string name="fdn_failed" msgid="216592346853420250">"IZSN ievadīšana neizdevās."</string>
@@ -520,6 +522,7 @@
     <string name="label_puk2_code" msgid="2852217004288085562">"Ievadiet PUK2 kodu"</string>
     <string name="fdn_enable_puk2_requested" msgid="5793652792131588041">"Parole nav pareiza. PIN2 bloķēts. Lai mēģinātu vēlreiz, mainiet PIN2."</string>
     <string name="puk2_requested" msgid="6992374450720307514">"Parole nav pareiza. SIM bloķēta. Ievadiet PUK2."</string>
+    <string name="pin2_blocked" msgid="1179589285280498087">"PIN2 ir bloķēts. Lai atbloķētu, ievadiet PUK2."</string>
     <string name="puk2_blocked" msgid="3131139031779319911">"PUK2 kods ir neatgriezeniski bloķēts."</string>
     <string name="pin2_attempts" msgid="5625178102026453023">\n"Jums atlikuši <xliff:g id="NUMBER">%d</xliff:g> mēģinājumi."</string>
     <string name="puk2_locked" msgid="6497760825455461057">"PUK2 ir bloķēts. Lai atbloķētu, sazinieties ar pakalpojuma sniedzēju."</string>
@@ -806,7 +809,7 @@
     <string name="messageCallBarring" msgid="5537730400652466912">"Ievadiet paroli"</string>
     <string name="call_barring_settings" msgid="4616607285790258919">"Zvanu aizliegšanas iestatījumi"</string>
     <string name="callFailed_NetworkBusy" msgid="5437103975842913681">"Tīkls ir aizņemts. Lūdzu, vēlāk mēģiniet zvanīt vēlreiz."</string>
-    <string name="callFailed_NetworkCongested" msgid="6801283142342775380">"Tīkls ir pārpildīts. Lai saņemtu palīdzību, sazinieties ar savu mobilo sakaru operatoru."</string>
+    <string name="callFailed_NetworkCongested" msgid="6435774140964732036">"Tīkls ir pārpildīts. Lūdzu, vēlāk mēģiniet zvanīt vēlreiz."</string>
     <string name="supp_service_notification_call_deflected" msgid="4980942818105909813">"Zvans novirzīts."</string>
     <string name="supp_service_notification_call_forwarded" msgid="7102930311735433088">"Zvans pāradresēts."</string>
     <string name="supp_service_notification_call_waiting" msgid="4577403881609445324">"Notiek zvana gaidīšana."</string>
@@ -836,6 +839,12 @@
     <string name="supp_service_over_ut_precautions_dialog_dismiss" msgid="5934541487903081652">"Nerādīt"</string>
     <string name="radio_info_data_connection_enable" msgid="6183729739783252840">"Iespējot datu savienojumu"</string>
     <string name="radio_info_data_connection_disable" msgid="6404751291511368706">"Atspējot datu savienojumu"</string>
+    <string name="radio_info_apply_preferred_network_type" msgid="8828433232282314858">"Lietot"</string>
+    <string name="radio_info_all_label" msgid="4326377691373938122">"Visi"</string>
+    <string name="radio_info_nr_label" msgid="4346984853962997752">"NR (5G)"</string>
+    <string name="radio_info_lte_label" msgid="5721318031926928485">"LTE (4G)"</string>
+    <string name="radio_info_wcdma_label" msgid="5157664869835235769">"UMTS (3G)"</string>
+    <string name="radio_info_gsm_label" msgid="2947899997551185529">"GSM (2G)"</string>
     <string name="volte_provisioned_switch_string" msgid="4812874990480336178">"VoLTE nodrošināts"</string>
     <string name="vt_provisioned_switch_string" msgid="8295542122512195979">"Videozvani nodrošināti"</string>
     <string name="wfc_provisioned_switch_string" msgid="3835004640321078988">"Wi-Fi zvani nodrošināti"</string>
@@ -867,6 +876,7 @@
     <string name="satellite_data_restricted_string" msgid="8729402021843670205">"Ierobežots"</string>
     <string name="satellite_data_constrained_string" msgid="4594481912792241881">"Ierobežots"</string>
     <string name="satellite_data_unConstrained_string" msgid="3957333012703408141">"Neierobežots"</string>
+    <string name="satellite_data_purchaseMode_string" msgid="6679321502869610051">"Iegādes režīms"</string>
     <string name="esos_satellite_string" msgid="7274794226125968657">"Izmēģināt īsta satelīta eSOS režīmu (tikai atkļūdošanas būvējumā)"</string>
     <string name="esos_satellite_label" msgid="4640776617354089322">"Izmēģināt īsta satelīta eSOS režīmu"</string>
     <string name="satellite_enable_non_emergency_mode_string" msgid="9005332650950637932">"Izmēģināt īsta satelīta režīmu, kas nav eSOS režīms (tikai atkļūdošanas būvējumā)"</string>
@@ -881,8 +891,8 @@
     <string name="radio_info_ims_reg_status_registered" msgid="7095182114078864326">"Reģistrēts"</string>
     <string name="radio_info_ims_reg_status_not_registered" msgid="8045821447288876085">"Nav reģistrēts"</string>
     <string name="radio_info_ims_feature_status_available" msgid="6493200914756969292">"Pieejams"</string>
-    <string name="radio_info_ims_feature_status_unavailable" msgid="8930391136839759778">"Nav pieejama"</string>
-    <string name="radio_info_ims_reg_status" msgid="25582845222446390">"Tūlītējās ziņojumapmaiņas reģistrācija: <xliff:g id="STATUS">%1$s</xliff:g>\nBalss pārraide ar LTE: <xliff:g id="AVAILABILITY_0">%2$s</xliff:g>\nBalss pārraide ar Wi-Fi: <xliff:g id="AVAILABILITY_1">%3$s</xliff:g>\nVideozvani: <xliff:g id="AVAILABILITY_2">%4$s</xliff:g>\nUT saskarne: <xliff:g id="AVAILABILITY_3">%5$s</xliff:g>"</string>
+    <string name="radio_info_ims_feature_status_unavailable" msgid="8930391136839759778">"Nav pieejams"</string>
+    <string name="radio_info_ims_reg_status" msgid="6148299348990353595">"Tūlītējās ziņojumapmaiņas reģistrācija: <xliff:g id="STATUS">%1$s</xliff:g>\nBalss, izmantojot LTE: <xliff:g id="AVAILABILITY_0">%2$s</xliff:g>\nBalss, izmantojot NR: <xliff:g id="AVAILABILITY_1">%3$s</xliff:g>\nBalss, izmantojot dažādas SIM kartes: <xliff:g id="AVAILABILITY_2">%4$s</xliff:g>\nBalss, izmantojot Wi-Fi: <xliff:g id="AVAILABILITY_3">%5$s</xliff:g>\nVideozvani: <xliff:g id="AVAILABILITY_4">%6$s</xliff:g>\nUT saskarne: <xliff:g id="AVAILABILITY_5">%7$s</xliff:g>"</string>
     <string name="radioInfo_service_in" msgid="45753418231446400">"Darbojas"</string>
     <string name="radioInfo_service_out" msgid="287972405416142312">"Nedarbojas"</string>
     <string name="radioInfo_service_emergency" msgid="4763879891415016848">"Tikai ārkārtas izsaukumi"</string>
@@ -974,6 +984,7 @@
     <string name="satellite_config_version_label" msgid="1153447193166314791">"versija:"</string>
     <string name="satellite_config_version_for_skylo_label" msgid="7068241597009832840">"skylo versija:"</string>
     <string name="satellite_max_allowed_data_mode_label" msgid="1808484802651916339">"maksimāli atļautais datu režīms:"</string>
+    <string name="satellite_provider_plmn_list_label" msgid="7289533883006851963">"visi satelīta pakalpojumu nodrošinātāju PLMN tīkli:"</string>
     <string name="satellite_config_version_for_starlink_label" msgid="7984209491963621773">"starlink versija:"</string>
     <string name="satellite_config_service_type_label" msgid="21749170241956082">"subId/plmn/servicetype:"</string>
     <string name="satellite_config_allow_access_label" msgid="3806779900418131140">"atļaut piekļuvi:"</string>
@@ -983,6 +994,8 @@
     <string name="nb_iot_config_viewer" msgid="1427724000750959794">"NB-IOT konfigurācijas skatītājs"</string>
     <string name="ims_registration_value" msgid="3195763957048314776">"IMS reģistrācija:"</string>
     <string name="voice_over_lte_value" msgid="1317318233598235658">"Balss, izmant. LTE:"</string>
+    <string name="voice_over_nr_value" msgid="6079800359344928663">"Balss, izmantojot NR:"</string>
+    <string name="voice_over_xsim_value" msgid="7006166015206853203">"Balss, izmantojot dažādas SIM kartes:"</string>
     <string name="voice_over_wifi_value" msgid="4958925307364093356">"Balss pārraide, izmantojot Wi-Fi:"</string>
     <string name="video_calling_value" msgid="156519861684819255">"Videozvanīšana."</string>
     <string name="ut_interface_value" msgid="9038789989481463774">"UT saskarne:"</string>

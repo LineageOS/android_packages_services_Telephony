@@ -79,8 +79,8 @@ public class EditFdnContactScreen extends BaseFdnContactScreen {
     /** static intent to invoke phone number picker */
     private static final Intent CONTACT_IMPORT_INTENT;
     static {
-        CONTACT_IMPORT_INTENT = new Intent(Intent.ACTION_GET_CONTENT);
-        CONTACT_IMPORT_INTENT.setType(CommonDataKinds.Phone.CONTENT_ITEM_TYPE);
+        CONTACT_IMPORT_INTENT = new Intent(Intent.ACTION_PICK);
+        CONTACT_IMPORT_INTENT.setType(CommonDataKinds.Phone.CONTENT_TYPE);
     }
     /** flag to track saving state */
     private boolean mDataBusy;
@@ -89,6 +89,9 @@ public class EditFdnContactScreen extends BaseFdnContactScreen {
     @Override
     protected void onCreate(Bundle icicle) {
         super.onCreate(icicle);
+        if (isFinishing()) {
+            return;
+        }
         getWindow().addSystemFlags(
                 android.view.WindowManager.LayoutParams
                         .SYSTEM_FLAG_HIDE_NON_SYSTEM_OVERLAY_WINDOWS);
@@ -231,9 +234,12 @@ public class EditFdnContactScreen extends BaseFdnContactScreen {
     }
 
     @Override
-    protected void resolveIntent() {
-        super.resolveIntent();
+    protected boolean resolveIntent() {
+        if (!super.resolveIntent()) {
+            return false;
+        }
         mAddContact = TextUtils.isEmpty(mNumber);
+        return true;
     }
 
     /**
@@ -386,6 +392,11 @@ public class EditFdnContactScreen extends BaseFdnContactScreen {
                     R.string.fdn_contact_added : R.string.fdn_contact_updated));
         } else {
             if (DBG) log("handleResult: failed!");
+            if (mPhone.getIccCard().getIccPin2Blocked()) {
+                showFdnErrorDialog(FdnErrorDialogFragment.DIALOG_ID_PIN2_ALREADY_BLOCKED);
+                return;
+            }
+
             if (invalidNumber) {
                 showStatus(getResources().getString(R.string.fdn_invalid_number,
                         mFdnNumberLimitLength));

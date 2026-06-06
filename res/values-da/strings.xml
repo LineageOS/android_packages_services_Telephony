@@ -48,8 +48,8 @@
     <string name="no_vm_number_msg" msgid="5165161462411372504">"Der er ikke gemt noget telefonsvarernummer på SIM-kortet."</string>
     <string name="add_vm_number_str" msgid="7368168964435881637">"Tilføj nummer"</string>
     <string name="voice_number_setting_primary_user_only" msgid="3394706575741912843">"Indstillingerne for telefonsvareren kan kun ændres af den primære bruger."</string>
-    <string name="puk_unlocked" msgid="4627340655215746511">"Blokeringen af dit SIM-kort er blevet ophævet. Din telefon låser op ..."</string>
-    <string name="label_ndp" msgid="7617392683877410341">"Pinkode til oplåsning af SIM-netværket"</string>
+    <string name="puk_unlocked" msgid="4627340655215746511">"Blokeringen af dit SIM-kort er blevet ophævet. Din telefon låser op..."</string>
+    <string name="label_ndp" msgid="7617392683877410341">"Pinkode til oplåsning af SIM-kortnetværket"</string>
     <string name="label_phoneid" msgid="8775611434123577808">"SIM-kortet er låst for operatøren"</string>
     <string name="sim_ndp_unlock_text" msgid="7737338355451978338">"Lås op"</string>
     <string name="sim_ndp_dismiss_text" msgid="89667342248929777">"Luk"</string>
@@ -75,6 +75,8 @@
     <string name="phone_accounts_configure_account_settings" msgid="6622119715253196586">"Konfigurer kontoindstillinger"</string>
     <string name="phone_accounts_all_calling_accounts" msgid="1609600743500618823">"Alle opkaldskonti"</string>
     <string name="phone_accounts_all_calling_accounts_summary" msgid="2214134955430107240">"Vælg, hvilke konti der kan foretage opkald"</string>
+    <string name="voip_call_log_integration_label" msgid="2349275524959944815">"Tredjepartsapps"</string>
+    <string name="voip_call_log_integration_summary" msgid="196486049335079938">"Tillad, at andre apps viser opkald i din opkaldshistorik. Hvis du deaktiverer denne funktion, vises disse opkald kun i de specifikke apps."</string>
     <string name="wifi_calling" msgid="3650509202851355742">"Opkald via Wi-Fi"</string>
     <string name="connection_service_default_label" msgid="7332739049855715584">"Indbygget forbindelsestjeneste"</string>
     <string name="voicemail" msgid="7697769412804195032">"Telefonsvarer"</string>
@@ -481,12 +483,12 @@
     <string name="delete_fdn_contact" msgid="7027405651994507077">"Slet nummer til begrænset opkald"</string>
     <string name="deleting_fdn_contact" msgid="6872320570844460428">"Sletter nummer til begrænset opkald..."</string>
     <string name="fdn_contact_deleted" msgid="1680714996763848838">"Nummeret til begrænset opkald blev slettet."</string>
-    <string name="pin2_invalid" msgid="2313954262684494442">"Nummeret til begrænset opkald blev ikke opdateret, fordi du har indtastet en forkert pinkode."</string>
+    <string name="pin2_invalid" msgid="7366835930615792402">"Forkert pinkode2. FDN blev ikke opdateret."</string>
     <string name="fdn_invalid_number" msgid="9067189814657840439">"Nummeret til begrænset opkald blev ikke opdateret, fordi nummeret er mere end <xliff:g id="FDN_NUMBER_LIMIT_LENGTH">%d</xliff:g> cifre."</string>
     <string name="pin2_or_fdn_invalid" msgid="7542639487955868181">"Nummeret til begrænset opkald blev ikke opdateret. PIN2-koden var forkert, eller telefonnummeret blev afvist."</string>
     <string name="fdn_failed" msgid="216592346853420250">"Handlingen mislykkedes."</string>
     <string name="fdn_blocked_mmi" msgid="3218296901316119797">"MMI-koden kan ikke ringes op, fordi FDN er aktiveret."</string>
-    <string name="simContacts_emptyLoading" msgid="4989040293858675483">"Læser fra SIM-kort ..."</string>
+    <string name="simContacts_emptyLoading" msgid="4989040293858675483">"Læser fra SIM-kort..."</string>
     <string name="simContacts_empty" msgid="1135632055473689521">"Der er ingen kontakter på dit SIM-kort."</string>
     <string name="simContacts_title" msgid="2714029230160136647">"Vælg kontakter, der skal importeres"</string>
     <string name="simContacts_airplaneMode" msgid="4654884030631503808">"Slå flytilstand fra for at importere kontakter fra SIM-kortet."</string>
@@ -520,6 +522,7 @@
     <string name="label_puk2_code" msgid="2852217004288085562">"Angiv PUK-kode 2"</string>
     <string name="fdn_enable_puk2_requested" msgid="5793652792131588041">"Forkert adgangskode. Pinkode 2 er nu blokeret. For at prøve igen skal du ændre pinkode 2."</string>
     <string name="puk2_requested" msgid="6992374450720307514">"Forkert adgangskode. SIM-kortet er nu låst. Angiv PUK-kode 2."</string>
+    <string name="pin2_blocked" msgid="1179589285280498087">"PIN2 er blokeret. Angiv PUK2-koden for at fjerne blokeringen."</string>
     <string name="puk2_blocked" msgid="3131139031779319911">"PUK2 er permanent blokeret."</string>
     <string name="pin2_attempts" msgid="5625178102026453023">\n"Du har <xliff:g id="NUMBER">%d</xliff:g> forsøg tilbage."</string>
     <string name="puk2_locked" msgid="6497760825455461057">"PUK2-låst. Kontakt din udbyder for at låse op."</string>
@@ -598,7 +601,7 @@
     <string name="onscreenVideoCallText" msgid="1743992456126258698">"Videoopkald"</string>
     <string name="importSimEntry" msgid="3892354284082689894">"Importer"</string>
     <string name="importAllSimEntries" msgid="2628391505643564007">"Importer alle"</string>
-    <string name="importingSimContacts" msgid="4995457122107888932">"Importerer SIM-kontakter"</string>
+    <string name="importingSimContacts" msgid="4995457122107888932">"Importerer kontakter fra SIM-kort"</string>
     <string name="importToFDNfromContacts" msgid="5068664870738407341">"Importer fra kontakter"</string>
     <string name="singleContactImportedMsg" msgid="3619804066300998934">"Kontaktpersonen blev importeret"</string>
     <string name="failedToImportSingleContactMsg" msgid="228095510489830266">"Kontaktpersonen kunne ikke importeres"</string>
@@ -806,7 +809,7 @@
     <string name="messageCallBarring" msgid="5537730400652466912">"Angiv adgangskode"</string>
     <string name="call_barring_settings" msgid="4616607285790258919">"Indstillinger for opkaldsspærring"</string>
     <string name="callFailed_NetworkBusy" msgid="5437103975842913681">"Netværket er optaget. Prøv at ringe igen senere."</string>
-    <string name="callFailed_NetworkCongested" msgid="6801283142342775380">"Netværket er belastet. Kontakt din mobiludbyder for at få hjælp."</string>
+    <string name="callFailed_NetworkCongested" msgid="6435774140964732036">"Netværket er overbelastet. Prøv at ringe igen senere."</string>
     <string name="supp_service_notification_call_deflected" msgid="4980942818105909813">"Opkaldet er viderestillet."</string>
     <string name="supp_service_notification_call_forwarded" msgid="7102930311735433088">"Opkaldet er videresendt."</string>
     <string name="supp_service_notification_call_waiting" msgid="4577403881609445324">"Opkaldet er i venteposition."</string>
@@ -836,6 +839,12 @@
     <string name="supp_service_over_ut_precautions_dialog_dismiss" msgid="5934541487903081652">"Luk"</string>
     <string name="radio_info_data_connection_enable" msgid="6183729739783252840">"Aktivér dataforbindelse"</string>
     <string name="radio_info_data_connection_disable" msgid="6404751291511368706">"Deaktiver dataforbindelse"</string>
+    <string name="radio_info_apply_preferred_network_type" msgid="8828433232282314858">"Anvend"</string>
+    <string name="radio_info_all_label" msgid="4326377691373938122">"Alle"</string>
+    <string name="radio_info_nr_label" msgid="4346984853962997752">"NR (5G)"</string>
+    <string name="radio_info_lte_label" msgid="5721318031926928485">"LTE (4G)"</string>
+    <string name="radio_info_wcdma_label" msgid="5157664869835235769">"UMTS (3G)"</string>
+    <string name="radio_info_gsm_label" msgid="2947899997551185529">"GSM (2G)"</string>
     <string name="volte_provisioned_switch_string" msgid="4812874990480336178">"VoLTE er provisioneret"</string>
     <string name="vt_provisioned_switch_string" msgid="8295542122512195979">"Videoopkald er provisioneret"</string>
     <string name="wfc_provisioned_switch_string" msgid="3835004640321078988">"Wi-Fi-opkald er provisioneret"</string>
@@ -846,7 +855,7 @@
     <string name="dsds_dialog_message" msgid="4047480385678538850">"Genstart enheden for at skifte indstilling."</string>
     <string name="dsds_dialog_confirm" msgid="9032004888134129885">"Genstart"</string>
     <string name="dsds_dialog_cancel" msgid="3245958947099586655">"Annuller"</string>
-    <string name="removable_esim_string" msgid="7931369811671787649">"Konfigurer eSIM, der kan fjernes, som standard"</string>
+    <string name="removable_esim_string" msgid="7931369811671787649">"Konfigurer eSIM-kort, der kan fjernes, som standard"</string>
     <string name="radio_info_radio_power" msgid="8805595022160471587">"Mobilsendestyrke"</string>
     <string name="simulate_out_of_service_string" msgid="7787925611727597193">"Simulering af enhed, der er ude af drift (kun i fejlretningsbuild)"</string>
     <string name="simulate_out_of_service_label" msgid="3563376136603403714">"Simuler enhed, der er ude af drift"</string>
@@ -867,6 +876,7 @@
     <string name="satellite_data_restricted_string" msgid="8729402021843670205">"Begrænset"</string>
     <string name="satellite_data_constrained_string" msgid="4594481912792241881">"Begrænset"</string>
     <string name="satellite_data_unConstrained_string" msgid="3957333012703408141">"Ubegrænset"</string>
+    <string name="satellite_data_purchaseMode_string" msgid="6679321502869610051">"Købstilstand"</string>
     <string name="esos_satellite_string" msgid="7274794226125968657">"Test af virkelig eSOS-satellittilstand (kun fejlretningsbuild)"</string>
     <string name="esos_satellite_label" msgid="4640776617354089322">"Test af virkelig eSOS-satellittilstand"</string>
     <string name="satellite_enable_non_emergency_mode_string" msgid="9005332650950637932">"Test af virkelig satellittilstand, der ikke er eSOS (kun fejlretningsbuild)"</string>
@@ -882,7 +892,7 @@
     <string name="radio_info_ims_reg_status_not_registered" msgid="8045821447288876085">"Ikke registreret"</string>
     <string name="radio_info_ims_feature_status_available" msgid="6493200914756969292">"Tilgængelig"</string>
     <string name="radio_info_ims_feature_status_unavailable" msgid="8930391136839759778">"Ikke tilgængelig"</string>
-    <string name="radio_info_ims_reg_status" msgid="25582845222446390">"IMS-registrering: <xliff:g id="STATUS">%1$s</xliff:g>\nVoLTE: <xliff:g id="AVAILABILITY_0">%2$s</xliff:g>\nVoWiFi: <xliff:g id="AVAILABILITY_1">%3$s</xliff:g>\nVideoopkald: <xliff:g id="AVAILABILITY_2">%4$s</xliff:g>\nUT-grænseflade: <xliff:g id="AVAILABILITY_3">%5$s</xliff:g>"</string>
+    <string name="radio_info_ims_reg_status" msgid="6148299348990353595">"IMS-registrering: <xliff:g id="STATUS">%1$s</xliff:g>\nTale via LTE: <xliff:g id="AVAILABILITY_0">%2$s</xliff:g>\nTale via NR: <xliff:g id="AVAILABILITY_1">%3$s</xliff:g>\nTale via Cross-SIM: <xliff:g id="AVAILABILITY_2">%4$s</xliff:g>\nTale via Wi-Fi: <xliff:g id="AVAILABILITY_3">%5$s</xliff:g>\nVideoopkald: <xliff:g id="AVAILABILITY_4">%6$s</xliff:g>\nUT-grænseflade: <xliff:g id="AVAILABILITY_5">%7$s</xliff:g>"</string>
     <string name="radioInfo_service_in" msgid="45753418231446400">"I drift"</string>
     <string name="radioInfo_service_out" msgid="287972405416142312">"Ude af drift"</string>
     <string name="radioInfo_service_emergency" msgid="4763879891415016848">"Kun nødopkald"</string>
@@ -913,7 +923,7 @@
     <string name="radio_info_cellinfo_label" msgid="8199062974670377659">"Alle oplysninger om cellemåling:"</string>
     <string name="radio_info_gprs_service_label" msgid="6819204246355412952">"Datatjeneste:"</string>
     <string name="radio_info_roaming_label" msgid="6636932886446857120">"Roaming:"</string>
-    <string name="radio_info_imei_label" msgid="8947899706930120368">"IMEI-nummer:"</string>
+    <string name="radio_info_imei_label" msgid="8947899706930120368">"IMEI:"</string>
     <string name="radio_info_call_redirect_label" msgid="4526480903023362276">"Omdirigering af opkald:"</string>
     <string name="radio_info_ppp_resets_label" msgid="9131901102339077661">"Antal PPP-nulstillinger siden start:"</string>
     <string name="radio_info_current_network_label" msgid="3052098695239642450">"Nuværende netværk:"</string>
@@ -974,6 +984,7 @@
     <string name="satellite_config_version_label" msgid="1153447193166314791">"version:"</string>
     <string name="satellite_config_version_for_skylo_label" msgid="7068241597009832840">"skylo-version:"</string>
     <string name="satellite_max_allowed_data_mode_label" msgid="1808484802651916339">"tilstand med maksimalt tilladt dataforbrug:"</string>
+    <string name="satellite_provider_plmn_list_label" msgid="7289533883006851963">"alle satellitudbyderes PLMN\'er:"</string>
     <string name="satellite_config_version_for_starlink_label" msgid="7984209491963621773">"Starlink-version:"</string>
     <string name="satellite_config_service_type_label" msgid="21749170241956082">"subId/plmn/tjenestetype:"</string>
     <string name="satellite_config_allow_access_label" msgid="3806779900418131140">"tillad_adgang:"</string>
@@ -983,6 +994,8 @@
     <string name="nb_iot_config_viewer" msgid="1427724000750959794">"Visning af NB-IOT-konfiguration"</string>
     <string name="ims_registration_value" msgid="3195763957048314776">"IMS-registrering:"</string>
     <string name="voice_over_lte_value" msgid="1317318233598235658">"Tale via LTE:"</string>
+    <string name="voice_over_nr_value" msgid="6079800359344928663">"Tale via NR:"</string>
+    <string name="voice_over_xsim_value" msgid="7006166015206853203">"Tale via Cross-SIM:"</string>
     <string name="voice_over_wifi_value" msgid="4958925307364093356">"Tale via Wi-Fi:"</string>
     <string name="video_calling_value" msgid="156519861684819255">"Videoopkald:"</string>
     <string name="ut_interface_value" msgid="9038789989481463774">"UT-grænseflade:"</string>

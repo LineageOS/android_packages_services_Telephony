@@ -75,6 +75,8 @@
     <string name="phone_accounts_configure_account_settings" msgid="6622119715253196586">"Accountinstellingen configureren"</string>
     <string name="phone_accounts_all_calling_accounts" msgid="1609600743500618823">"Alle oproepaccounts"</string>
     <string name="phone_accounts_all_calling_accounts_summary" msgid="2214134955430107240">"Selecteer de accounts die kunnen bellen"</string>
+    <string name="voip_call_log_integration_label" msgid="2349275524959944815">"Apps van derden"</string>
+    <string name="voip_call_log_integration_summary" msgid="196486049335079938">"Sta andere apps toe om gesprekken in je gespreksgeschiedenis te tonen. Als deze optie uitstaat, worden deze gesprekken alleen getoond in de specifieke apps."</string>
     <string name="wifi_calling" msgid="3650509202851355742">"Bellen via wifi"</string>
     <string name="connection_service_default_label" msgid="7332739049855715584">"Ingebouwde verbindingsservice"</string>
     <string name="voicemail" msgid="7697769412804195032">"Voicemail"</string>
@@ -481,7 +483,7 @@
     <string name="delete_fdn_contact" msgid="7027405651994507077">"Vast nummer verwijderen"</string>
     <string name="deleting_fdn_contact" msgid="6872320570844460428">"Vast nummer verwijderen..."</string>
     <string name="fdn_contact_deleted" msgid="1680714996763848838">"Vast nummer verwijderd."</string>
-    <string name="pin2_invalid" msgid="2313954262684494442">"FDN is niet bijgewerkt omdat je een onjuiste pincode hebt ingevoerd."</string>
+    <string name="pin2_invalid" msgid="7366835930615792402">"Ongeldige PIN2. Update voor FDN niet uitgevoerd."</string>
     <string name="fdn_invalid_number" msgid="9067189814657840439">"FDN is niet geüpdatet omdat het nummer langer is dan <xliff:g id="FDN_NUMBER_LIMIT_LENGTH">%d</xliff:g> tekens."</string>
     <string name="pin2_or_fdn_invalid" msgid="7542639487955868181">"FDN is niet bijgewerkt. De PIN2 was onjuist of het telefoonnummer is geweigerd."</string>
     <string name="fdn_failed" msgid="216592346853420250">"FDN-bewerking mislukt."</string>
@@ -520,6 +522,7 @@
     <string name="label_puk2_code" msgid="2852217004288085562">"Geef PUK2-code op"</string>
     <string name="fdn_enable_puk2_requested" msgid="5793652792131588041">"Wachtwoord onjuist. PIN2 nu geblokkeerd. Wijzig PIN2 om het opnieuw te proberen."</string>
     <string name="puk2_requested" msgid="6992374450720307514">"Wachtwoord onjuist. Simkaart nu vergrendeld. Geef PUK2 op."</string>
+    <string name="pin2_blocked" msgid="1179589285280498087">"PIN2 is geblokkeerd. Voer PUK2 in om te ontgrendelen."</string>
     <string name="puk2_blocked" msgid="3131139031779319911">"PUK2-code is definitief geblokkeerd."</string>
     <string name="pin2_attempts" msgid="5625178102026453023">\n"Je hebt nog <xliff:g id="NUMBER">%d</xliff:g> pogingen."</string>
     <string name="puk2_locked" msgid="6497760825455461057">"PUK2 vergrendeld. Neem contact op met je serviceprovider om te ontgrendelen."</string>
@@ -627,7 +630,7 @@
     <string name="ota_hfa_activation_title" msgid="3300556778212729671">"Activeren..."</string>
     <string name="ota_hfa_activation_dialog_message" msgid="7921718445773342996">"De telefoon activeert je mobiele-dataservice.\n\nDit kan tot vijf minuten duren."</string>
     <string name="ota_skip_activation_dialog_title" msgid="7666611236789203797">"Activering overslaan?"</string>
-    <string name="ota_skip_activation_dialog_message" msgid="6691722887019708713">"Als je de activering overslaat, kun je niet bellen of verbinding maken met mobiele-datanetwerken (je kunt wel verbinding maken met wifi-netwerken). Tot je de telefoon activeert, wordt je gevraagd deze te activeren telkens wanneer je de telefoon aanzet."</string>
+    <string name="ota_skip_activation_dialog_message" msgid="6691722887019708713">"Als je de activering overslaat, kun je niet bellen of verbinding maken met mobiele-datanetwerken (je kunt wel verbinding maken met wifi-netwerken). Tot je de telefoon activeert, word je gevraagd deze te activeren telkens wanneer je de telefoon aanzet."</string>
     <string name="ota_skip_activation_dialog_skip_label" msgid="5908029466817825633">"Overslaan"</string>
     <string name="ota_activate" msgid="7939695753665438357">"Activeren"</string>
     <string name="ota_title_activate_success" msgid="1272135024761004889">"De telefoon is geactiveerd."</string>
@@ -806,7 +809,7 @@
     <string name="messageCallBarring" msgid="5537730400652466912">"Wachtwoord invoeren"</string>
     <string name="call_barring_settings" msgid="4616607285790258919">"Blokkeerinstellingen voor gesprekken"</string>
     <string name="callFailed_NetworkBusy" msgid="5437103975842913681">"Netwerk is bezet. Probeer je gesprek later opnieuw uit te voeren."</string>
-    <string name="callFailed_NetworkCongested" msgid="6801283142342775380">"Het netwerk is overbelast. Neem contact op met je mobiele provider voor hulp."</string>
+    <string name="callFailed_NetworkCongested" msgid="6435774140964732036">"Het netwerk is overbelast. Probeer je gesprek later opnieuw uit te voeren."</string>
     <string name="supp_service_notification_call_deflected" msgid="4980942818105909813">"Gesprek doorgeschakeld naar ander nummer."</string>
     <string name="supp_service_notification_call_forwarded" msgid="7102930311735433088">"Gesprek doorgeschakeld."</string>
     <string name="supp_service_notification_call_waiting" msgid="4577403881609445324">"Wisselgesprek."</string>
@@ -836,6 +839,12 @@
     <string name="supp_service_over_ut_precautions_dialog_dismiss" msgid="5934541487903081652">"Sluiten"</string>
     <string name="radio_info_data_connection_enable" msgid="6183729739783252840">"Dataverbinding aanzetten"</string>
     <string name="radio_info_data_connection_disable" msgid="6404751291511368706">"Dataverbinding uitzetten"</string>
+    <string name="radio_info_apply_preferred_network_type" msgid="8828433232282314858">"Toepassen"</string>
+    <string name="radio_info_all_label" msgid="4326377691373938122">"Alle"</string>
+    <string name="radio_info_nr_label" msgid="4346984853962997752">"NR (5G)"</string>
+    <string name="radio_info_lte_label" msgid="5721318031926928485">"LTE (4G)"</string>
+    <string name="radio_info_wcdma_label" msgid="5157664869835235769">"UMTS (3G)"</string>
+    <string name="radio_info_gsm_label" msgid="2947899997551185529">"GSM (2G)"</string>
     <string name="volte_provisioned_switch_string" msgid="4812874990480336178">"VoLTE-registratie"</string>
     <string name="vt_provisioned_switch_string" msgid="8295542122512195979">"Videogesprekken geregistreerd"</string>
     <string name="wfc_provisioned_switch_string" msgid="3835004640321078988">"Wifi-gesprekken geregistreerd"</string>
@@ -867,6 +876,7 @@
     <string name="satellite_data_restricted_string" msgid="8729402021843670205">"Beperkt"</string>
     <string name="satellite_data_constrained_string" msgid="4594481912792241881">"Beperkt"</string>
     <string name="satellite_data_unConstrained_string" msgid="3957333012703408141">"Onbeperkt"</string>
+    <string name="satellite_data_purchaseMode_string" msgid="6679321502869610051">"Aankoopmodus"</string>
     <string name="esos_satellite_string" msgid="7274794226125968657">"Echte e-SOS via satellietmodus testen (alleen in foutopsporingsbuild)"</string>
     <string name="esos_satellite_label" msgid="4640776617354089322">"Modus om e-SOS via echte satelliet te testen"</string>
     <string name="satellite_enable_non_emergency_mode_string" msgid="9005332650950637932">"Echte niet-noodoproep via satellietmodus testen (alleen in foutopsporingsbuild)"</string>
@@ -882,7 +892,7 @@
     <string name="radio_info_ims_reg_status_not_registered" msgid="8045821447288876085">"Niet geregistreerd"</string>
     <string name="radio_info_ims_feature_status_available" msgid="6493200914756969292">"Beschikbaar"</string>
     <string name="radio_info_ims_feature_status_unavailable" msgid="8930391136839759778">"Niet beschikbaar"</string>
-    <string name="radio_info_ims_reg_status" msgid="25582845222446390">"IMS-registratie: <xliff:g id="STATUS">%1$s</xliff:g>\nBellen via LTE: <xliff:g id="AVAILABILITY_0">%2$s</xliff:g>\nBellen via wifi: <xliff:g id="AVAILABILITY_1">%3$s</xliff:g>\nVideogesprekken: <xliff:g id="AVAILABILITY_2">%4$s</xliff:g>\nUT-interface: <xliff:g id="AVAILABILITY_3">%5$s</xliff:g>"</string>
+    <string name="radio_info_ims_reg_status" msgid="6148299348990353595">"IMS-registratie: <xliff:g id="STATUS">%1$s</xliff:g>\nBellen via LTE: <xliff:g id="AVAILABILITY_0">%2$s</xliff:g>\nBellen via NR: <xliff:g id="AVAILABILITY_1">%3$s</xliff:g>\nBellen via cross-sim: <xliff:g id="AVAILABILITY_2">%4$s</xliff:g>\nBellen via wifi: <xliff:g id="AVAILABILITY_3">%5$s</xliff:g>\nVideogesprekken: <xliff:g id="AVAILABILITY_4">%6$s</xliff:g>\nUT-interface: <xliff:g id="AVAILABILITY_5">%7$s</xliff:g>"</string>
     <string name="radioInfo_service_in" msgid="45753418231446400">"In gebruik"</string>
     <string name="radioInfo_service_out" msgid="287972405416142312">"Niet in gebruik"</string>
     <string name="radioInfo_service_emergency" msgid="4763879891415016848">"Alleen noodoproepen"</string>
@@ -974,6 +984,7 @@
     <string name="satellite_config_version_label" msgid="1153447193166314791">"versie:"</string>
     <string name="satellite_config_version_for_skylo_label" msgid="7068241597009832840">"skylo-versie:"</string>
     <string name="satellite_max_allowed_data_mode_label" msgid="1808484802651916339">"modus voor maximaal toegestane gegevens:"</string>
+    <string name="satellite_provider_plmn_list_label" msgid="7289533883006851963">"alle PLMN\'s van satellietproviders:"</string>
     <string name="satellite_config_version_for_starlink_label" msgid="7984209491963621773">"starlink-versie:"</string>
     <string name="satellite_config_service_type_label" msgid="21749170241956082">"subId/plmn/servicetype:"</string>
     <string name="satellite_config_allow_access_label" msgid="3806779900418131140">"allow_access:"</string>
@@ -983,6 +994,8 @@
     <string name="nb_iot_config_viewer" msgid="1427724000750959794">"Weergave van NB-IOT-configuratie"</string>
     <string name="ims_registration_value" msgid="3195763957048314776">"IMS-registratie:"</string>
     <string name="voice_over_lte_value" msgid="1317318233598235658">"Spraak via LTE:"</string>
+    <string name="voice_over_nr_value" msgid="6079800359344928663">"Bellen via NR:"</string>
+    <string name="voice_over_xsim_value" msgid="7006166015206853203">"Bellen via cross-sim:"</string>
     <string name="voice_over_wifi_value" msgid="4958925307364093356">"Spraak via wifi:"</string>
     <string name="video_calling_value" msgid="156519861684819255">"Videogesprekken:"</string>
     <string name="ut_interface_value" msgid="9038789989481463774">"UT-interface:"</string>

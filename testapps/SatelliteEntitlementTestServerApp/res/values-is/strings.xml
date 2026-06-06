@@ -27,7 +27,7 @@
     <string name="refresh_button" msgid="4833927124437250565">"Endurnýja"</string>
   <string-array name="entitlement_status_for_satellite">
     <item msgid="2022601967050498274">"KVEIKT"</item>
-    <item msgid="359611466767264179">"ÓVIRKT"</item>
+    <item msgid="359611466767264179">"SLÖKKT"</item>
     <item msgid="272686018752211739">"ÓSAMHÆFT"</item>
     <item msgid="2230066359974626080">"ÚTHLUTUN"</item>
   </string-array>
@@ -37,5 +37,29 @@
     <item msgid="6929055236798363234">"500"</item>
     <item msgid="1898895770647738117">"503"</item>
     <item msgid="2420418633305128093">"503_NO_RETRY_AFTER"</item>
+  </string-array>
+    <string name="data_plan_type_label" msgid="6571895909927244218">"Gerð gagnaáskriftar:"</string>
+    <string name="service_type_label" msgid="5778585335411078154">"Gerð þjónustu:"</string>
+    <string name="service_policy_label" msgid="4132043416893841942">"Þjónustureglur:"</string>
+    <string name="plmn_id_label" msgid="8058228564151694348">"PLMN-auðkenni:"</string>
+    <string name="add_plmn_button" msgid="1674513590425103807">"BÆTA VIÐ PLMN-LISTA"</string>
+    <string name="bar_plmn_button" msgid="2476955538708126437">"BARR PLMN"</string>
+    <string name="clear_all_button" msgid="8066635149916015212">"HREINSA ALLT"</string>
+    <string name="data_plan_type_checkbox" msgid="3416488122240116800">"Hafa DataPlanType með"</string>
+    <string name="data_service_checkbox" msgid="1053897552977297849">"Gagnaþjónusta"</string>
+    <string name="voice_service_checkbox" msgid="2955463313373337638">"Raddþjónusta"</string>
+    <string name="barred_plmn_id_label" msgid="505024831880097474">"Bannað PLMN-auðkenni:"</string>
+  <string-array name="data_plan_type_array">
+    <item msgid="4481708547874319163">"með mældri notkun"</item>
+    <item msgid="847694900028477007">"notkun ekki mæld"</item>
+  </string-array>
+  <string-array name="service_type_array">
+    <item msgid="8060338003865848773">"gögn"</item>
+    <item msgid="6815202494927703427">"rödd"</item>
+  </string-array>
+  <string-array name="service_policy_array">
+    <item msgid="1671188299707229210">"ótakmarkað"</item>
+    <item msgid="5432811344446551182">"takmarkað"</item>
+    <item msgid="2865228900925141156">"takmarkað"</item>
   </string-array>
 </resources>

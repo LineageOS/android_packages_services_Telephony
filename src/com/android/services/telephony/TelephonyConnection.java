@@ -1108,7 +1108,7 @@ abstract class TelephonyConnection extends Connection implements Holdable, Commu
     }
 
     @Override
-    public void onReject(@android.telecom.Call.RejectReason int rejectReason) {
+    public void onReject(/*@android.telecom.Call.RejectReason*/ int rejectReason) {
         performReject(rejectReason);
     }
 
@@ -1346,13 +1346,41 @@ abstract class TelephonyConnection extends Connection implements Holdable, Commu
                 // could "fake" hold by silencing the audio and microphone streams for this call
                 // instead of actually putting it on hold.
                 if (ringingCall.getState() != Call.State.WAITING) {
-                    // New behavior for IMS -- don't use the clunky switchHoldingAndActive logic.
                     if (phone.getPhoneType() == PhoneConstants.PHONE_TYPE_IMS) {
-                        ImsPhone imsPhone = (ImsPhone) phone;
-                        imsPhone.holdActiveCall();
-                        return;
+                        if (Flags.supportTargetedHoldActions()) {
+                            // New behavior for IMS -- use targeted hold to avoid race conditions.
+                            try {
+                                Log.d(LOG_TAG, "performHold calling hold for conn = "
+                                        + mOriginalConnection);
+                                phone.hold(mOriginalConnection);
+                                return;
+                            } catch (UnsupportedOperationException e) {
+                                Log.w(this, "performHold - falling back to legacy behavior since " +
+                                        "an UnsupportedOperationException was thrown");
+                                // Fallback to legacy behavior if targeted hold is not supported.
+                                if (phone.getPhoneType() == PhoneConstants.PHONE_TYPE_IMS) {
+                                    ImsPhone imsPhone = (ImsPhone) phone;
+                                    // Ensure we only hold if this connection's internal call is
+                                    // actually in the foreground.
+                                    if (mOriginalConnection.getCall() ==
+                                            imsPhone.getForegroundCall()) {
+                                        imsPhone.holdActiveCall();
+                                    } else {
+                                        Log.i(this, "performHold - skipping hold as this " +
+                                                "connection is not in the foreground");
+                                    }
+                                    return;
+                                }
+                                phone.switchHoldingAndActive();
+                            }
+                        } else {
+                            ImsPhone imsPhone = (ImsPhone) phone;
+                            imsPhone.holdActiveCall();
+                            return;
+                        }
+                    } else {
+                        phone.switchHoldingAndActive();
                     }
-                    phone.switchHoldingAndActive();
                 }
 
                 // TODO: Cdma calls are slightly different.
@@ -1367,39 +1395,74 @@ abstract class TelephonyConnection extends Connection implements Holdable, Commu
     public void performUnhold() {
         Log.v(this, "performUnhold");
         if (Call.State.HOLDING == mConnectionState) {
-            try {
-                Phone phone = mOriginalConnection.getCall().getPhone();
-                // New behavior for IMS -- don't use the clunky switchHoldingAndActive logic.
-                if (phone.getPhoneType() == PhoneConstants.PHONE_TYPE_IMS) {
+            sendUnhold();
+        } else {
+            Log.w(this, "Cannot release a call that is not already on hold from hold.");
+        }
+    }
+
+    private void sendUnhold() {
+        try {
+            Phone phone = mOriginalConnection.getCall().getPhone();
+            if (phone.getPhoneType() == PhoneConstants.PHONE_TYPE_IMS) {
+                if (Flags.supportTargetedHoldActions()) {
+                    // New behavior for IMS -- use targeted unhold to avoid race conditions.
+                    com.android.internal.telephony.Connection unholdConn = mOriginalConnection;
+                    // If this is an auto-unhold triggered by a remote disconnect, we may be calling
+                    // sendUnhold on the disconnected connection. Target the BG call instead.
+                    if (mConnectionState == Call.State.DISCONNECTED) {
+                        Call bgCall = phone.getBackgroundCall();
+                        if (bgCall != null && !bgCall.isIdle()) {
+                            com.android.internal.telephony.Connection earliest =
+                                    bgCall.getEarliestConnection();
+                            if (earliest != null) {
+                                unholdConn = earliest;
+                            }
+                        }
+                    }
+                    try {
+                        Log.d(LOG_TAG, "sendUnhold calling unhold for conn = " + unholdConn);
+                        phone.unhold(unholdConn);
+                        return;
+                    } catch (UnsupportedOperationException e) {
+                        Log.w(this, "sendUnhold - falling back to legacy behavior since an " +
+                                "UnsupportedOperationException was thrown");
+                        // Fallback to legacy behavior if targeted unhold is not supported.
+                        if (phone.getPhoneType() == PhoneConstants.PHONE_TYPE_IMS) {
+                            ImsPhone imsPhone = (ImsPhone) phone;
+                            imsPhone.unholdHeldCall();
+                            return;
+                        }
+                    }
+                } else {
                     ImsPhone imsPhone = (ImsPhone) phone;
                     imsPhone.unholdHeldCall();
                     return;
                 }
-                // Here's the deal--Telephony hold/unhold is weird because whenever there exists
-                // more than one call, one of them must always be active. In other words, if you
-                // have an active call and holding call, and you put the active call on hold, it
-                // will automatically activate the holding call. This is weird with how Telecom
-                // sends its commands. When a user opts to "unhold" a background call, telecom
-                // issues hold commands to all active calls, and then the unhold command to the
-                // background call. This means that we get two commands...each of which reduces to
-                // switchHoldingAndActive(). The result is that they simply cancel each other out.
-                // To fix this so that it works well with telecom we add a minor hack. If we
-                // have one telephony call, everything works as normally expected. But if we have
-                // two or more calls, we will ignore all requests to "unhold" knowing that the hold
-                // requests already do what we want. If you've read up to this point, I'm very sorry
-                // that we are doing this. I didn't think of a better solution that wouldn't also
-                // make the Telecom APIs very ugly.
-
-                if (!hasMultipleTopLevelCalls()) {
-                    mOriginalConnection.getCall().getPhone().switchHoldingAndActive();
-                } else {
-                    Log.i(this, "Skipping unhold command for %s", this);
-                }
-            } catch (CallStateException e) {
-                Log.e(this, e, "Exception occurred while trying to release call from hold.");
             }
-        } else {
-            Log.w(this, "Cannot release a call that is not already on hold from hold.");
+
+            // Here's the deal--Telephony hold/unhold is weird because whenever there exists
+            // more than one call, one of them must always be active. In other words, if you
+            // have an active call and holding call, and you put the active call on hold, it
+            // will automatically activate the holding call. This is weird with how Telecom
+            // sends its commands. When a user opts to "unhold" a background call, telecom
+            // issues hold commands to all active calls, and then the unhold command to the
+            // background call. This means that we get two commands...each of which reduces to
+            // switchHoldingAndActive(). The result is that they simply cancel each other out.
+            // To fix this so that it works well with telecom we add a minor hack. If we
+            // have one telephony call, everything works as normally expected. But if we have
+            // two or more calls, we will ignore all requests to "unhold" knowing that the hold
+            // requests already do what we want. If you've read up to this point, I'm very sorry
+            // that we are doing this. I didn't think of a better solution that wouldn't also
+            // make the Telecom APIs very ugly.
+
+            if (!hasMultipleTopLevelCalls()) {
+                mOriginalConnection.getCall().getPhone().switchHoldingAndActive();
+            } else {
+                Log.i(this, "Skipping unhold command for %s", this);
+            }
+        } catch (CallStateException e) {
+            Log.e(this, e, "Exception occurred while trying to release call from hold.");
         }
     }
 
@@ -1690,16 +1753,12 @@ abstract class TelephonyConnection extends Connection implements Holdable, Commu
         mIsMultiParty = mOriginalConnection.isMultiparty();
 
         Bundle extrasToPut = new Bundle();
-        // Also stash the number verification status in a hidden extra key in the connection.
-        // We do this because a RemoteConnection DOES NOT include a getNumberVerificationStatus
-        // method and we need to be able to pass the number verification status up to Telecom
-        // despite the missing pathway in the RemoteConnectionService API surface.
-        extrasToPut.putInt(Connection.EXTRA_CALLER_NUMBER_VERIFICATION_STATUS,
-                mOriginalConnection.getNumberVerificationStatus());
         List<String> extrasToRemove = new ArrayList<>();
+        boolean persistDropsFgCallExtra = maybePersistDropsFgCallExtra();
+        Log.i(this, "persistDropsFgCallExtra? " + persistDropsFgCallExtra);
         if (mOriginalConnection.isActiveCallDisconnectedOnAnswer()) {
             extrasToPut.putBoolean(Connection.EXTRA_ANSWERING_DROPS_FG_CALL, true);
-        } else {
+        } else if (!persistDropsFgCallExtra) {
             extrasToRemove.add(Connection.EXTRA_ANSWERING_DROPS_FG_CALL);
         }
 
@@ -1729,6 +1788,18 @@ abstract class TelephonyConnection extends Connection implements Holdable, Commu
         }
 
         fireOnOriginalConnectionConfigured();
+    }
+
+    private boolean maybePersistDropsFgCallExtra() {
+        Bundle extras = getExtras();
+        // Check if the extras already has the drops fg call extra already set (e.g. by Telecom).
+        // Used to prevent removal in the case that KEY_SHOW_VOWIFI_DROP_DIALOG_ON_DSDS_BOOL is
+        // enabled so that users can be warned that a VoLTE call will be dropped by answering a
+        // VoWiFi call.
+        PersistableBundle b = getCarrierConfig();
+        return b.getBoolean(
+                CarrierConfigManager.KEY_SHOW_VOWIFI_DROP_DIALOG_ON_DSDS_BOOL)
+                && extras.getBoolean(Connection.EXTRA_ANSWERING_DROPS_FG_CALL, false);
     }
 
     /**
@@ -2292,7 +2363,7 @@ abstract class TelephonyConnection extends Connection implements Holdable, Commu
         }
     }
 
-    protected void reject(@android.telecom.Call.RejectReason int rejectReason) {
+    protected void reject(/*@android.telecom.Call.RejectReason*/ int rejectReason) {
         if (mOriginalConnection != null) {
             mHangupDisconnectCause = android.telephony.DisconnectCause.INCOMING_REJECTED;
             try {
@@ -2618,12 +2689,11 @@ abstract class TelephonyConnection extends Connection implements Holdable, Commu
                             preciseDisconnectCause =
                                     mOriginalConnection.getPreciseDisconnectCause();
                         }
-                        int disconnectCause = mOriginalConnection.getDisconnectCause();
                         if ((mHangupDisconnectCause != DisconnectCause.NOT_VALID)
-                                && (mHangupDisconnectCause != disconnectCause)) {
-                            Log.i(LOG_TAG, "setDisconnected: override cause: " + disconnectCause
+                                && (mHangupDisconnectCause != cause)) {
+                            Log.i(LOG_TAG, "setDisconnected: override cause: " + cause
                                     + " -> " + mHangupDisconnectCause);
-                            disconnectCause = mHangupDisconnectCause;
+                            cause = mHangupDisconnectCause;
                         }
                         ImsReasonInfo imsReasonInfo = null;
                         if (isImsConnection()) {
@@ -2631,14 +2701,35 @@ abstract class TelephonyConnection extends Connection implements Holdable, Commu
                                     (ImsPhoneConnection) mOriginalConnection;
                             imsReasonInfo = imsPhoneConnection.getImsReasonInfo();
                         }
-                        setTelephonyConnectionDisconnected(
-                                DisconnectCauseUtil.toTelecomDisconnectCause(
-                                        disconnectCause,
+                        android.telecom.DisconnectCause disconnectCause = DisconnectCauseUtil
+                                .toTelecomDisconnectCause(
+                                        cause,
                                         preciseDisconnectCause,
                                         mOriginalConnection.getVendorDisconnectCause(),
                                         getPhone().getPhoneId(), imsReasonInfo,
                                         new FlagsAdapterImpl(),
-                                        shouldTreatAsEmergencyCall()));
+                                        shouldTreatAsEmergencyCall());
+                        setTelephonyConnectionDisconnected(disconnectCause);
+
+                        // Check carrier config and that the call was remotely disconnected
+                        int code = disconnectCause.getCode();
+                        boolean hasRemoteDisconnectCause =
+                                code == android.telecom.DisconnectCause.REMOTE
+                                || code == android.telecom.DisconnectCause.BUSY
+                                || code == android.telecom.DisconnectCause.REJECTED;
+                        boolean isAutoUnholdSupported = Flags.supportAutoUnhold()
+                                && getCarrierConfig().getBoolean(
+                                        CarrierConfigManager
+                                                .KEY_AUTO_UNHOLD_ON_REMOTE_DISCONNECT_BOOL)
+                                && hasRemoteDisconnectCause;
+                        // Try unholding the background call if it exists.
+                        Phone phone = getPhone();
+                        Call bgCall = (phone != null) ? phone.getBackgroundCall() : null;
+                        if (isAutoUnholdSupported
+                                && bgCall != null
+                                && bgCall.getState() == Call.State.HOLDING) {
+                            sendUnhold();
+                        }
                         close();
                     }
                     break;
@@ -2659,8 +2750,7 @@ abstract class TelephonyConnection extends Connection implements Holdable, Commu
 
         updateStateInternal();
 
-        if (Flags.ignoreStateDetailsUpdateForDomainReselection()
-                && mIsDomainReselectionInProgress) {
+        if (mIsDomainReselectionInProgress) {
             Log.d(this, "updateState: ignore state details update for domain reselection");
         } else {
             updateStateDetails();
@@ -2799,7 +2889,7 @@ abstract class TelephonyConnection extends Connection implements Holdable, Commu
     /**
      * Determines if the current connection is cross sim calling
      */
-    private boolean isCrossSimCall() {
+    boolean isCrossSimCall() {
         return mOriginalConnection != null
                 && mOriginalConnection.getPhoneType() == PhoneConstants.PHONE_TYPE_IMS
                 && mOriginalConnection instanceof ImsPhoneConnection
@@ -3599,7 +3689,6 @@ abstract class TelephonyConnection extends Connection implements Holdable, Commu
         if (!getPhone().getContext().getResources().getBoolean(
                 R.bool.config_use_device_to_device_communication)) {
             Log.i(this, "maybeConfigureDeviceToDeviceCommunication: not using D2D.");
-            notifyD2DAvailabilityChanged(false);
             return;
         }
         if (!isImsConnection()) {
@@ -3607,12 +3696,10 @@ abstract class TelephonyConnection extends Connection implements Holdable, Commu
             if (mCommunicator != null) {
                 mCommunicator = null;
             }
-            notifyD2DAvailabilityChanged(false);
             return;
         }
         if (mTreatAsEmergencyCall || mIsNetworkIdentifiedEmergencyCall) {
             Log.i(this, "maybeConfigureDeviceToDeviceCommunication: emergency call; no D2D");
-            notifyD2DAvailabilityChanged(false);
             return;
         }
 
@@ -3666,19 +3753,7 @@ abstract class TelephonyConnection extends Connection implements Holdable, Commu
             addTelephonyConnectionListener(mD2DCallStateAdapter);
         } else {
             Log.i(this, "maybeConfigureDeviceToDeviceCommunication: no transports; disabled.");
-            notifyD2DAvailabilityChanged(false);
         }
-    }
-
-    /**
-     * Notifies upper layers of the availability of D2D communication.
-     * @param isAvailable {@code true} if D2D is available, {@code false} otherwise.
-     */
-    private void notifyD2DAvailabilityChanged(boolean isAvailable) {
-        Bundle extras = new Bundle();
-        extras.putBoolean(Connection.EXTRA_IS_DEVICE_TO_DEVICE_COMMUNICATION_AVAILABLE,
-                isAvailable);
-        putTelephonyExtras(extras);
     }
 
     /**
@@ -3738,15 +3813,6 @@ abstract class TelephonyConnection extends Connection implements Holdable, Commu
             extras.putInt(Connection.EXTRA_DEVICE_TO_DEVICE_MESSAGE_VALUE, dcMsgValue);
             sendConnectionEvent(Connection.EVENT_DEVICE_TO_DEVICE_MESSAGE, extras);
         }
-    }
-
-    /**
-     * Handles report from {@link Communicator} when the availability of D2D changes.
-     * @param isAvailable {@code true} if D2D is available, {@code false} if unavailable.
-     */
-    @Override
-    public void onD2DAvailabilitychanged(boolean isAvailable) {
-        notifyD2DAvailabilityChanged(isAvailable);
     }
 
     /**

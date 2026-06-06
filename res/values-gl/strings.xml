@@ -75,6 +75,8 @@
     <string name="phone_accounts_configure_account_settings" msgid="6622119715253196586">"Determinar configuración da conta"</string>
     <string name="phone_accounts_all_calling_accounts" msgid="1609600743500618823">"Todas as contas de chamadas"</string>
     <string name="phone_accounts_all_calling_accounts_summary" msgid="2214134955430107240">"Selecciona as contas que poden facer chamadas"</string>
+    <string name="voip_call_log_integration_label" msgid="2349275524959944815">"Aplicacións de terceiros"</string>
+    <string name="voip_call_log_integration_summary" msgid="196486049335079938">"Permite que outras aplicacións mostren as chamadas no teu historial. Se se desactiva esta opción, só aparecerán nas súas aplicacións específicas."</string>
     <string name="wifi_calling" msgid="3650509202851355742">"Chamadas por wifi"</string>
     <string name="connection_service_default_label" msgid="7332739049855715584">"Servizo de conexión integrado"</string>
     <string name="voicemail" msgid="7697769412804195032">"Correo de voz"</string>
@@ -271,7 +273,7 @@
     <string name="preferred_network_mode_nr_lte_tdscdma_wcdma_summary" msgid="5912457779733343522">"Modo de rede preferido: NR/LTE/TDSCDMA/WCDMA"</string>
     <string name="preferred_network_mode_nr_lte_tdscdma_gsm_wcdma_summary" msgid="6769797110309412576">"Modo de rede preferido: NR/LTE/TDSCDMA/GSM/WCDMA"</string>
     <string name="preferred_network_mode_nr_lte_tdscdma_cdma_evdo_gsm_wcdma_summary" msgid="4260661428277578573">"Modo de rede preferido: NR/LTE/TDSCDMA/CDMA/EvDo/GSM/WCDMA"</string>
-    <string name="call_category" msgid="4394703838833058138">"Chamando"</string>
+    <string name="call_category" msgid="4394703838833058138">"Chamadas"</string>
     <string name="network_operator_category" msgid="4992217193732304680">"Rede"</string>
     <string name="enhanced_4g_lte_mode_title" msgid="4213420368777080540">"Modo LTE 4G mellorado"</string>
     <!-- no translation found for enhanced_4g_lte_mode_title_variant:0 (7240155150166394308) -->
@@ -481,7 +483,7 @@
     <string name="delete_fdn_contact" msgid="7027405651994507077">"Eliminar número de marcación fixa"</string>
     <string name="deleting_fdn_contact" msgid="6872320570844460428">"Eliminando número de marcación fixa..."</string>
     <string name="fdn_contact_deleted" msgid="1680714996763848838">"Eliminouse o número de marcación fixa."</string>
-    <string name="pin2_invalid" msgid="2313954262684494442">"Non se actualizaron os NMF porque escribiches un PIN incorrecto."</string>
+    <string name="pin2_invalid" msgid="7366835930615792402">"PIN2 incorrecto. Non se actualizou o NMF."</string>
     <string name="fdn_invalid_number" msgid="9067189814657840439">"Non se puido actualizar o NMF porque o número supera os <xliff:g id="FDN_NUMBER_LIMIT_LENGTH">%d</xliff:g> díxitos."</string>
     <string name="pin2_or_fdn_invalid" msgid="7542639487955868181">"Non se actualizaron os NMF. O PIN2 era incorrecto ou rexeitouse o número de teléfono."</string>
     <string name="fdn_failed" msgid="216592346853420250">"Produciuse un fallo no funcionamento dos NMF."</string>
@@ -520,6 +522,7 @@
     <string name="label_puk2_code" msgid="2852217004288085562">"Introducir código PUK2"</string>
     <string name="fdn_enable_puk2_requested" msgid="5793652792131588041">"Contrasinal incorrecto. O PIN2 está bloqueado agora. Para tentalo de novo, cambia o PIN2."</string>
     <string name="puk2_requested" msgid="6992374450720307514">"Contrasinal incorrecto. A SIM está bloqueada agora. Introduce o PUK2."</string>
+    <string name="pin2_blocked" msgid="1179589285280498087">"O PIN2 está bloqueado. Introduce o PUK2 para desbloquear a SIM."</string>
     <string name="puk2_blocked" msgid="3131139031779319911">"O PUK2 está permanentemente bloqueado."</string>
     <string name="pin2_attempts" msgid="5625178102026453023">\n"Quédanche <xliff:g id="NUMBER">%d</xliff:g> intentos."</string>
     <string name="puk2_locked" msgid="6497760825455461057">"PUK2 bloqueado. Contacta co fornecedor de servizo para desbloquealo."</string>
@@ -708,7 +711,7 @@
     <string name="mobile_data_status_roaming_turned_off_subtext" msgid="6840673347416227054">"Desactivouse a itinerancia de datos"</string>
     <string name="mobile_data_status_roaming_turned_on_subtext" msgid="5615757897768777865">"Activouse a itinerancia de datos"</string>
     <string name="mobile_data_status_roaming_without_plan_subtext" msgid="6536671968072284677">"Actualmente estás en itinerancia, pero necesitas un plan de datos"</string>
-    <string name="mobile_data_status_roaming_with_plan_subtext" msgid="2576177169108123095">"Actualmente estás en itineracia, e tes un plan de datos activado"</string>
+    <string name="mobile_data_status_roaming_with_plan_subtext" msgid="2576177169108123095">"Actualmente estás en itinerancia, e tes un plan de datos activado"</string>
     <string name="mobile_data_status_no_plan_subtext" msgid="170331026419263657">"Non queda ningún dato móbil"</string>
     <string name="mobile_data_activate_prepaid" msgid="4276738964416795596">"Non queda ningún dato móbil"</string>
     <string name="mobile_data_activate_prepaid_summary" msgid="6846085278531605925">"Engade datos móbiles a través de <xliff:g id="PROVIDER_NAME">%s</xliff:g>"</string>
@@ -806,7 +809,7 @@
     <string name="messageCallBarring" msgid="5537730400652466912">"Insire un contrasinal"</string>
     <string name="call_barring_settings" msgid="4616607285790258919">"Configuración de restrición de chamadas"</string>
     <string name="callFailed_NetworkBusy" msgid="5437103975842913681">"A rede está ocupada. Proba a chamar de novo máis tarde."</string>
-    <string name="callFailed_NetworkCongested" msgid="6801283142342775380">"A rede está conxestionada. Ponte en contacto co teu operador móbil para obter asistencia."</string>
+    <string name="callFailed_NetworkCongested" msgid="6435774140964732036">"A rede está conxestionada. Proba a chamar de novo máis tarde."</string>
     <string name="supp_service_notification_call_deflected" msgid="4980942818105909813">"Derivouse a chamada."</string>
     <string name="supp_service_notification_call_forwarded" msgid="7102930311735433088">"Desviouse a chamada."</string>
     <string name="supp_service_notification_call_waiting" msgid="4577403881609445324">"Chamada en espera."</string>
@@ -836,6 +839,12 @@
     <string name="supp_service_over_ut_precautions_dialog_dismiss" msgid="5934541487903081652">"Ignorar"</string>
     <string name="radio_info_data_connection_enable" msgid="6183729739783252840">"Activar conexión de datos"</string>
     <string name="radio_info_data_connection_disable" msgid="6404751291511368706">"Desactivar conexión de datos"</string>
+    <string name="radio_info_apply_preferred_network_type" msgid="8828433232282314858">"Aplicar"</string>
+    <string name="radio_info_all_label" msgid="4326377691373938122">"Todos"</string>
+    <string name="radio_info_nr_label" msgid="4346984853962997752">"NR (5G)"</string>
+    <string name="radio_info_lte_label" msgid="5721318031926928485">"LTE (4G)"</string>
+    <string name="radio_info_wcdma_label" msgid="5157664869835235769">"UMTS (3G)"</string>
+    <string name="radio_info_gsm_label" msgid="2947899997551185529">"GSM (2G)"</string>
     <string name="volte_provisioned_switch_string" msgid="4812874990480336178">"Fornecemento VoLTE"</string>
     <string name="vt_provisioned_switch_string" msgid="8295542122512195979">"Videochamadas activadas"</string>
     <string name="wfc_provisioned_switch_string" msgid="3835004640321078988">"Chamadas por wifi activadas"</string>
@@ -867,6 +876,7 @@
     <string name="satellite_data_restricted_string" msgid="8729402021843670205">"Restrinxido"</string>
     <string name="satellite_data_constrained_string" msgid="4594481912792241881">"Limitado"</string>
     <string name="satellite_data_unConstrained_string" msgid="3957333012703408141">"Ilimitado"</string>
+    <string name="satellite_data_purchaseMode_string" msgid="6679321502869610051">"Modo de compra"</string>
     <string name="esos_satellite_string" msgid="7274794226125968657">"Probar o modo real eSOS por satélite (só compilación de depuración)"</string>
     <string name="esos_satellite_label" msgid="4640776617354089322">"Probar o modo real de eSOS por satélite"</string>
     <string name="satellite_enable_non_emergency_mode_string" msgid="9005332650950637932">"Probar o modo real non eSOS por satélite (só compilación de depuración)"</string>
@@ -882,7 +892,7 @@
     <string name="radio_info_ims_reg_status_not_registered" msgid="8045821447288876085">"Non rexistrado"</string>
     <string name="radio_info_ims_feature_status_available" msgid="6493200914756969292">"Dispoñible"</string>
     <string name="radio_info_ims_feature_status_unavailable" msgid="8930391136839759778">"Non dispoñible"</string>
-    <string name="radio_info_ims_reg_status" msgid="25582845222446390">"Rexistro de IMS: <xliff:g id="STATUS">%1$s</xliff:g>\nVoz por LTE: <xliff:g id="AVAILABILITY_0">%2$s</xliff:g>\nVoz por wifi: <xliff:g id="AVAILABILITY_1">%3$s</xliff:g>\nVideochamada: <xliff:g id="AVAILABILITY_2">%4$s</xliff:g>\nInterface de UT: <xliff:g id="AVAILABILITY_3">%5$s</xliff:g>"</string>
+    <string name="radio_info_ims_reg_status" msgid="6148299348990353595">"Rexistro de IMS: <xliff:g id="STATUS">%1$s</xliff:g>\nVoz por LTE: <xliff:g id="AVAILABILITY_0">%2$s</xliff:g>\nVoz por NR: <xliff:g id="AVAILABILITY_1">%3$s</xliff:g>\nVoz por varias SIM: <xliff:g id="AVAILABILITY_2">%4$s</xliff:g>\nVoz por wifi: <xliff:g id="AVAILABILITY_3">%5$s</xliff:g>\nVideochamada: <xliff:g id="AVAILABILITY_4">%6$s</xliff:g>\nInterface de UT: <xliff:g id="AVAILABILITY_5">%7$s</xliff:g>"</string>
     <string name="radioInfo_service_in" msgid="45753418231446400">"En servizo"</string>
     <string name="radioInfo_service_out" msgid="287972405416142312">"Fóra de servizo"</string>
     <string name="radioInfo_service_emergency" msgid="4763879891415016848">"Só chamadas de emerxencia"</string>
@@ -974,6 +984,7 @@
     <string name="satellite_config_version_label" msgid="1153447193166314791">"versión:"</string>
     <string name="satellite_config_version_for_skylo_label" msgid="7068241597009832840">"versión de Skylo:"</string>
     <string name="satellite_max_allowed_data_mode_label" msgid="1808484802651916339">"modo de datos máximos permitidos:"</string>
+    <string name="satellite_provider_plmn_list_label" msgid="7289533883006851963">"todos os plmns de fornecedores de satélite:"</string>
     <string name="satellite_config_version_for_starlink_label" msgid="7984209491963621773">"versión de Starlink:"</string>
     <string name="satellite_config_service_type_label" msgid="21749170241956082">"subId/plmn/servicetype:"</string>
     <string name="satellite_config_allow_access_label" msgid="3806779900418131140">"allow_access:"</string>
@@ -983,6 +994,8 @@
     <string name="nb_iot_config_viewer" msgid="1427724000750959794">"Visualizador de configuración de NB-IOT"</string>
     <string name="ims_registration_value" msgid="3195763957048314776">"Rexistro de IMS:"</string>
     <string name="voice_over_lte_value" msgid="1317318233598235658">"Voz por LTE:"</string>
+    <string name="voice_over_nr_value" msgid="6079800359344928663">"Voz por NR:"</string>
+    <string name="voice_over_xsim_value" msgid="7006166015206853203">"Voz por varias SIM:"</string>
     <string name="voice_over_wifi_value" msgid="4958925307364093356">"Voz por wifi:"</string>
     <string name="video_calling_value" msgid="156519861684819255">"Videochamadas:"</string>
     <string name="ut_interface_value" msgid="9038789989481463774">"Interface de UT:"</string>

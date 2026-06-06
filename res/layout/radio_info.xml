@@ -366,6 +366,12 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/satellite_data_unConstrained_string" />
+
+            <RadioButton
+                android:id="@+id/satellite_data_purchaseMode"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/satellite_data_purchaseMode_string" />
         </RadioGroup>
 
         <!-- ESOS -->

@@ -53,10 +53,10 @@ import com.android.internal.telephony.IccCard;
 import com.android.internal.telephony.MmiCode;
 import com.android.internal.telephony.Phone;
 import com.android.internal.telephony.PhoneFactory;
+import com.android.internal.telephony.flags.Flags;
 import com.android.phone.settings.SuppServicesUiUtil;
 import com.android.telephony.Rlog;
 
-import java.io.IOException;
 import java.util.List;
 
 /**
@@ -399,20 +399,29 @@ public class PhoneUtils {
 
         if (callsRingerMode == AudioManager.RINGER_MODE_NORMAL) {
             log("playSound : RINGER_MODE_NORMAL");
+            MediaPlayer mediaPlayer = null;
             try {
                 Uri notificationUri = RingtoneManager.getDefaultUri(
                         RingtoneManager.TYPE_NOTIFICATION);
-                MediaPlayer mediaPlayer = new MediaPlayer();
-                mediaPlayer.setDataSource(context, notificationUri);
-                AudioAttributes aa = new AudioAttributes.Builder()
-                        .setLegacyStreamType(AudioManager.STREAM_NOTIFICATION)
-                        .setUsage(AudioAttributes.USAGE_NOTIFICATION)
-                        .build();
-                mediaPlayer.setAudioAttributes(aa);
-                mediaPlayer.setLooping(false);
-                mediaPlayer.prepare();
-                mediaPlayer.start();
-            } catch (IOException e) {
+                if (notificationUri != null) {
+                    mediaPlayer = new MediaPlayer();
+                    mediaPlayer.setDataSource(context, notificationUri);
+                    AudioAttributes aa = new AudioAttributes.Builder()
+                            .setLegacyStreamType(AudioManager.STREAM_NOTIFICATION)
+                            .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                            .build();
+                    mediaPlayer.setAudioAttributes(aa);
+                    mediaPlayer.setLooping(false);
+                    mediaPlayer.setOnCompletionListener(MediaPlayer::release);
+                    mediaPlayer.prepare();
+                    mediaPlayer.start();
+                } else {
+                    log("playSound : notificationUri is null");
+                }
+            } catch (Exception e) {
+                if (mediaPlayer != null) {
+                    mediaPlayer.release();
+                }
                 log("playSound exception : " + e);
             }
         } else if (callsRingerMode == AudioManager.RINGER_MODE_VIBRATE) {
@@ -673,5 +682,28 @@ public class PhoneUtils {
         for (Phone phone : PhoneFactory.getPhones()) {
             phone.setRadioPower(enabled);
         }
+    }
+
+    /**
+     * Checks whether a password is required for Call Barring operations based on carrier config.
+     *
+     * @param subId The subscription ID.
+     * @return true if password is required, false otherwise.
+     */
+    static boolean requiresPasswordForCallBarring(int subId) {
+        if (!Flags.allowSkipPasswordValidationForCallBarring()) return true;
+        CarrierConfigManager configManager = PhoneGlobals.getInstance()
+                .getSystemService(CarrierConfigManager.class);
+        PersistableBundle carrierConfig = null;
+        if (configManager != null) {
+            carrierConfig = configManager.getConfigForSubId(subId,
+                    CarrierConfigManager.KEY_CALL_BARRING_REQUIRES_PASSWORD_BOOL);
+        }
+        boolean requiresPassword = carrierConfig == null || carrierConfig.getBoolean(
+                CarrierConfigManager.KEY_CALL_BARRING_REQUIRES_PASSWORD_BOOL, true);
+
+        Log.d(LOG_TAG, "requires Password For Call Barring: " + requiresPassword);
+
+        return requiresPassword;
     }
 }

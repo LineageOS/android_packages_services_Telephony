@@ -75,6 +75,8 @@
     <string name="phone_accounts_configure_account_settings" msgid="6622119715253196586">"একাউণ্ট ছেটিংসমূহ কনফিগাৰ কৰক"</string>
     <string name="phone_accounts_all_calling_accounts" msgid="1609600743500618823">"সকলো কলিং একাউণ্ট"</string>
     <string name="phone_accounts_all_calling_accounts_summary" msgid="2214134955430107240">"কোন কোনটো একাউণ্টে ফন কৰিব পাৰে বাছক"</string>
+    <string name="voip_call_log_integration_label" msgid="2349275524959944815">"তৃতীয় পক্ষৰ এপ্"</string>
+    <string name="voip_call_log_integration_summary" msgid="196486049335079938">"আপোনাৰ কলৰ ইতিহাসত অন্য এপ্‌সমূহক কল দেখুওৱাৰ অনুমতি দিয়ক। যদি অফ কৰা হয়, এই কলসমূহ কেৱল সেইসমূহৰ নিৰ্দিষ্ট এপ্‌সমূহতহে ওলাব।"</string>
     <string name="wifi_calling" msgid="3650509202851355742">"ৱাই-ফাই কলিং"</string>
     <string name="connection_service_default_label" msgid="7332739049855715584">"বিল্ট-ইন সংযোগ সেৱা"</string>
     <string name="voicemail" msgid="7697769412804195032">"ভইচমেইল"</string>
@@ -481,7 +483,7 @@
     <string name="delete_fdn_contact" msgid="7027405651994507077">"ফিক্সড্ ডায়েলিং নম্বৰ মচক"</string>
     <string name="deleting_fdn_contact" msgid="6872320570844460428">"ফিক্সড্ ডায়েলিং নম্বৰ মচি থকা হৈছে…"</string>
     <string name="fdn_contact_deleted" msgid="1680714996763848838">"ফিক্সড্ ডায়েলিং নম্বৰ মচা হ’ল।"</string>
-    <string name="pin2_invalid" msgid="2313954262684494442">"আপুনি ভুল পিন টাইপ কৰা কাৰণে FDN আপডে’ট কৰা নহ\'ল।"</string>
+    <string name="pin2_invalid" msgid="7366835930615792402">"পিন২ ভুল হৈছে। FDN আপডে’ট কৰা হোৱা নাই।"</string>
     <string name="fdn_invalid_number" msgid="9067189814657840439">"নম্বৰটোত<xliff:g id="FDN_NUMBER_LIMIT_LENGTH">%d</xliff:g>টাতকৈ বেছি অংক আছে বাবে FDN আপডে\'ট নহ\'ল।"</string>
     <string name="pin2_or_fdn_invalid" msgid="7542639487955868181">"FDN আপডে’ট কৰা নহ\'ল। PIN2টো ভুল আছিল বা ফ\'নটো নম্বৰটো নাকচ কৰা হৈছে।"</string>
     <string name="fdn_failed" msgid="216592346853420250">"FDN অপাৰেশ্বন বিফল হ’ল।"</string>
@@ -520,6 +522,7 @@
     <string name="label_puk2_code" msgid="2852217004288085562">"PUK2 ক\'ড দিয়ক"</string>
     <string name="fdn_enable_puk2_requested" msgid="5793652792131588041">"ভুল পাছৱৰ্ড। এতিয়া PIN2 অৱৰোধ কৰা হ’ল আকৌ চেষ্টা কৰিবলৈ PIN 2 সলনি কৰক।"</string>
     <string name="puk2_requested" msgid="6992374450720307514">"ভুল পাছৱৰ্ড। এতিয়া ছিম লক কৰা হৈছে। PUK2 লিখক।"</string>
+    <string name="pin2_blocked" msgid="1179589285280498087">"PIN2 অৱৰোধ কৰা হৈছে। অৱৰোধৰ পৰা আঁতৰাবলৈ PUK2 দিয়ক।"</string>
     <string name="puk2_blocked" msgid="3131139031779319911">"PUK2 স্থায়ীভাৱে অৱৰোধ কৰা হৈছে।"</string>
     <string name="pin2_attempts" msgid="5625178102026453023">\n"আপোনাৰ হাতত <xliff:g id="NUMBER">%d</xliff:g>টা প্ৰয়াস বাকী আছে।"</string>
     <string name="puk2_locked" msgid="6497760825455461057">"PUK2 লক কৰা আছে। আনলক কৰিবলৈ সেৱা প্ৰদানকাৰীৰ সৈতে যোগাযোগ কৰক।"</string>
@@ -606,7 +609,7 @@
     <string name="hac_mode_summary" msgid="7774989500136009881">"শ্ৰৱণ যন্ত্ৰ খাপ খুউৱাৰ সুবিধা অন কৰক"</string>
     <string name="rtt_mode_title" msgid="3075948111362818043">"প্ৰকৃত সময়ত বাৰ্তা (RTT) কল"</string>
     <string name="rtt_mode_summary" msgid="8631541375609989562">"ভইচ কল চলি থকাৰ সময়ত বাৰ্তা পঠিওৱাৰ অনুমতি দিয়ক"</string>
-    <string name="rtt_mode_more_information" msgid="587500128658756318">"RTTয়ে বধিৰ বা শ্ৰৱণশক্তি কম থকা, বাকশক্তি সম্পৰ্কীয় দিব্য়াংগ বা কল কৰোঁতে কণ্ঠস্বৰতকৈ অধিক সুবিধাৰ প্ৰয়োজন হোৱা ব্য়ক্তিসকলক সহায় কৰে।&lt;br&gt; &lt;a href=<xliff:g id="URL">http://support.google.com/mobile?p=telephony_rtt</xliff:g>&gt;অধিক জানক&lt;/a&gt;\n       &lt;br&gt;&lt;br&gt; - RTT কলসমূহক বাৰ্তাৰ ট্ৰান্সক্ৰিপ্ট হিচাপে ছেভ কৰা হয়\n       &lt;br&gt; - RTT ভিডিঅ\' কলৰ বাবে উপলব্ধ নহয়"</string>
+    <string name="rtt_mode_more_information" msgid="587500128658756318">"RTTয়ে বধিৰ বা শ্ৰৱণশক্তি কম থকা, বাকশক্তি সম্পৰ্কীয় দিব্যাংগ বা কল কৰোঁতে কণ্ঠস্বৰতকৈ অধিক সুবিধাৰ প্ৰয়োজন হোৱা ব্যক্তিসকলক সহায় কৰে।&lt;br&gt; &lt;a href=<xliff:g id="URL">http://support.google.com/mobile?p=telephony_rtt</xliff:g>&gt;অধিক জানক&lt;/a&gt;\n       &lt;br&gt;&lt;br&gt; - RTT কলসমূহক বাৰ্তাৰ ট্ৰান্সক্ৰিপ্ট হিচাপে ছেভ কৰা হয়\n       &lt;br&gt; - RTT ভিডিঅ\' কলৰ বাবে উপলব্ধ নহয়"</string>
     <string name="no_rtt_when_roaming" msgid="5268008247378355389">"টোকা: ৰ’মিঙত থাকোঁতে RTT উপলব্ধ নহয়"</string>
   <string-array name="tty_mode_entries">
     <item msgid="3238070884803849303">"TTY বন্ধ হৈ আছে"</item>
@@ -806,7 +809,7 @@
     <string name="messageCallBarring" msgid="5537730400652466912">"পাছৱৰ্ড দিয়ক"</string>
     <string name="call_barring_settings" msgid="4616607285790258919">"কল প্ৰতিবন্ধক ছেটিংসমূহ"</string>
     <string name="callFailed_NetworkBusy" msgid="5437103975842913681">"নেটৱৰ্ক ব্যস্ত। অনুগ্ৰহ কৰি কিছুসময় পাছত আকৌ কল কৰাৰ চেষ্টা কৰক।"</string>
-    <string name="callFailed_NetworkCongested" msgid="6801283142342775380">"নেটৱর্ক ব্যস্ত আছে। সহায়তাৰ বাবে আপোনাৰ ম\'বাইল অ\'পাৰেটৰৰ সৈতে যোগাযোগ কৰক।"</string>
+    <string name="callFailed_NetworkCongested" msgid="6435774140964732036">"নেটৱর্ক সম্পূৰ্ণৰূপে ব্যস্ত আছে। অনুগ্ৰহ কৰি কিছুসময়ৰ পাছত পুনৰ কল কৰাৰ চেষ্টা কৰক।"</string>
     <string name="supp_service_notification_call_deflected" msgid="4980942818105909813">"কলটো বিচ্যুত কৰা হৈছে।"</string>
     <string name="supp_service_notification_call_forwarded" msgid="7102930311735433088">"কলটো ফৰৱাৰ্ড কৰা হ’ল।"</string>
     <string name="supp_service_notification_call_waiting" msgid="4577403881609445324">"কল অপেক্ষাৰত।"</string>
@@ -836,6 +839,12 @@
     <string name="supp_service_over_ut_precautions_dialog_dismiss" msgid="5934541487903081652">"অগ্ৰাহ্য কৰক"</string>
     <string name="radio_info_data_connection_enable" msgid="6183729739783252840">"ডেটা সংযোগ সক্ৰিয় কৰক"</string>
     <string name="radio_info_data_connection_disable" msgid="6404751291511368706">"ডেটা সংযোগ নিষ্ক্ৰিয় কৰক"</string>
+    <string name="radio_info_apply_preferred_network_type" msgid="8828433232282314858">"প্ৰয়োগ কৰক"</string>
+    <string name="radio_info_all_label" msgid="4326377691373938122">"আটাইবোৰ"</string>
+    <string name="radio_info_nr_label" msgid="4346984853962997752">"NR (5G)"</string>
+    <string name="radio_info_lte_label" msgid="5721318031926928485">"LTE (4G)"</string>
+    <string name="radio_info_wcdma_label" msgid="5157664869835235769">"UMTS (3G)"</string>
+    <string name="radio_info_gsm_label" msgid="2947899997551185529">"GSM (2G)"</string>
     <string name="volte_provisioned_switch_string" msgid="4812874990480336178">"VoLTE প্ৰ’ভিজন কৰা হৈছে"</string>
     <string name="vt_provisioned_switch_string" msgid="8295542122512195979">"ভিডিঅ’ কলিং প্ৰ’ভিজন কৰা হৈছে"</string>
     <string name="wfc_provisioned_switch_string" msgid="3835004640321078988">"ৱাইফাই কলিং প্ৰ\'ভিজন কৰা হৈছে"</string>
@@ -867,6 +876,7 @@
     <string name="satellite_data_restricted_string" msgid="8729402021843670205">"প্ৰতিবন্ধিত"</string>
     <string name="satellite_data_constrained_string" msgid="4594481912792241881">"সীমিত"</string>
     <string name="satellite_data_unConstrained_string" msgid="3957333012703408141">"অসীমিত"</string>
+    <string name="satellite_data_purchaseMode_string" msgid="6679321502869610051">"ক্ৰয়ৰ ম’ড"</string>
     <string name="esos_satellite_string" msgid="7274794226125968657">"বাস্তৱিক উপগ্ৰহৰ eSOS ম’ড পৰীক্ষা কৰক (কেৱল ডিবাগ বিল্ড)"</string>
     <string name="esos_satellite_label" msgid="4640776617354089322">"বাস্তৱিক উপগ্ৰহৰ eSOS ম’ড পৰীক্ষা কৰক"</string>
     <string name="satellite_enable_non_emergency_mode_string" msgid="9005332650950637932">"বাস্তৱিক উপগ্ৰহৰ অনা eSOS ম’ড পৰীক্ষা কৰক (কেৱল ডিবাগ বিল্ড)"</string>
@@ -882,7 +892,7 @@
     <string name="radio_info_ims_reg_status_not_registered" msgid="8045821447288876085">"পঞ্জীকৃত নহয়"</string>
     <string name="radio_info_ims_feature_status_available" msgid="6493200914756969292">"উপলব্ধ"</string>
     <string name="radio_info_ims_feature_status_unavailable" msgid="8930391136839759778">"উপলব্ধ নহয়"</string>
-    <string name="radio_info_ims_reg_status" msgid="25582845222446390">"IMS পঞ্জীয়ন: <xliff:g id="STATUS">%1$s</xliff:g>\nভইচ অভাৰ LTE: <xliff:g id="AVAILABILITY_0">%2$s</xliff:g>\nভইচ অভাৰ ৱাই-ফাই: <xliff:g id="AVAILABILITY_1">%3$s</xliff:g>\nভিডিঅ’ কলিং: <xliff:g id="AVAILABILITY_2">%4$s</xliff:g>\nUT ইণ্টাৰফে’চ: <xliff:g id="AVAILABILITY_3">%5$s</xliff:g>"</string>
+    <string name="radio_info_ims_reg_status" msgid="6148299348990353595">"IMS পঞ্জীয়ন: <xliff:g id="STATUS">%1$s</xliff:g>\nভইচ অ’ভাৰ LTE: <xliff:g id="AVAILABILITY_0">%2$s</xliff:g>\nভইচ অ’ভাৰ NR: <xliff:g id="AVAILABILITY_1">%3$s</xliff:g>\nভইচ অ’ভাৰ ক্ৰছ ছিম: <xliff:g id="AVAILABILITY_2">%4$s</xliff:g>\nভইচ অ’ভাৰ ৱাইফাই: <xliff:g id="AVAILABILITY_3">%5$s</xliff:g>\nভিডিঅ’ কলিং: <xliff:g id="AVAILABILITY_4">%6$s</xliff:g>\nUT ইণ্টাৰফে’চ: <xliff:g id="AVAILABILITY_5">%7$s</xliff:g>"</string>
     <string name="radioInfo_service_in" msgid="45753418231446400">"সেৱাত আছে"</string>
     <string name="radioInfo_service_out" msgid="287972405416142312">"সেৱাত নাই"</string>
     <string name="radioInfo_service_emergency" msgid="4763879891415016848">"কেৱল জৰুৰীকালীন কল"</string>
@@ -974,6 +984,7 @@
     <string name="satellite_config_version_label" msgid="1153447193166314791">"সংস্কৰণ:"</string>
     <string name="satellite_config_version_for_skylo_label" msgid="7068241597009832840">"Skyloৰ সংস্কৰণ:"</string>
     <string name="satellite_max_allowed_data_mode_label" msgid="1808484802651916339">"সৰ্বোচ্চ অনুমোদিত ডেটা ম’ড:"</string>
+    <string name="satellite_provider_plmn_list_label" msgid="7289533883006851963">"আটাইবোৰ উপগ্ৰহ সেৱা প্ৰদানকাৰীৰ plmns:"</string>
     <string name="satellite_config_version_for_starlink_label" msgid="7984209491963621773">"Starlinkৰ সংস্কৰণ:"</string>
     <string name="satellite_config_service_type_label" msgid="21749170241956082">"subId/plmn/servicetype:"</string>
     <string name="satellite_config_allow_access_label" msgid="3806779900418131140">"allow_access:"</string>
@@ -983,6 +994,8 @@
     <string name="nb_iot_config_viewer" msgid="1427724000750959794">"NB-IOT কনফিগাৰেশ্বন ভিউৱাৰ"</string>
     <string name="ims_registration_value" msgid="3195763957048314776">"IMS পঞ্জীয়ন:"</string>
     <string name="voice_over_lte_value" msgid="1317318233598235658">"ভইচ অ’ভাৰ LTE:"</string>
+    <string name="voice_over_nr_value" msgid="6079800359344928663">"ভইচ অ’ভাৰ NR:"</string>
+    <string name="voice_over_xsim_value" msgid="7006166015206853203">"ভইচ অ’ভাৰ ক্ৰছ ছিম:"</string>
     <string name="voice_over_wifi_value" msgid="4958925307364093356">"ভইচ অ’ভাৰ ৱাই-ফাই:"</string>
     <string name="video_calling_value" msgid="156519861684819255">"ভিডিঅ’ কলিং:"</string>
     <string name="ut_interface_value" msgid="9038789989481463774">"UT ইণ্টাৰফে’চ:"</string>

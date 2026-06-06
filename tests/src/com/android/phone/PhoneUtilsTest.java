@@ -17,24 +17,38 @@
 package com.android.phone;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.eq;
 import static org.mockito.Mockito.when;
 
 import android.content.ComponentName;
+import android.os.PersistableBundle;
 import android.os.UserHandle;
+import android.platform.test.flag.junit.SetFlagsRule;
 import android.telecom.PhoneAccountHandle;
+import android.telephony.CarrierConfigManager;
 import android.telephony.SubscriptionInfo;
 import android.telephony.SubscriptionManager;
 
 import androidx.test.runner.AndroidJUnit4;
 
 import com.android.TelephonyTestBase;
+import com.android.internal.telephony.HalVersion;
+import com.android.internal.telephony.IccCard;
+import com.android.internal.telephony.flags.Flags;
 
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.Mock;
+import org.mockito.stubbing.Answer;
 
 @RunWith(AndroidJUnit4.class)
 public class PhoneUtilsTest extends TelephonyTestBase {
@@ -42,6 +56,10 @@ public class PhoneUtilsTest extends TelephonyTestBase {
     private SubscriptionManager mMockSubscriptionManager;
     @Mock
     private SubscriptionInfo mMockSubscriptionInfo;
+    @Mock
+    private IccCard mMockIccCard;
+    @Rule
+    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     private final int mPhoneAccountHandleIdInteger = 123;
     private final String mPhoneAccountHandleIdString = "123";
@@ -56,6 +74,29 @@ public class PhoneUtilsTest extends TelephonyTestBase {
         when(mMockSubscriptionManager.getActiveSubscriptionInfo(
                 eq(mPhoneAccountHandleIdInteger))).thenReturn(mMockSubscriptionInfo);
         when(mPhone.getSubId()).thenReturn(mPhoneAccountHandleIdInteger);
+        doReturn(HalVersion.UNKNOWN).when(mPhone).getHalVersion(anyInt());
+        doReturn(mMockIccCard).when(mPhone).getIccCard();
+
+        CarrierConfigManager mockConfigManager =
+                mContext.getSystemService(CarrierConfigManager.class);
+        doAnswer((Answer<Void>) invocation -> {
+            int subId = (int) invocation.getArguments()[0];
+            PersistableBundle config = (PersistableBundle) invocation.getArguments()[1];
+            if (config != null) {
+                mContext.getCarrierConfig(subId).putAll(config);
+            }
+            return null;
+        }).when(mockConfigManager).overrideConfig(anyInt(), any());
+
+        doAnswer((Answer<Void>) invocation -> {
+            int subId = (int) invocation.getArguments()[0];
+            PersistableBundle config = (PersistableBundle) invocation.getArguments()[1];
+            if (config != null) {
+                mContext.getCarrierConfig(subId).putAll(config);
+            }
+            return null;
+        }).when(mockConfigManager).overrideConfig(anyInt(), any(), anyBoolean());
+        mSetFlagsRule.enableFlags(Flags.FLAG_ALLOW_SKIP_PASSWORD_VALIDATION_FOR_CALL_BARRING);
     }
 
     @Test
@@ -85,5 +126,46 @@ public class PhoneUtilsTest extends TelephonyTestBase {
                 PSTN_CONNECTION_SERVICE_COMPONENT, mPhoneAccountHandleIdString, userHandle);
         assertEquals(phoneAccountHandleTest, PhoneUtils.makePstnPhoneAccountHandleWithId(
                 mPhoneAccountHandleIdString, userHandle));
+    }
+
+    @Test
+    public void testRequiresPasswordForCallBarring_returnsFalse() {
+        CarrierConfigManager configManager = mContext.getSystemService(CarrierConfigManager.class);
+        PersistableBundle bundle = new PersistableBundle();
+        bundle.putBoolean(CarrierConfigManager.KEY_CALL_BARRING_REQUIRES_PASSWORD_BOOL, false);
+        configManager.overrideConfig(mPhoneAccountHandleIdInteger, bundle);
+
+        assertFalse(PhoneUtils.requiresPasswordForCallBarring(mPhoneAccountHandleIdInteger));
+    }
+
+    @Test
+    public void testRequiresPasswordForCallBarring_returnsTrue() {
+        CarrierConfigManager configManager = mContext.getSystemService(CarrierConfigManager.class);
+        PersistableBundle bundle = new PersistableBundle();
+        bundle.putBoolean(CarrierConfigManager.KEY_CALL_BARRING_REQUIRES_PASSWORD_BOOL, true);
+        configManager.overrideConfig(mPhoneAccountHandleIdInteger, bundle);
+
+        assertTrue(PhoneUtils.requiresPasswordForCallBarring(mPhoneAccountHandleIdInteger));
+    }
+
+    @Test
+    public void testRequiresPasswordForCallBarring_flagDisabled_returnsTrue() {
+        mSetFlagsRule.disableFlags(Flags.FLAG_ALLOW_SKIP_PASSWORD_VALIDATION_FOR_CALL_BARRING);
+
+        CarrierConfigManager configManager = mContext.getSystemService(CarrierConfigManager.class);
+        PersistableBundle bundle = new PersistableBundle();
+        bundle.putBoolean(CarrierConfigManager.KEY_CALL_BARRING_REQUIRES_PASSWORD_BOOL, false);
+        configManager.overrideConfig(mPhoneAccountHandleIdInteger, bundle);
+
+        // Should return true regardless of the bundle value because the flag is disabled
+        assertTrue(PhoneUtils.requiresPasswordForCallBarring(mPhoneAccountHandleIdInteger));
+    }
+
+    @Test
+    public void testRequiresPasswordForCallBarring_defaultTrue() {
+        mContext.getCarrierConfig(mPhoneAccountHandleIdInteger).clear();
+
+        // No value set in bundle
+        assertTrue(PhoneUtils.requiresPasswordForCallBarring(mPhoneAccountHandleIdInteger));
     }
 }

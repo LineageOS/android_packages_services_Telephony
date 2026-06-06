@@ -64,7 +64,7 @@
     <string name="apn_settings" msgid="1978652203074756623">"Точки доступа (APN)"</string>
     <string name="settings_label" msgid="9101778088412567956">"Настройки сети"</string>
     <string name="phone_accounts" msgid="1216879437523774604">"Аккаунты для звонков"</string>
-    <string name="phone_accounts_make_calls_with" msgid="16747814788918145">"Выбрать аккаунт для звонков"</string>
+    <string name="phone_accounts_make_calls_with" msgid="16747814788918145">"Аккаунт для исходящих звонков"</string>
     <string name="phone_accounts_make_sip_calls_with" msgid="4691221006731847255">"Выбрать аккаунт для звонков через SIP"</string>
     <string name="phone_accounts_ask_every_time" msgid="6192347582666047168">"Сначала спрашивать"</string>
     <string name="phone_accounts_default_account_label" msgid="5107598881335931101">"Сеть недоступна"</string>
@@ -75,6 +75,8 @@
     <string name="phone_accounts_configure_account_settings" msgid="6622119715253196586">"Задать настройки аккаунта"</string>
     <string name="phone_accounts_all_calling_accounts" msgid="1609600743500618823">"Все аккаунты для звонков"</string>
     <string name="phone_accounts_all_calling_accounts_summary" msgid="2214134955430107240">"Выберите аккаунты, в которых можно совершать вызовы"</string>
+    <string name="voip_call_log_integration_label" msgid="2349275524959944815">"Сторонние приложения"</string>
+    <string name="voip_call_log_integration_summary" msgid="196486049335079938">"Разрешите другим приложениям показывать звонки в журнале звонков. Если эта настройка отключена, звонки показываются только в приложениях, в которых они были совершены."</string>
     <string name="wifi_calling" msgid="3650509202851355742">"Звонки по Wi-Fi"</string>
     <string name="connection_service_default_label" msgid="7332739049855715584">"Встроенная служба подключения"</string>
     <string name="voicemail" msgid="7697769412804195032">"Голосовая почта"</string>
@@ -312,7 +314,7 @@
     <string name="sim_change_data_title" msgid="9142726786345906606">"Смена SIM-карты"</string>
     <string name="sim_change_data_message" msgid="3567358694255933280">"Использовать для передачи данных по мобильной сети SIM-карту \"<xliff:g id="NEW_SIM">%1$s</xliff:g>\" (вместо \"<xliff:g id="OLD_SIM">%2$s</xliff:g>\")?"</string>
     <string name="wifi_calling_settings_title" msgid="5800018845662016507">"Звонки по Wi-Fi"</string>
-    <string name="video_calling_settings_title" msgid="342829454913266078">"Видеозвонки"</string>
+    <string name="video_calling_settings_title" msgid="342829454913266078">"Видеовызовы через оператора"</string>
     <string name="gsm_umts_options" msgid="4968446771519376808">"Параметры GSM/UMTS"</string>
     <string name="cdma_options" msgid="3669592472226145665">"Параметры CDMA"</string>
     <string name="throttle_data_usage" msgid="1944145350660420711">"Передача данных"</string>
@@ -481,7 +483,7 @@
     <string name="delete_fdn_contact" msgid="7027405651994507077">"Удалить номер ограниченного набора"</string>
     <string name="deleting_fdn_contact" msgid="6872320570844460428">"Выполняется удаление номера ограниченного набора…"</string>
     <string name="fdn_contact_deleted" msgid="1680714996763848838">"Номер ограниченного набора удален."</string>
-    <string name="pin2_invalid" msgid="2313954262684494442">"Разрешенный номер не обновлен, так как введен неверный PIN-код."</string>
+    <string name="pin2_invalid" msgid="7366835930615792402">"Неверный PIN2. Разрешенный номер не обновлен."</string>
     <string name="fdn_invalid_number" msgid="9067189814657840439">"Разрешенный номер не обновлен, так как не может содержать более <xliff:g id="FDN_NUMBER_LIMIT_LENGTH">%d</xliff:g> цифр."</string>
     <string name="pin2_or_fdn_invalid" msgid="7542639487955868181">"Список разрешенных номеров не обновлен. Указан неверный PIN2 или номер телефона."</string>
     <string name="fdn_failed" msgid="216592346853420250">"Не удалось включить FDN"</string>
@@ -520,6 +522,7 @@
     <string name="label_puk2_code" msgid="2852217004288085562">"Введите код PUK2"</string>
     <string name="fdn_enable_puk2_requested" msgid="5793652792131588041">"Неверный пароль. Код PIN2 заблокирован. Смените его, чтобы продолжить работу."</string>
     <string name="puk2_requested" msgid="6992374450720307514">"Неверный пароль. SIM-карта заблокирована. Введите код PUK2."</string>
+    <string name="pin2_blocked" msgid="1179589285280498087">"Код PIN2 заблокирован. Для разблокировки введите код PUK2."</string>
     <string name="puk2_blocked" msgid="3131139031779319911">"Код PUK2 заблокирован навсегда"</string>
     <string name="pin2_attempts" msgid="5625178102026453023">\n"Осталось попыток: <xliff:g id="NUMBER">%d</xliff:g>."</string>
     <string name="puk2_locked" msgid="6497760825455461057">"Код PUK2 заблокирован. Чтобы разблокировать его, обратитесь к оператору."</string>
@@ -806,7 +809,7 @@
     <string name="messageCallBarring" msgid="5537730400652466912">"Введите пароль"</string>
     <string name="call_barring_settings" msgid="4616607285790258919">"Настройки запрета вызовов"</string>
     <string name="callFailed_NetworkBusy" msgid="5437103975842913681">"Сеть занята. Попробуйте выполнить вызов позже."</string>
-    <string name="callFailed_NetworkCongested" msgid="6801283142342775380">"Сеть перегружена. Обратитесь за помощью к своему оператору мобильной связи."</string>
+    <string name="callFailed_NetworkCongested" msgid="6435774140964732036">"Сеть перегружена. Попробуйте позвонить позже."</string>
     <string name="supp_service_notification_call_deflected" msgid="4980942818105909813">"Абонент переадресовал вызов."</string>
     <string name="supp_service_notification_call_forwarded" msgid="7102930311735433088">"Переадресация вызова."</string>
     <string name="supp_service_notification_call_waiting" msgid="4577403881609445324">"Ожидание вызова."</string>
@@ -836,6 +839,12 @@
     <string name="supp_service_over_ut_precautions_dialog_dismiss" msgid="5934541487903081652">"Закрыть"</string>
     <string name="radio_info_data_connection_enable" msgid="6183729739783252840">"Включить передачу данных"</string>
     <string name="radio_info_data_connection_disable" msgid="6404751291511368706">"Отключить передачу данных"</string>
+    <string name="radio_info_apply_preferred_network_type" msgid="8828433232282314858">"Применить"</string>
+    <string name="radio_info_all_label" msgid="4326377691373938122">"Все"</string>
+    <string name="radio_info_nr_label" msgid="4346984853962997752">"NR (5G)"</string>
+    <string name="radio_info_lte_label" msgid="5721318031926928485">"LTE (4G)"</string>
+    <string name="radio_info_wcdma_label" msgid="5157664869835235769">"UMTS (3G)"</string>
+    <string name="radio_info_gsm_label" msgid="2947899997551185529">"GSM (2G)"</string>
     <string name="volte_provisioned_switch_string" msgid="4812874990480336178">"Синхронизация VoLTE включена"</string>
     <string name="vt_provisioned_switch_string" msgid="8295542122512195979">"Видеосвязь предоставлена"</string>
     <string name="wfc_provisioned_switch_string" msgid="3835004640321078988">"Связь по Wi-Fi предоставлена"</string>
@@ -867,6 +876,7 @@
     <string name="satellite_data_restricted_string" msgid="8729402021843670205">"Доступ ограничен"</string>
     <string name="satellite_data_constrained_string" msgid="4594481912792241881">"С ограничениями"</string>
     <string name="satellite_data_unConstrained_string" msgid="3957333012703408141">"Без ограничений"</string>
+    <string name="satellite_data_purchaseMode_string" msgid="6679321502869610051">"Режим покупки"</string>
     <string name="esos_satellite_string" msgid="7274794226125968657">"Проверка спутникового режима eSOS (только отладочная сборка)"</string>
     <string name="esos_satellite_label" msgid="4640776617354089322">"Проверка спутникового режима eSOS"</string>
     <string name="satellite_enable_non_emergency_mode_string" msgid="9005332650950637932">"Проверка спутниковой связи в режиме, отличном от eSOS (только отладочная сборка)"</string>
@@ -882,7 +892,7 @@
     <string name="radio_info_ims_reg_status_not_registered" msgid="8045821447288876085">"Не зарегистрировано"</string>
     <string name="radio_info_ims_feature_status_available" msgid="6493200914756969292">"Доступно"</string>
     <string name="radio_info_ims_feature_status_unavailable" msgid="8930391136839759778">"Недоступно"</string>
-    <string name="radio_info_ims_reg_status" msgid="25582845222446390">"Статус регистрации сервиса IMS: <xliff:g id="STATUS">%1$s</xliff:g>\nVoLTE: <xliff:g id="AVAILABILITY_0">%2$s</xliff:g>\nVoWi-Fi: <xliff:g id="AVAILABILITY_1">%3$s</xliff:g>\nВидеовызовы: <xliff:g id="AVAILABILITY_2">%4$s</xliff:g>\nUT-интерфейс: <xliff:g id="AVAILABILITY_3">%5$s</xliff:g>"</string>
+    <string name="radio_info_ims_reg_status" msgid="6148299348990353595">"Статус регистрации IMS: <xliff:g id="STATUS">%1$s</xliff:g>\nГолос по LTE: <xliff:g id="AVAILABILITY_0">%2$s</xliff:g>\nГолос по NR: <xliff:g id="AVAILABILITY_1">%3$s</xliff:g>\nГолосовые вызовы через разные SIM-карты: <xliff:g id="AVAILABILITY_2">%4$s</xliff:g>\nГолос по Wi-Fi: <xliff:g id="AVAILABILITY_3">%5$s</xliff:g>\nВидеовызовы: <xliff:g id="AVAILABILITY_4">%6$s</xliff:g>\nUT-интерфейс: <xliff:g id="AVAILABILITY_5">%7$s</xliff:g>"</string>
     <string name="radioInfo_service_in" msgid="45753418231446400">"В зоне обслуживания"</string>
     <string name="radioInfo_service_out" msgid="287972405416142312">"Вне зоны обслуживания"</string>
     <string name="radioInfo_service_emergency" msgid="4763879891415016848">"Только экстренные вызовы"</string>
@@ -974,6 +984,7 @@
     <string name="satellite_config_version_label" msgid="1153447193166314791">"версия:"</string>
     <string name="satellite_config_version_for_skylo_label" msgid="7068241597009832840">"Версия Skylo:"</string>
     <string name="satellite_max_allowed_data_mode_label" msgid="1808484802651916339">"Макс. допустимый режим данных:"</string>
+    <string name="satellite_provider_plmn_list_label" msgid="7289533883006851963">"все сети plmn операторов спутниковой связи:"</string>
     <string name="satellite_config_version_for_starlink_label" msgid="7984209491963621773">"Версия Starlink:"</string>
     <string name="satellite_config_service_type_label" msgid="21749170241956082">"subId/plmn/servicetype:"</string>
     <string name="satellite_config_allow_access_label" msgid="3806779900418131140">"allow_access:"</string>
@@ -983,6 +994,8 @@
     <string name="nb_iot_config_viewer" msgid="1427724000750959794">"Средство просмотра конфигурации NB-IOT"</string>
     <string name="ims_registration_value" msgid="3195763957048314776">"Статус регистрации сервиса IMS:"</string>
     <string name="voice_over_lte_value" msgid="1317318233598235658">"Голос по LTE:"</string>
+    <string name="voice_over_nr_value" msgid="6079800359344928663">"Голос по NR:"</string>
+    <string name="voice_over_xsim_value" msgid="7006166015206853203">"Голосовые вызовы через разные SIM-карты"</string>
     <string name="voice_over_wifi_value" msgid="4958925307364093356">"Голос по Wi-Fi:"</string>
     <string name="video_calling_value" msgid="156519861684819255">"Видеовызовы:"</string>
     <string name="ut_interface_value" msgid="9038789989481463774">"UT-интерфейс:"</string>

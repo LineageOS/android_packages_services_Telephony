@@ -60,6 +60,8 @@ public class SatelliteEntitlementResponse {
     private static final String SERVICE_TYPE_KEY = "ServiceType";
     /** list of service policy supported for the plmn*/
     private static final String SERVICE_POLICY_KEY = "ServicePolicy";
+    /** Key for checking if PLMN requires purchase. */
+    private static final String PURCHASE_CAPABLE_KEY = "PurchaseCapable";
 
     @SatelliteEntitlementResult.SatelliteEntitlementStatus private int mEntitlementStatus;
 
@@ -99,7 +101,8 @@ public class SatelliteEntitlementResponse {
      */
     public List<SatelliteNetworkInfo> getPlmnAllowed() {
         return mPlmnAllowedList.stream().map((info) -> new SatelliteNetworkInfo(info.mPlmn,
-                info.mDataPlanType, info.mAllowedServicesInfo)).collect(Collectors.toList());
+                info.mDataPlanType, info.mAllowedServicesInfo, info.mPurchaseCapable))
+                .collect(Collectors.toList());
     }
 
     /**
@@ -134,6 +137,8 @@ public class SatelliteEntitlementResponse {
                 for (int i = 0; i < jsonArray.length(); i++) {
                     String dataPlanType = jsonArray.getJSONObject(i).has(DATA_PLAN_TYPE_KEY)
                             ? jsonArray.getJSONObject(i).getString(DATA_PLAN_TYPE_KEY) : "";
+                    boolean purchaseCapable = jsonArray.getJSONObject(i).has(PURCHASE_CAPABLE_KEY)
+                            && jsonArray.getJSONObject(i).getBoolean(PURCHASE_CAPABLE_KEY);
                     Map<String, String> allowedServicesInfo = null;
                     if (jsonArray.getJSONObject(i).has(ALLOWED_SERVICES_INFO_TYPE_KEY)) {
                         allowedServicesInfo = new HashMap<>();
@@ -155,10 +160,11 @@ public class SatelliteEntitlementResponse {
                     }
                     String plmn = jsonArray.getJSONObject(i).getString(PLMN_KEY);
                     logd("parsingResponse: plmn=" + plmn + " dataplan=" + dataPlanType
-                            + " allowedServices=" + allowedServicesInfo);
+                            + " allowedServices=" + allowedServicesInfo
+                            + " purchaseCapable=" + purchaseCapable);
                     if (!TextUtils.isEmpty(plmn)) {
                         mPlmnAllowedList.add(new SatelliteNetworkInfo(
-                                plmn, dataPlanType, allowedServicesInfo));
+                                plmn, dataPlanType, allowedServicesInfo, purchaseCapable));
                     }
                 }
             }

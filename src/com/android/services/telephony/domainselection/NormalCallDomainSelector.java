@@ -17,6 +17,8 @@
 package com.android.services.telephony.domainselection;
 
 import static android.telephony.DomainSelectionService.SELECTOR_TYPE_CALLING;
+import static android.telephony.TelephonyManager.NETWORK_TYPE_LTE;
+import static android.telephony.TelephonyManager.NETWORK_TYPE_NR;
 
 import android.annotation.NonNull;
 import android.content.Context;
@@ -24,6 +26,7 @@ import android.os.Looper;
 import android.os.Message;
 import android.os.PersistableBundle;
 import android.telecom.TelecomManager;
+import android.telephony.AccessNetworkConstants;
 import android.telephony.Annotation.DisconnectCauses;
 import android.telephony.CarrierConfigManager;
 import android.telephony.DisconnectCause;
@@ -266,8 +269,8 @@ public class NormalCallDomainSelector extends DomainSelectorBase implements
     }
 
     private void notifyCsSelected(boolean checkServiceState) {
-        if (checkServiceState && isOutOfService()) {
-            loge("Cannot place call in current ServiceState: " + mServiceState.getState());
+        if (checkServiceState && !isCsVoiceCapable()) {
+            loge("Cannot place call in current state: " + mServiceState.getState());
             notifySelectionTerminated(DisconnectCause.OUT_OF_SERVICE);
             return;
         }
@@ -302,10 +305,19 @@ public class NormalCallDomainSelector extends DomainSelectorBase implements
         }
     }
 
-    private boolean isOutOfService() {
-        return (mServiceState.getState() == ServiceState.STATE_OUT_OF_SERVICE
-                || mServiceState.getState() == ServiceState.STATE_POWER_OFF
-                || mServiceState.getState() == ServiceState.STATE_EMERGENCY_ONLY);
+    private boolean isCsVoiceCapable() {
+        return mServiceState.getState() == ServiceState.STATE_IN_SERVICE
+                || isCsVoiceCapableOnPsOnlyNetwork();
+    }
+
+    private boolean isCsVoiceCapableOnPsOnlyNetwork() {
+        final NetworkRegistrationInfo regInfo = mServiceState.getNetworkRegistrationInfo(
+                NetworkRegistrationInfo.DOMAIN_PS, AccessNetworkConstants.TRANSPORT_TYPE_WWAN);
+
+        return regInfo != null
+                && regInfo.isRegistered()
+                && (regInfo.getAccessNetworkTechnology() == NETWORK_TYPE_LTE
+                        || regInfo.getAccessNetworkTechnology() == NETWORK_TYPE_NR);
     }
 
     private boolean isWpsCallSupportedByIms() {

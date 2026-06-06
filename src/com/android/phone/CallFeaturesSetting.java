@@ -57,6 +57,7 @@ import android.widget.Toast;
 import com.android.ims.ImsConfig;
 import com.android.ims.ImsException;
 import com.android.ims.ImsManager;
+import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.telephony.Phone;
 import com.android.internal.telephony.PhoneConstants;
 import com.android.internal.telephony.flags.Flags;
@@ -123,6 +124,8 @@ public class CallFeaturesSetting extends PreferenceActivity
     private SwitchPreference mButtonVibratingForMoCallAccepted;
     private SwitchPreference mButtonPlayingToneForMoCallAccepted;
     private int mCallConnectedIndicator = TelecomManager.CALL_CONNECTED_INDICATOR_NONE;
+    private boolean mIsAirplaneModeOn = false;
+    private boolean mIsCallStateIdle = true;
 
     /*
      * Click Listeners, handle click based on objects attached to UI.
@@ -142,7 +145,19 @@ public class CallFeaturesSetting extends PreferenceActivity
         }
     };
 
-    private void handleAirplaneModeChange(boolean isAirplaneModeOn) {
+    /**
+     * Handles received {@link Intent#ACTION_AIRPLANE_MODE_CHANGED} broadcast requests.
+     *
+     * Updates the state of supplementary service preferences and video/Wi-Fi calling settings
+     * based on the current airplane mode state. Some supplementary services may be disabled in
+     * airplane mode depending on the value of
+     * {@link CarrierConfigManager#KEY_DISABLE_SUPPLEMENTARY_SERVICES_IN_AIRPLANE_MODE_BOOL}.
+     * @param isAirplaneModeOn {@code true} if APM is on, {@code false} otherwise.
+     */
+    @VisibleForTesting
+    public void handleAirplaneModeChange(boolean isAirplaneModeOn) {
+        mIsAirplaneModeOn = isAirplaneModeOn;
+        updatePreferenceEnabledState();
         PersistableBundle b = null;
         if (mSubscriptionInfoHelper.hasSubId()) {
             b = PhoneGlobals.getInstance().getCarrierConfigForSubId(
@@ -181,16 +196,16 @@ public class CallFeaturesSetting extends PreferenceActivity
                     mButtonAutoRetry.isChecked() ? 1 : 0);
             return true;
         } else if (preference == mButtonVibratingForMoCallAccepted) {
-            final int prefs = mButtonVibratingForMoCallAccepted.isChecked()
+            mCallConnectedIndicator = mButtonVibratingForMoCallAccepted.isChecked()
                     ? mCallConnectedIndicator | TelecomManager.CALL_CONNECTED_INDICATOR_VIBRATION
                     : mCallConnectedIndicator & ~TelecomManager.CALL_CONNECTED_INDICATOR_VIBRATION;
-            mTelecomManager.setCallConnectedIndicatorPreference(prefs);
+            mTelecomManager.setCallConnectedIndicatorPreference(mCallConnectedIndicator);
             return true;
         } else if (preference == mButtonPlayingToneForMoCallAccepted) {
-            final int prefs = mButtonPlayingToneForMoCallAccepted.isChecked()
+            mCallConnectedIndicator = mButtonPlayingToneForMoCallAccepted.isChecked()
                     ? mCallConnectedIndicator | TelecomManager.CALL_CONNECTED_INDICATOR_TONE
                     : mCallConnectedIndicator & ~TelecomManager.CALL_CONNECTED_INDICATOR_TONE;
-            mTelecomManager.setCallConnectedIndicatorPreference(prefs);
+            mTelecomManager.setCallConnectedIndicatorPreference(mCallConnectedIndicator);
             return true;
         } else if (preference == preferenceScreen.findPreference(
                 GsmUmtsCallOptions.CALL_FORWARDING_KEY)) {
@@ -335,18 +350,22 @@ public class CallFeaturesSetting extends PreferenceActivity
         }
     }
 
+    private void updatePreferenceEnabledState() {
+        if (mEnableVideoCalling != null) {
+            mEnableVideoCalling.setEnabled(mIsCallStateIdle && !mIsAirplaneModeOn);
+        }
+        if (mButtonWifiCalling != null) {
+            mButtonWifiCalling.setEnabled(mIsCallStateIdle && !mIsAirplaneModeOn);
+        }
+    }
+
     private final class CallFeaturesTelephonyCallback extends TelephonyCallback implements
             TelephonyCallback.CallStateListener {
         @Override
         public void onCallStateChanged(int state) {
             if (DBG) log("PhoneStateListener onCallStateChanged: state is " + state);
-            boolean isCallStateIdle = state == TelephonyManager.CALL_STATE_IDLE;
-            if (mEnableVideoCalling != null) {
-                mEnableVideoCalling.setEnabled(isCallStateIdle);
-            }
-            if (mButtonWifiCalling != null) {
-                mButtonWifiCalling.setEnabled(isCallStateIdle);
-            }
+            mIsCallStateIdle = state == TelephonyManager.CALL_STATE_IDLE;
+            updatePreferenceEnabledState();
         }
     }
 
@@ -503,6 +522,9 @@ public class CallFeaturesSetting extends PreferenceActivity
         IntentFilter intentFilter =
                 new IntentFilter(Intent.ACTION_AIRPLANE_MODE_CHANGED);
         registerReceiver(mReceiver, intentFilter);
+        mIsAirplaneModeOn = Settings.Global.getInt(getContentResolver(),
+                Settings.Global.AIRPLANE_MODE_ON, 0) != 0;
+        updatePreferenceEnabledState();
     }
 
     private void updateVtWfc() {
@@ -674,5 +696,15 @@ public class CallFeaturesSetting extends PreferenceActivity
         } else {
             return getResources();
         }
+    }
+
+    @VisibleForTesting
+    public SwitchPreference getEnableVideoCallingPref() {
+        return mEnableVideoCalling;
+    }
+
+    @VisibleForTesting
+    public Preference getButtonWifiCallingPref() {
+        return mButtonWifiCalling;
     }
 }

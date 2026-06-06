@@ -32,12 +32,16 @@ import static org.mockito.Mockito.when;
 
 import android.net.Uri;
 import android.os.Bundle;
+import android.platform.test.annotations.RequiresFlagsEnabled;
+import android.platform.test.flag.junit.CheckFlagsRule;
+import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.telecom.Call;
 import android.telecom.Conference;
 import android.telecom.Connection;
 import android.telecom.PhoneAccountHandle;
 import android.telecom.StatusHints;
 import android.telecom.TelecomManager;
+import android.telecom.VideoProfile;
 import android.telephony.TelephonyManager;
 import android.testing.AndroidTestingRunner;
 
@@ -45,9 +49,11 @@ import androidx.test.filters.SmallTest;
 
 import com.android.TelephonyTestBase;
 import com.android.ims.internal.ConferenceParticipant;
+import com.android.internal.telephony.flags.Flags;
 
 import org.junit.After;
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.ArgumentCaptor;
@@ -59,6 +65,10 @@ import java.util.List;
 
 @RunWith(AndroidTestingRunner.class)
 public class ImsConferenceTest extends TelephonyTestBase {
+    @Rule
+    public final CheckFlagsRule mCheckFlagsRule =
+            DeviceFlagsValueProvider.createCheckFlagsRule();
+
     @Mock
     private TelephonyConnectionServiceProxy mMockTelephonyConnectionServiceProxy;
 
@@ -252,6 +262,56 @@ public class ImsConferenceTest extends TelephonyTestBase {
         verify(mMockTelephonyConnectionServiceProxy, times(2)).addExistingConnection(
                 any(PhoneAccountHandle.class), any(Connection.class),
                 eq(imsConference));
+    }
+
+    @Test
+    @SmallTest
+    public void testSinglePartyEmulationWithDoNotLogExtra() {
+        when(mMockTelecomAccountRegistry.isUsingSimCallManager(any(PhoneAccountHandle.class)))
+                .thenReturn(false);
+
+        ImsConference imsConference = new ImsConference(mMockTelecomAccountRegistry,
+                mMockTelephonyConnectionServiceProxy, mConferenceHost,
+                null /* phoneAccountHandle */, () -> true /* featureFlagProxy */,
+                new ImsConference.CarrierConfiguration.Builder().build());
+
+        ConferenceParticipant participant1 = new ConferenceParticipant(
+                Uri.parse("tel:6505551212"),
+                "A",
+                Uri.parse("sip:6505551212@testims.com"),
+                Connection.STATE_ACTIVE,
+                Call.Details.DIRECTION_OUTGOING);
+        ConferenceParticipant participant2 = new ConferenceParticipant(
+                Uri.parse("tel:6505551213"),
+                "A",
+                Uri.parse("sip:6505551213@testims.com"),
+                Connection.STATE_ACTIVE,
+                Call.Details.DIRECTION_INCOMING);
+
+        imsConference.handleConferenceParticipantsUpdate(mConferenceHost,
+                Arrays.asList(participant1, participant2));
+        assertEquals(2, imsConference.getNumberOfParticipants());
+
+        // Since testing isParticipantHost() mock requires a complex telephony manager/phone mock
+        // setup, we can simulate the result of createCallForExistingConnection which puts the
+        // EXTRA_DO_NOT_LOG_CALL on the host's ConferenceParticipantConnection.
+        for (Connection conn : imsConference.getConnections()) {
+            if (participant1.getHandle().equals(conn.getAddress())) {
+                Bundle b = new Bundle();
+                b.putBoolean(TelecomManager.EXTRA_DO_NOT_LOG_CALL, true);
+                conn.putExtras(b);
+            }
+        }
+
+        // Now remove participant2, leaving only participant1 (the host).
+        imsConference.handleConferenceParticipantsUpdate(mConferenceHost,
+                Arrays.asList(participant1));
+        assertEquals(0, imsConference.getNumberOfParticipants());
+
+        // Ensure the EXTRA_DO_NOT_LOG_CALL was copied to the ImsConference.
+        Bundle extras = imsConference.getExtras();
+        assertNotNull(extras);
+        assertTrue(extras.getBoolean(TelecomManager.EXTRA_DO_NOT_LOG_CALL, false));
     }
 
     /**
@@ -884,5 +944,74 @@ public class ImsConferenceTest extends TelephonyTestBase {
                         Uri.parse("tel:+8616505551234")}, null));
         assertFalse(ImsConference.isParticipantHost(null, null));
         assertFalse(ImsConference.isParticipantHost(new Uri[0], null));
+    }
+
+    /**
+     * Verifies that ImsConference correctly suppresses the WiFi status hints
+     * if the call is a Cross-SIM call, even if the underlying connection is WiFi.
+     */
+    @Test
+    @SmallTest
+    public void testStatusHintsWithCrossSim() {
+        when(mMockTelecomAccountRegistry.isUsingSimCallManager(any(PhoneAccountHandle.class)))
+                .thenReturn(false);
+
+        // Case 1: WiFi is true, Cross-SIM is true -> Status hints should be suppressed (null)
+        mConferenceHost.setIsWifi(true);
+        mConferenceHost.setIsCrossSimCall(true);
+
+        ImsConference imsConference1 = new ImsConference(mMockTelecomAccountRegistry,
+                mMockTelephonyConnectionServiceProxy, mConferenceHost,
+                null /* phoneAccountHandle */, () -> true /* featureFlagProxy */,
+                new ImsConference.CarrierConfiguration.Builder().build());
+
+        assertEquals(null, imsConference1.getStatusHints());
+
+        // Case 2: WiFi is true, Cross-SIM is false -> Status hints should NOT be null
+        mConferenceHost.setIsCrossSimCall(false);
+
+        ImsConference imsConference2 = new ImsConference(mMockTelecomAccountRegistry,
+                mMockTelephonyConnectionServiceProxy, mConferenceHost,
+                null /* phoneAccountHandle */, () -> true /* featureFlagProxy */,
+                new ImsConference.CarrierConfiguration.Builder().build());
+
+        assertNotNull(imsConference2.getStatusHints());
+    }
+
+    @Test
+    @SmallTest
+    @RequiresFlagsEnabled(Flags.FLAG_PROPAGATE_CONFERENCE_VIDEO_STATE_TO_PARTICIPANTS)
+    public void testOnVideoStateChangedPropagatesToChildren() {
+        when(mMockTelecomAccountRegistry.isUsingSimCallManager(any(PhoneAccountHandle.class)))
+                .thenReturn(false);
+
+        ImsConference imsConference = new ImsConference(mMockTelecomAccountRegistry,
+                mMockTelephonyConnectionServiceProxy, mConferenceHost,
+                null /* phoneAccountHandle */, () -> true /* featureFlagProxy */,
+                new ImsConference.CarrierConfiguration.Builder().build());
+
+        ConferenceParticipant participant1 = new ConferenceParticipant(
+                Uri.parse("tel:6505551212"),
+                "A",
+                Uri.parse("sip:6505551212@testims.com"),
+                Connection.STATE_ACTIVE,
+                Call.Details.DIRECTION_OUTGOING);
+        ConferenceParticipant participant2 = new ConferenceParticipant(
+                Uri.parse("tel:6505551213"),
+                "A",
+                Uri.parse("sip:6505551213@testims.com"),
+                Connection.STATE_ACTIVE,
+                Call.Details.DIRECTION_INCOMING);
+        imsConference.handleConferenceParticipantsUpdate(mConferenceHost,
+                Arrays.asList(participant1, participant2));
+        assertEquals(2, imsConference.getNumberOfParticipants());
+
+        int newVideoState = VideoProfile.STATE_BIDIRECTIONAL;
+        mConferenceHost.getTelephonyConnectionListeners().forEach(
+                l -> l.onVideoStateChanged(mConferenceHost, newVideoState));
+
+        for (Connection connection : imsConference.getConnections()) {
+            assertEquals(newVideoState, connection.getVideoState());
+        }
     }
 }

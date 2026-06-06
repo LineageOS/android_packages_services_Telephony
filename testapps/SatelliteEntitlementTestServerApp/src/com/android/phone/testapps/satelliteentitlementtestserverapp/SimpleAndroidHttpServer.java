@@ -23,7 +23,6 @@ import java.io.OutputStream;
 import java.io.PrintWriter;
 import java.net.ServerSocket;
 import java.net.Socket;
-import java.util.Objects;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
@@ -155,7 +154,12 @@ public class SimpleAndroidHttpServer {
                 String statusText = "Not Found";
                 // --- Basic Routing & Response ---
                 String httpResponse;
-                if (requestLine != null && ((requestLine.startsWith("GET /")
+                if (requestLine != null && requestLine.startsWith("POST /purchase-success")) {
+                    mSatelliteTestServerActivity.processPurchaseSuccess();
+                    responseBody = "{\"status\":\"success\"}";
+                    statusText = "OK";
+                    responseCode = 200;
+                } else if (requestLine != null && ((requestLine.startsWith("GET /")
                         || requestLine.startsWith("POST /")) || requestLine.startsWith(
                         "GET /index "))) {
                     if (responseCode == 200) {

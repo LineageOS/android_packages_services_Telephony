@@ -75,6 +75,8 @@
     <string name="phone_accounts_configure_account_settings" msgid="6622119715253196586">"खाता सेटिङ कन्फिगर गर्नुहोस्"</string>
     <string name="phone_accounts_all_calling_accounts" msgid="1609600743500618823">"सबै कलिङ खाताहरू"</string>
     <string name="phone_accounts_all_calling_accounts_summary" msgid="2214134955430107240">"कुन खाताहरूले कल गर्न सक्छन् चयन गर्नुहोस्"</string>
+    <string name="voip_call_log_integration_label" msgid="2349275524959944815">"तेस्रो पक्षीय एपहरू"</string>
+    <string name="voip_call_log_integration_summary" msgid="196486049335079938">"अन्य एपहरूलाई तपाईंको कल हिस्ट्रीमा कलहरू देखाउने अनुमति दिनुहोस्। तपाईंले यसलाई अफ गर्नुभयो भने यी कलहरू सम्बन्धित एपहरूमा मात्र देखिने छन्।"</string>
     <string name="wifi_calling" msgid="3650509202851355742">"Wi-Fi कलिङ"</string>
     <string name="connection_service_default_label" msgid="7332739049855715584">"निर्मित जडान सेवा"</string>
     <string name="voicemail" msgid="7697769412804195032">"भ्वाइसमेल"</string>
@@ -133,7 +135,7 @@
     <string name="cdma_call_waiting_in_ims_off" msgid="1099246114368636334">"IMS अन्तर्गत CDMA कल प्रतीक्षाको सुविधा अफ छ"</string>
     <string name="updating_title" msgid="6130548922615719689">"कल सेटिङहरू"</string>
     <string name="call_settings_admin_user_only" msgid="7238947387649986286">"कल सेटिङहरू केवल प्रशासकीय प्रयोगकर्ताद्वारा परिवर्तन गर्न सकिन्छ।"</string>
-    <string name="phone_account_settings_user_restriction" msgid="9142685151087208396">"एड्मिन वा कार्य प्रोफाइलका प्रयोगकर्ता मात्र फोनमा लिंक गरिएको खाताका सेटिङ बदल्न सक्नुहुन्छ।"</string>
+    <string name="phone_account_settings_user_restriction" msgid="9142685151087208396">"एड्मिन वा वर्क प्रोफाइलका प्रयोगकर्ता मात्र फोनमा लिंक गरिएको खाताका सेटिङ बदल्न सक्नुहुन्छ।"</string>
     <string name="phone_account_no_config_mobile_networks" msgid="7351062247756521227">"डिभाइसका मालिकले मोबाइल नेटवर्कसम्बन्धी सेटिङ परिवर्तन गर्न रोक लगाउनुभएको छ।"</string>
     <string name="call_settings_with_label" msgid="8460230435361579511">"सेटिङहरू (<xliff:g id="SUBSCRIPTIONLABEL">%s</xliff:g>)"</string>
     <string name="error_updating_title" msgid="2024290892676808965">"कल सेटिङमा त्रुटि"</string>
@@ -464,14 +466,14 @@
     <string name="playing_tone_for_outgoing_call_accepted_title" msgid="856074537423753072">"कल कनेक्ट हुँदा बज्ने टोनहरू"</string>
     <string name="playing_tone_for_outgoing_call_accepted_summary" msgid="2442128058517260047">"बहिर्गमन कल उठाइँदा बज्ने टोन प्ले गरिँदै छ"</string>
     <string name="tty_mode_not_allowed_video_call" msgid="6551976083652752815">"भिडियो कल गर्ने क्रममा TTY मोड परिवर्तन गर्न अनुमति छैन"</string>
-    <string name="menu_add" msgid="5616487894975773141">"सम्पर्क थप्नुहोस्"</string>
+    <string name="menu_add" msgid="5616487894975773141">"कन्ट्याक्ट हाल्नुहोस्"</string>
     <string name="menu_edit" msgid="3593856941552460706">"सम्पर्क सम्पादन गर्नुहोस्"</string>
     <string name="menu_delete" msgid="6326861853830546488">"सम्पर्क मेटाउनुहोस्"</string>
     <string name="menu_dial" msgid="4178537318419450012">"डायल गर्ने सम्पर्क"</string>
     <string name="get_pin2" msgid="4221654606863196332">"PIN2 प्रकार"</string>
     <string name="name" msgid="1347432469852527784">"नाम"</string>
     <string name="number" msgid="1564053487748491000">"नम्बर"</string>
-    <string name="save" msgid="983805790346099749">"बचत गर्नुहोस्"</string>
+    <string name="save" msgid="983805790346099749">"सेभ गर्नुहोस्"</string>
     <string name="add_fdn_contact" msgid="1169713422306640887">"स्थिर डायलिङ नम्बर थप्नुहोस्"</string>
     <string name="adding_fdn_contact" msgid="3112531600824361259">"स्थिर डायलिङ सम्पर्क थप्दै..."</string>
     <string name="fdn_contact_added" msgid="2840016151693394596">"स्थिर डायल गर्ने नम्बर थपियो।"</string>
@@ -481,7 +483,7 @@
     <string name="delete_fdn_contact" msgid="7027405651994507077">"स्थिर डायल गर्ने नम्बर मेट्नुहोस्"</string>
     <string name="deleting_fdn_contact" msgid="6872320570844460428">"स्थिर डायल गर्ने नम्बर मेट्दै..."</string>
     <string name="fdn_contact_deleted" msgid="1680714996763848838">"स्थिर डायल गर्ने नम्बर मेटियो।"</string>
-    <string name="pin2_invalid" msgid="2313954262684494442">"FDN अद्यावधिक भएको थिएन किनकि तपाईंले गलत PIN टाइप गर्नुभयो।"</string>
+    <string name="pin2_invalid" msgid="7366835930615792402">"गलत PIN2। FDN अपडेट गर्न सकिएन।"</string>
     <string name="fdn_invalid_number" msgid="9067189814657840439">"उक्त सङ्ख्याले <xliff:g id="FDN_NUMBER_LIMIT_LENGTH">%d</xliff:g> अङ्कको अधिकतम सीमा नाघेकाले FDN अद्यावधिक गरिएन।"</string>
     <string name="pin2_or_fdn_invalid" msgid="7542639487955868181">"FDN अद्यावधिक भएको थिएन। PIN2 गलत थियो वा फोन नम्बर अस्वीकार भएको थियो।"</string>
     <string name="fdn_failed" msgid="216592346853420250">"FDN कार्य बिफल भयो।"</string>
@@ -520,6 +522,7 @@
     <string name="label_puk2_code" msgid="2852217004288085562">"PUK2 कोड हाल्नुहोस्"</string>
     <string name="fdn_enable_puk2_requested" msgid="5793652792131588041">"पासवर्ड गलत छ। PIN2 अहिले ब्लक गरिएको छ। पिन 2 परिवर्तन, फेरि प्रयास गर्नुहोस्।"</string>
     <string name="puk2_requested" msgid="6992374450720307514">"पासवर्ड गलत छ। सिम अब ब्लक गरिएको छ। PUK2 प्रविष्टि गर्नुहोस्।"</string>
+    <string name="pin2_blocked" msgid="1179589285280498087">"PIN2 ब्लक गरिएको छ। अनब्लक गर्न PUK2 हाल्नुहोस्।"</string>
     <string name="puk2_blocked" msgid="3131139031779319911">"PUK2 स्थायी रूपमा रोक्का गरियो।"</string>
     <string name="pin2_attempts" msgid="5625178102026453023">\n" तपाईंसँग <xliff:g id="NUMBER">%d</xliff:g> प्रयास बाँकी छन्।"</string>
     <string name="puk2_locked" msgid="6497760825455461057">"SIM कार्ड PUK2 बाट लक गरिएको छ। अनलक गर्न सेवा प्रदायकलाई सम्पर्क गर्नुहोस्।"</string>
@@ -687,7 +690,7 @@
     <string name="message_decode_error" msgid="1061856591500290887">"सन्देश डिकोड गर्दा एउटा समस्या भयो।"</string>
     <string name="callFailed_cdma_activation" msgid="5392057031552253550">"SIM कार्डले तपाईँको सेवा सक्रिय गर्नुका तथा फोनको रोमिङ क्षमताहरू पनि अद्यावधिक गरिदिएको छ।"</string>
     <string name="callFailed_cdma_call_limit" msgid="1074219746093031412">"धेरै सक्रिय कलहरू छन्। कृपया कुनै नयाँ राख्नु अघि विद्यमान कलहरूलाई अन्त्य वा मर्ज गर्नुहोस्।"</string>
-    <string name="callFailed_imei_not_accepted" msgid="7257903653685147251">"जडान गर्न सकिएन, कृपया मान्य SIM कार्ड सम्मिलित गर्नुहोस्।"</string>
+    <string name="callFailed_imei_not_accepted" msgid="7257903653685147251">"जडान गर्न सकिएन, कृपया मान्य SIM कार्ड इन्सर्ट गर्नुहोस्।"</string>
     <string name="callFailed_wifi_lost" msgid="1788036730589163141">"Wi-Fi जडान विच्छेद भयो। कल समाप्त भयो।"</string>
     <string name="dialFailed_low_battery" msgid="6857904237423407056">"ब्याट्रीको चार्ज स्तर कम हुनाले तपाईं भिडियो कल गर्न सक्नुहुन्न।"</string>
     <string name="callFailed_low_battery" msgid="4056828320214416182">"ब्याट्रीको चार्ज स्तर कम हुनाले भिडियो कल बन्द भयो।"</string>
@@ -798,15 +801,15 @@
     <string name="call_barring_change_pwd_description" msgid="1274245130382054227">"कल ब्यारिङको पासवर्ड परिवर्तन गर्नुहोस्"</string>
     <string name="call_barring_change_pwd_description_disabled" msgid="2911647051915343920">"कल ब्यारिङको पासवर्ड परिवर्तन गर्न सकिँदैन"</string>
     <string name="call_barring_pwd_not_match" msgid="7638198747579019826">"पासवर्डहरू मेल खाँदैनन्"</string>
-    <string name="call_barring_right_pwd_number" msgid="3860630926460851330">"कुनै ४ अङ्कको पासवर्ड प्रविष्टि गर्नुहोस्"</string>
+    <string name="call_barring_right_pwd_number" msgid="3860630926460851330">"कुनै ४ अङ्कको पासवर्ड हाल्नुहोस्"</string>
     <string name="call_barring_change_pwd_success" msgid="1837437691277936903">"पासवर्ड परिवर्तन गरियो"</string>
     <string name="call_barring_old_pwd" msgid="5500085633281388281">"पुरानो पासवर्ड"</string>
     <string name="call_barring_new_pwd" msgid="2515524903813227732">"नयाँ पासवर्ड"</string>
     <string name="call_barring_confirm_pwd" msgid="7552526161616461858">"पासवर्ड निश्चित गर्नुहोस्"</string>
-    <string name="messageCallBarring" msgid="5537730400652466912">"पासवर्ड प्रविष्टि गर्नुहोस्"</string>
+    <string name="messageCallBarring" msgid="5537730400652466912">"पासवर्ड हाल्नुहोस्"</string>
     <string name="call_barring_settings" msgid="4616607285790258919">"कल ब्यारिङसम्बन्धी सेटिङहरू"</string>
     <string name="callFailed_NetworkBusy" msgid="5437103975842913681">"नेटवर्क व्यस्त छ। कृपया पछि फेरि कल गरी हेर्नुहोस्।"</string>
-    <string name="callFailed_NetworkCongested" msgid="6801283142342775380">"नेटवर्कका पर्याप्त स्रोतहरू छैनन्। सहायताका लागि आफ्नो मोबाइल अपरेटरसँग सम्पर्क गर्नुहोस्।"</string>
+    <string name="callFailed_NetworkCongested" msgid="6435774140964732036">"नेटवर्क व्यस्त छ। कृपया पछि फेरि कल गरी हेर्नुहोस्।"</string>
     <string name="supp_service_notification_call_deflected" msgid="4980942818105909813">"कल अर्को नम्बरमा स्थानान्तरण गरियो।"</string>
     <string name="supp_service_notification_call_forwarded" msgid="7102930311735433088">"कल फर्वार्ड गरियो।"</string>
     <string name="supp_service_notification_call_waiting" msgid="4577403881609445324">"कल प्रतीक्षामा छ।"</string>
@@ -836,6 +839,12 @@
     <string name="supp_service_over_ut_precautions_dialog_dismiss" msgid="5934541487903081652">"खारेज गर्नुहोस्"</string>
     <string name="radio_info_data_connection_enable" msgid="6183729739783252840">"डेटा जडान सक्षम पार्नुहोस्"</string>
     <string name="radio_info_data_connection_disable" msgid="6404751291511368706">"डेटा जडानलाई असक्षम पार्नुहोस्"</string>
+    <string name="radio_info_apply_preferred_network_type" msgid="8828433232282314858">"लागू गर्नुहोस्"</string>
+    <string name="radio_info_all_label" msgid="4326377691373938122">"सबै"</string>
+    <string name="radio_info_nr_label" msgid="4346984853962997752">"NR (5G)"</string>
+    <string name="radio_info_lte_label" msgid="5721318031926928485">"LTE (4G)"</string>
+    <string name="radio_info_wcdma_label" msgid="5157664869835235769">"UMTS (3G)"</string>
+    <string name="radio_info_gsm_label" msgid="2947899997551185529">"GSM (2G)"</string>
     <string name="volte_provisioned_switch_string" msgid="4812874990480336178">"VoLTE को प्रावधान सक्रिय गरिएको छ"</string>
     <string name="vt_provisioned_switch_string" msgid="8295542122512195979">"भिडियो कलिङसम्बन्धी प्रावधानलाई सक्रिय गरिएको छ"</string>
     <string name="wfc_provisioned_switch_string" msgid="3835004640321078988">"Wifi कलिङसम्बन्धी प्रावधानलाई सक्रिय गरिएको छ"</string>
@@ -867,6 +876,7 @@
     <string name="satellite_data_restricted_string" msgid="8729402021843670205">"प्रतिबन्धित"</string>
     <string name="satellite_data_constrained_string" msgid="4594481912792241881">"सीमित"</string>
     <string name="satellite_data_unConstrained_string" msgid="3957333012703408141">"असीमित"</string>
+    <string name="satellite_data_purchaseMode_string" msgid="6679321502869610051">"खरिद मोड"</string>
     <string name="esos_satellite_string" msgid="7274794226125968657">"वास्तविक स्याटेलाइट eSOS मोड परीक्षण गर्नुहोस् (डिबग बिल्ड मात्र)"</string>
     <string name="esos_satellite_label" msgid="4640776617354089322">"वास्तविक स्याटलाइटको परीक्षण गर्ने eSOS मोड"</string>
     <string name="satellite_enable_non_emergency_mode_string" msgid="9005332650950637932">"वास्तविक स्याटेलाइट eSOS बाहेकका मोड (डिबग बिल्ड मात्र) परीक्षण गर्नुहोस्"</string>
@@ -882,7 +892,7 @@
     <string name="radio_info_ims_reg_status_not_registered" msgid="8045821447288876085">"दर्ता नगरिएको"</string>
     <string name="radio_info_ims_feature_status_available" msgid="6493200914756969292">"उपलब्ध छ"</string>
     <string name="radio_info_ims_feature_status_unavailable" msgid="8930391136839759778">"उपलब्ध छैन"</string>
-    <string name="radio_info_ims_reg_status" msgid="25582845222446390">"IMS को दर्ता: <xliff:g id="STATUS">%1$s</xliff:g>\nभ्वाइस ओभर LTE: <xliff:g id="AVAILABILITY_0">%2$s</xliff:g>\nभ्वाइस ओभर WiFi: <xliff:g id="AVAILABILITY_1">%3$s</xliff:g>\nभिडियो कलिङ: <xliff:g id="AVAILABILITY_2">%4$s</xliff:g>\nUT को इन्टरफेस: <xliff:g id="AVAILABILITY_3">%5$s</xliff:g>"</string>
+    <string name="radio_info_ims_reg_status" msgid="6148299348990353595">"IMS को दर्ता: <xliff:g id="STATUS">%1$s</xliff:g>\nLTE मार्फत भ्वाइस कल: <xliff:g id="AVAILABILITY_0">%2$s</xliff:g>\nNR मार्फत भ्वाइस कल: <xliff:g id="AVAILABILITY_1">%3$s</xliff:g>\nक्रस SIM मार्फत भ्वाइस कल: <xliff:g id="AVAILABILITY_2">%4$s</xliff:g>\nWi-Fi मार्फत भ्वाइस कल: <xliff:g id="AVAILABILITY_3">%5$s</xliff:g>\nभिडियो कलिङ: <xliff:g id="AVAILABILITY_4">%6$s</xliff:g>\nUT इन्टरफेस: <xliff:g id="AVAILABILITY_5">%7$s</xliff:g>"</string>
     <string name="radioInfo_service_in" msgid="45753418231446400">"सेवामा"</string>
     <string name="radioInfo_service_out" msgid="287972405416142312">"सेवा उपलब्ध छैन"</string>
     <string name="radioInfo_service_emergency" msgid="4763879891415016848">"आपत्‌कालीन कल मात्र"</string>
@@ -974,6 +984,7 @@
     <string name="satellite_config_version_label" msgid="1153447193166314791">"संस्करण:"</string>
     <string name="satellite_config_version_for_skylo_label" msgid="7068241597009832840">"skylo को संस्करण:"</string>
     <string name="satellite_max_allowed_data_mode_label" msgid="1808484802651916339">"अधिकतम डेटा प्रयोग गर्न मिल्ने मोड:"</string>
+    <string name="satellite_provider_plmn_list_label" msgid="7289533883006851963">"स्याटलाइट सेवा प्रदायकका सबै plmn:"</string>
     <string name="satellite_config_version_for_starlink_label" msgid="7984209491963621773">"starlink को संस्करण:"</string>
     <string name="satellite_config_service_type_label" msgid="21749170241956082">"subId/plmn/servicetype:"</string>
     <string name="satellite_config_allow_access_label" msgid="3806779900418131140">"allow_access:"</string>
@@ -983,6 +994,8 @@
     <string name="nb_iot_config_viewer" msgid="1427724000750959794">"NB-IOT कन्फिगुरेसन भ्युअर"</string>
     <string name="ims_registration_value" msgid="3195763957048314776">"IMS दर्ता नम्बर:"</string>
     <string name="voice_over_lte_value" msgid="1317318233598235658">"LTE मार्फत भ्वाइस कल:"</string>
+    <string name="voice_over_nr_value" msgid="6079800359344928663">"NR मार्फत भ्वाइस कल:"</string>
+    <string name="voice_over_xsim_value" msgid="7006166015206853203">"क्रस SIM मार्फत भ्वाइस कल:"</string>
     <string name="voice_over_wifi_value" msgid="4958925307364093356">"Wi-Fi मार्फत भ्वाइस कल:"</string>
     <string name="video_calling_value" msgid="156519861684819255">"भिडियो कलिङ:"</string>
     <string name="ut_interface_value" msgid="9038789989481463774">"UT इन्टरफेस:"</string>

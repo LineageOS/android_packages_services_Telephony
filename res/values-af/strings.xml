@@ -75,7 +75,9 @@
     <string name="phone_accounts_configure_account_settings" msgid="6622119715253196586">"Stel rekeninginstellings op"</string>
     <string name="phone_accounts_all_calling_accounts" msgid="1609600743500618823">"Alle oproeprekeninge"</string>
     <string name="phone_accounts_all_calling_accounts_summary" msgid="2214134955430107240">"Kies watter rekeninge oproepe kan maak"</string>
-    <string name="wifi_calling" msgid="3650509202851355742">"Wi-Fi-oproepe"</string>
+    <string name="voip_call_log_integration_label" msgid="2349275524959944815">"Derdepartyapps"</string>
+    <string name="voip_call_log_integration_summary" msgid="196486049335079938">"Laat ander apps toe om oproepe in jou oproepgeskiedenis te wys. As dit afgeskakel is, sal hierdie oproepe net in hul spesifieke apps verskyn."</string>
+    <string name="wifi_calling" msgid="3650509202851355742">"Wi-fi-oproepe"</string>
     <string name="connection_service_default_label" msgid="7332739049855715584">"Ingeboude verbindingsdiens"</string>
     <string name="voicemail" msgid="7697769412804195032">"Stemboodskap"</string>
     <string name="voicemail_settings_with_label" msgid="4228431668214894138">"Stemboodskapdiens (<xliff:g id="SUBSCRIPTIONLABEL">%s</xliff:g>)"</string>
@@ -311,7 +313,7 @@
     <string name="sim_selection_required_pref" msgid="6985901872978341314">"Keuse vereis"</string>
     <string name="sim_change_data_title" msgid="9142726786345906606">"Verander data-SIM?"</string>
     <string name="sim_change_data_message" msgid="3567358694255933280">"Gebruik <xliff:g id="NEW_SIM">%1$s</xliff:g> pleks van <xliff:g id="OLD_SIM">%2$s</xliff:g> vir mobiele data?"</string>
-    <string name="wifi_calling_settings_title" msgid="5800018845662016507">"Wi-Fi-oproepe"</string>
+    <string name="wifi_calling_settings_title" msgid="5800018845662016507">"Wi-fi-oproepe"</string>
     <string name="video_calling_settings_title" msgid="342829454913266078">"Diensverskaffervideo-oproepe"</string>
     <string name="gsm_umts_options" msgid="4968446771519376808">"GSM//UMTS-opsies"</string>
     <string name="cdma_options" msgid="3669592472226145665">"CDMA-opsies"</string>
@@ -481,7 +483,7 @@
     <string name="delete_fdn_contact" msgid="7027405651994507077">"Vee belbeperking-nommer uit"</string>
     <string name="deleting_fdn_contact" msgid="6872320570844460428">"Verwyder belbeperking-nommer…"</string>
     <string name="fdn_contact_deleted" msgid="1680714996763848838">"Belbeperking-nommer uitgevee."</string>
-    <string name="pin2_invalid" msgid="2313954262684494442">"FDN is nie opgedateer nie omdat jy \'n verkeerde PIN ingevoer het."</string>
+    <string name="pin2_invalid" msgid="7366835930615792402">"Verkeerde PIN2. FDN is nie opgedateer nie."</string>
     <string name="fdn_invalid_number" msgid="9067189814657840439">"FDN is nie opgedateer nie, omdat die getal <xliff:g id="FDN_NUMBER_LIMIT_LENGTH">%d</xliff:g>syfers oorskry."</string>
     <string name="pin2_or_fdn_invalid" msgid="7542639487955868181">"FDN is nie bygewerk nie. Die PIN2 was verkeerd of die foonnommer is verwerp."</string>
     <string name="fdn_failed" msgid="216592346853420250">"FDN-bewerking het misluk."</string>
@@ -497,7 +499,7 @@
     <string name="newPinLabel" msgid="3585899083055354732">"Nuwe PIN"</string>
     <string name="confirmPinLabel" msgid="7783531218662473778">"Bevestig nuwe PIN"</string>
     <string name="badPin" msgid="4549286285015892321">"Die ou PIN wat jy ingevoer het, is verkeerd. Probeer weer."</string>
-    <string name="mismatchPin" msgid="1467254768290323845">"Die PIN\'s wat jy ingevoer het, stem nie ooreen nie. Probeer weer."</string>
+    <string name="mismatchPin" msgid="1467254768290323845">"Die PIN’e wat jy ingevoer het, stem nie ooreen nie. Probeer weer."</string>
     <string name="invalidPin" msgid="7363723429414001979">"Sleutel \'n PIN wat 4 to 8 nommers lank is, in."</string>
     <string name="disable_sim_pin" msgid="3112303905548613752">"Vee SIM-PIN uit"</string>
     <string name="enable_sim_pin" msgid="445461050748318980">"Stel SIM-PIN"</string>
@@ -520,6 +522,7 @@
     <string name="label_puk2_code" msgid="2852217004288085562">"Voer PUK2-kode in"</string>
     <string name="fdn_enable_puk2_requested" msgid="5793652792131588041">"Wagwoord is verkeerd. PIN2 is nou geblokkeer. Verander PIN 2 om weer te probeer."</string>
     <string name="puk2_requested" msgid="6992374450720307514">"Wagwoord is verkeerd. SIM is nou geblokkeer. Voer PUK2 in."</string>
+    <string name="pin2_blocked" msgid="1179589285280498087">"PIN2 is geblokkeer. Voer PUK2 in om te deblokkeer."</string>
     <string name="puk2_blocked" msgid="3131139031779319911">"PUK2 is permanent geblokkeer."</string>
     <string name="pin2_attempts" msgid="5625178102026453023">\n"Jy het <xliff:g id="NUMBER">%d</xliff:g> oorblywende pogings."</string>
     <string name="puk2_locked" msgid="6497760825455461057">"PUK2 is gesluit. Kontak diensverskaffer om te ontsluit."</string>
@@ -702,7 +705,7 @@
     <string name="change_pin_enter_new_pin_header" msgid="4739465616733486118">"Stel \'n nuwe PIN op"</string>
     <string name="change_pin_enter_new_pin_hint" msgid="2326038476516364210">"PIN moet <xliff:g id="MIN">%1$d</xliff:g>-<xliff:g id="MAX">%2$d</xliff:g> syfers wees."</string>
     <string name="change_pin_confirm_pin_header" msgid="2606303906320705726">"Bevestig jou PIN"</string>
-    <string name="change_pin_confirm_pins_dont_match" msgid="305164501222587215">"PIN\'s stem nie ooreen nie"</string>
+    <string name="change_pin_confirm_pins_dont_match" msgid="305164501222587215">"PIN’e stem nie ooreen nie"</string>
     <string name="change_pin_succeeded" msgid="2504705600693014403">"Stemboodskap-PIN is opgedateer"</string>
     <string name="change_pin_system_error" msgid="7772788809875146873">"Kan nie PIN stel nie"</string>
     <string name="mobile_data_status_roaming_turned_off_subtext" msgid="6840673347416227054">"Dataswerwing is afgeskakel"</string>
@@ -806,7 +809,7 @@
     <string name="messageCallBarring" msgid="5537730400652466912">"Voer wagwoord in"</string>
     <string name="call_barring_settings" msgid="4616607285790258919">"Oproepstuitinginstellings"</string>
     <string name="callFailed_NetworkBusy" msgid="5437103975842913681">"Netwerk is besig. Probeer asseblief later weer bel."</string>
-    <string name="callFailed_NetworkCongested" msgid="6801283142342775380">"Netwerk is vol. Kontak jou selfoonoperateur vir bystand."</string>
+    <string name="callFailed_NetworkCongested" msgid="6435774140964732036">"Netwerk is oorlaai. Probeer om later weer te bel."</string>
     <string name="supp_service_notification_call_deflected" msgid="4980942818105909813">"Oproep is afgelei."</string>
     <string name="supp_service_notification_call_forwarded" msgid="7102930311735433088">"Oproep is aangestuur."</string>
     <string name="supp_service_notification_call_waiting" msgid="4577403881609445324">"Oproep wag."</string>
@@ -836,6 +839,12 @@
     <string name="supp_service_over_ut_precautions_dialog_dismiss" msgid="5934541487903081652">"Weier"</string>
     <string name="radio_info_data_connection_enable" msgid="6183729739783252840">"Aktiveer dataverbinding"</string>
     <string name="radio_info_data_connection_disable" msgid="6404751291511368706">"Deaktiveer dataverbinding"</string>
+    <string name="radio_info_apply_preferred_network_type" msgid="8828433232282314858">"Pas toe"</string>
+    <string name="radio_info_all_label" msgid="4326377691373938122">"Alles"</string>
+    <string name="radio_info_nr_label" msgid="4346984853962997752">"NR (5G)"</string>
+    <string name="radio_info_lte_label" msgid="5721318031926928485">"LTE (4G)"</string>
+    <string name="radio_info_wcdma_label" msgid="5157664869835235769">"UMTS (3G)"</string>
+    <string name="radio_info_gsm_label" msgid="2947899997551185529">"GSM (2G)"</string>
     <string name="volte_provisioned_switch_string" msgid="4812874990480336178">"VoLTE-voorbereid"</string>
     <string name="vt_provisioned_switch_string" msgid="8295542122512195979">"Video-oproepe is opgestel"</string>
     <string name="wfc_provisioned_switch_string" msgid="3835004640321078988">"Wi-Fi-oproepe is opgestel"</string>
@@ -867,6 +876,7 @@
     <string name="satellite_data_restricted_string" msgid="8729402021843670205">"Beperk"</string>
     <string name="satellite_data_constrained_string" msgid="4594481912792241881">"Beperk"</string>
     <string name="satellite_data_unConstrained_string" msgid="3957333012703408141">"Onbeperk"</string>
+    <string name="satellite_data_purchaseMode_string" msgid="6679321502869610051">"Aankoopmodus"</string>
     <string name="esos_satellite_string" msgid="7274794226125968657">"Toets regte satelliet-eSOS-modus (net ontfoutingsbou)"</string>
     <string name="esos_satellite_label" msgid="4640776617354089322">"Toets regte satelliet-eSOS-modus"</string>
     <string name="satellite_enable_non_emergency_mode_string" msgid="9005332650950637932">"Toets nie-eSOS-modus vir regte satelliet (net ontfoutingsbou)"</string>
@@ -882,7 +892,7 @@
     <string name="radio_info_ims_reg_status_not_registered" msgid="8045821447288876085">"Nie geregistreer nie"</string>
     <string name="radio_info_ims_feature_status_available" msgid="6493200914756969292">"Beskikbaar"</string>
     <string name="radio_info_ims_feature_status_unavailable" msgid="8930391136839759778">"Nie beskikbaar nie"</string>
-    <string name="radio_info_ims_reg_status" msgid="25582845222446390">"IMS-registrasie: <xliff:g id="STATUS">%1$s</xliff:g>\nStem oor LTE: <xliff:g id="AVAILABILITY_0">%2$s</xliff:g>\nStem oor Wi-Fi: <xliff:g id="AVAILABILITY_1">%3$s</xliff:g>\nVideo-oproepe: <xliff:g id="AVAILABILITY_2">%4$s</xliff:g>\nUT-koppelvlak: <xliff:g id="AVAILABILITY_3">%5$s</xliff:g>"</string>
+    <string name="radio_info_ims_reg_status" msgid="6148299348990353595">"IMS-registrasie: <xliff:g id="STATUS">%1$s</xliff:g>\nStem oor LTE: <xliff:g id="AVAILABILITY_0">%2$s</xliff:g>\nStem oor NR: <xliff:g id="AVAILABILITY_1">%3$s</xliff:g>\nStem oor kruis-SIM: <xliff:g id="AVAILABILITY_2">%4$s</xliff:g>\nStem oor wi-fi: <xliff:g id="AVAILABILITY_3">%5$s</xliff:g>\nVideo-oproepe: <xliff:g id="AVAILABILITY_4">%6$s</xliff:g>\nUT-koppelvlak: <xliff:g id="AVAILABILITY_5">%7$s</xliff:g>"</string>
     <string name="radioInfo_service_in" msgid="45753418231446400">"In diens"</string>
     <string name="radioInfo_service_out" msgid="287972405416142312">"Diens is nie beskikbaar nie"</string>
     <string name="radioInfo_service_emergency" msgid="4763879891415016848">"Net noodoproepe"</string>
@@ -974,6 +984,7 @@
     <string name="satellite_config_version_label" msgid="1153447193166314791">"weergawe:"</string>
     <string name="satellite_config_version_for_skylo_label" msgid="7068241597009832840">"skylo-weergawe:"</string>
     <string name="satellite_max_allowed_data_mode_label" msgid="1808484802651916339">"maks. toegelate data-modus:"</string>
+    <string name="satellite_provider_plmn_list_label" msgid="7289533883006851963">"alle satellietverskaffers se plmn’e:"</string>
     <string name="satellite_config_version_for_starlink_label" msgid="7984209491963621773">"starlink-weergawe:"</string>
     <string name="satellite_config_service_type_label" msgid="21749170241956082">"subId/plmn/dienstipe:"</string>
     <string name="satellite_config_allow_access_label" msgid="3806779900418131140">"gee_toegang:"</string>
@@ -983,6 +994,8 @@
     <string name="nb_iot_config_viewer" msgid="1427724000750959794">"NB-IOT-opstellingbekyker"</string>
     <string name="ims_registration_value" msgid="3195763957048314776">"IMS-registrasie:"</string>
     <string name="voice_over_lte_value" msgid="1317318233598235658">"Stem oor LTE:"</string>
+    <string name="voice_over_nr_value" msgid="6079800359344928663">"Stem oor NR:"</string>
+    <string name="voice_over_xsim_value" msgid="7006166015206853203">"Stem oor kruis-SIM:"</string>
     <string name="voice_over_wifi_value" msgid="4958925307364093356">"Stem oor wi-fi:"</string>
     <string name="video_calling_value" msgid="156519861684819255">"Video-oproepe:"</string>
     <string name="ut_interface_value" msgid="9038789989481463774">"UT-koppelvlak:"</string>

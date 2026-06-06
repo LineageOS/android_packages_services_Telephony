@@ -30,7 +30,9 @@ import android.telephony.SubscriptionManager;
 import android.util.AttributeSet;
 import android.util.Log;
 
+import com.android.internal.annotations.VisibleForTesting;
 import com.android.phone.PhoneGlobals;
+import com.android.phone.PhoneInterfaceManager;
 import com.android.phone.R;
 
 import java.util.Arrays;
@@ -42,6 +44,11 @@ public class TtyModeListPreference extends ListPreference
 
     public TtyModeListPreference(Context context, AttributeSet attrs) {
         super(context, attrs);
+    }
+
+    @VisibleForTesting
+    protected PhoneInterfaceManager getPhoneInterfaceManager() {
+        return PhoneGlobals.getInstance().phoneMgr;
     }
 
     public void init() {
@@ -62,6 +69,9 @@ public class TtyModeListPreference extends ListPreference
                 Settings.Secure.putInt(getContext().getContentResolver(), Secure.PREFERRED_TTY_MODE,
                         settingsTtyMode);
             }
+        } else {
+            setEntries(getContext().getResources().getTextArray(R.array.tty_mode_entries));
+            setEntryValues(getContext().getResources().getTextArray(R.array.tty_mode_values));
         }
         setValue(Integer.toString(settingsTtyMode));
         updatePreferredTtyModeSummary(settingsTtyMode);
@@ -123,12 +133,11 @@ public class TtyModeListPreference extends ListPreference
     private boolean shouldHideHcoAndVco() {
         CarrierConfigManager carrierConfigManager =
                 getContext().getSystemService(CarrierConfigManager.class);
-        PersistableBundle config = carrierConfigManager.getConfigForSubId(
-                SubscriptionManager.getDefaultVoiceSubscriptionId());
+        final int subId = SubscriptionManager.getDefaultVoiceSubscriptionId();
+        PersistableBundle config = carrierConfigManager.getConfigForSubId(subId);
         boolean carrierShouldHideHcoVco = config != null && config.getBoolean(
                 CarrierConfigManager.KEY_HIDE_TTY_HCO_VCO_WITH_RTT_BOOL, false);
-        boolean isRttSupported = PhoneGlobals.getInstance().phoneMgr.isRttSupported(
-                SubscriptionManager.getDefaultVoiceSubscriptionId());
+        boolean isRttSupported = getPhoneInterfaceManager().isRttSupported(subId);
         return carrierShouldHideHcoVco && isRttSupported;
     }
 

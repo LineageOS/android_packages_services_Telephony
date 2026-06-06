@@ -19,3 +19,11 @@
 -keep class com.android.phone.satellite.accesscontrol.SatelliteOnDeviceAccessController {
     public boolean isSatCommunicationAllowedAtLocation(com.android.phone.satellite.accesscontrol.SatelliteOnDeviceAccessController$LocationToken);
 }
+# Keep PhoneInformationUtil methods used by tests
+-keep class com.android.phone.settings.hiddenmenu.PhoneInformationUtil {
+    public static boolean isVideoServiceAvailable(android.telephony.ims.ImsMmTelManager);
+    public static boolean isWfcServiceAvailable(android.telephony.ims.ImsMmTelManager);
+    public static boolean isVolteServiceAvailable(android.telephony.ims.ImsMmTelManager);
+    public static boolean isVonrServiceAvailable(android.telephony.ims.ImsMmTelManager);
+    public static boolean isCrossSimCallingAvailable(android.telephony.ims.ImsMmTelManager);
+}

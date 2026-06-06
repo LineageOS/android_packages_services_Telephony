@@ -15,13 +15,6 @@
  */
 package com.android.phone.settings.hiddenmenu;
 
-import static android.telephony.ims.feature.MmTelFeature.MmTelCapabilities.CAPABILITY_TYPE_VIDEO;
-import static android.telephony.ims.feature.MmTelFeature.MmTelCapabilities.CAPABILITY_TYPE_VOICE;
-import static android.telephony.ims.stub.ImsRegistrationImplBase.REGISTRATION_TECH_3G;
-import static android.telephony.ims.stub.ImsRegistrationImplBase.REGISTRATION_TECH_CROSS_SIM;
-import static android.telephony.ims.stub.ImsRegistrationImplBase.REGISTRATION_TECH_IWLAN;
-import static android.telephony.ims.stub.ImsRegistrationImplBase.REGISTRATION_TECH_LTE;
-import static android.telephony.ims.stub.ImsRegistrationImplBase.REGISTRATION_TECH_NR;
 
 import android.content.Context;
 import android.os.Bundle;
@@ -65,6 +58,8 @@ public class PhoneInformationV2FragmentIms extends Fragment {
     private TextView phoneTitle1;
     private TextView mImsRegistration;
     private TextView mVoiceOverLte;
+    private TextView mVoiceOverNr;
+    private TextView mVoiceOverCrossSim;
     private TextView mVoiceOverWiFi;
     private TextView mVideoCalling;
     private TextView mUtInterface;
@@ -114,7 +109,7 @@ public class PhoneInformationV2FragmentIms extends Fragment {
         log("onCreate: mSystemUser=" + mSystemUser);
 
         if (mSystemUser) {
-            mPhone = getPhone(SubscriptionManager.getDefaultSubscriptionId());
+            mPhone = PhoneInformationUtil.getPhone(SubscriptionManager.getDefaultSubscriptionId());
         }
         mSubId = SubscriptionManager.getDefaultSubscriptionId();
         if (mPhone != null) {
@@ -133,7 +128,7 @@ public class PhoneInformationV2FragmentIms extends Fragment {
         mTelephonyManager =
                 mContext.getSystemService(TelephonyManager.class).createForSubscriptionId(mSubId);
 
-        sPhoneIndexLabels = getPhoneIndexLabels(mTelephonyManager);
+        sPhoneIndexLabels = PhoneInformationUtil.getPhoneIndexLabels(mTelephonyManager);
 
         phoneButton0 = view.findViewById(R.id.phone_button_0);
         phoneTitle0 = view.findViewById(R.id.phone_button_0_title);
@@ -141,23 +136,15 @@ public class PhoneInformationV2FragmentIms extends Fragment {
         phoneButton1 = view.findViewById(R.id.phone_button_1);
         phoneTitle1 = view.findViewById(R.id.phone_button_1_title);
 
-        // Configure phone selection buttons based on the number of active modems.
-        if (sPhoneIndexLabels.length > 1) {
-            phoneTitle0.setText(sPhoneIndexLabels[0]);
-            phoneTitle1.setText(sPhoneIndexLabels[1]);
-            phoneButton1.setVisibility(View.VISIBLE);
-        } else if (sPhoneIndexLabels.length == 1) {
-            phoneTitle0.setText(sPhoneIndexLabels[0]);
-            phoneButton1.setVisibility(View.GONE);
-        } else {
-            phoneButton0.setVisibility(View.GONE);
-            phoneButton1.setVisibility(View.GONE);
-        }
+        PhoneInformationUtil.configurePhoneSelectionUi(phoneButton0, phoneButton1, phoneTitle0,
+                phoneTitle1, sPhoneIndexLabels);
 
         mImsManager = new ImsManager(mContext);
 
         mImsRegistration = view.findViewById(R.id.ims_registration);
         mVoiceOverLte = view.findViewById(R.id.voice_over_lte);
+        mVoiceOverNr = view.findViewById(R.id.voice_over_nr);
+        mVoiceOverCrossSim = view.findViewById(R.id.voice_over_xsim);
         mVoiceOverWiFi = view.findViewById(R.id.voice_over_wifi);
         mVideoCalling = view.findViewById(R.id.video_calling);
         mUtInterface = view.findViewById(R.id.ut_interface);
@@ -213,26 +200,6 @@ public class PhoneInformationV2FragmentIms extends Fragment {
         updateAllFields();
     }
 
-    private Phone getPhone(int subId) {
-        log("getPhone subId = " + subId);
-        Phone phone = PhoneFactory.getPhone(SubscriptionManager.getPhoneId(subId));
-        if (phone == null) {
-            log("return the default phone");
-            return PhoneFactory.getDefaultPhone();
-        }
-
-        return phone;
-    }
-
-    private static String[] getPhoneIndexLabels(TelephonyManager tm) {
-        int phones = tm.getActiveModemCount();
-        String[] labels = new String[phones];
-        for (int i = 0; i < phones; i++) {
-            labels[i] = "Phone " + i;
-        }
-        return labels;
-    }
-
     private void updatePhoneIndex() {
         log("updatePhoneIndex");
         // update the subId
@@ -265,15 +232,19 @@ public class PhoneInformationV2FragmentIms extends Fragment {
         boolean isSimValid = SubscriptionManager.isValidSubscriptionId(mSubId);
         boolean isImsRegistered = isSimValid && mTelephonyManager.isImsRegistered();
         boolean availableVolte = false;
+        boolean availableVonr = false;
+        boolean availableCrossSim = false;
         boolean availableWfc = false;
         boolean availableVt = false;
         AtomicBoolean availableUt = new AtomicBoolean(false);
 
         if (isSimValid) {
             ImsMmTelManager imsMmTelManager = mImsManager.getImsMmTelManager(mSubId);
-            availableVolte = isVoiceServiceAvailable(imsMmTelManager);
-            availableVt = isVideoServiceAvailable(imsMmTelManager);
-            availableWfc = isWfcServiceAvailable(imsMmTelManager);
+            availableVolte = PhoneInformationUtil.isVolteServiceAvailable(imsMmTelManager);
+            availableVonr = PhoneInformationUtil.isVonrServiceAvailable(imsMmTelManager);
+            availableCrossSim = PhoneInformationUtil.isCrossSimCallingAvailable(imsMmTelManager);
+            availableVt = PhoneInformationUtil.isVideoServiceAvailable(imsMmTelManager);
+            availableWfc = PhoneInformationUtil.isWfcServiceAvailable(imsMmTelManager);
             CountDownLatch latch = new CountDownLatch(1);
             try {
                 HandlerThread handlerThread = new HandlerThread("PhoneInfoIms");
@@ -297,86 +268,11 @@ public class PhoneInformationV2FragmentIms extends Fragment {
 
         mImsRegistration.setText((isImsRegistered ? REGISTERED : NOT_REGISTERED));
         mVoiceOverLte.setText((availableVolte ? AVAILABLE : UNAVAILABLE));
+        mVoiceOverNr.setText((availableVonr ? AVAILABLE : UNAVAILABLE));
+        mVoiceOverCrossSim.setText((availableCrossSim ? AVAILABLE : UNAVAILABLE));
         mVoiceOverWiFi.setText((availableWfc ? AVAILABLE : UNAVAILABLE));
         mVideoCalling.setText((availableVt ? AVAILABLE : UNAVAILABLE));
         mUtInterface.setText((availableUt.get() ? AVAILABLE : UNAVAILABLE));
-    }
-
-    private boolean isVoiceServiceAvailable(ImsMmTelManager imsMmTelManager) {
-        if (imsMmTelManager == null) {
-            log("isVoiceServiceAvailable: ImsMmTelManager is null");
-            return false;
-        }
-
-        final int[] radioTechs = {
-            REGISTRATION_TECH_LTE,
-            REGISTRATION_TECH_CROSS_SIM,
-            REGISTRATION_TECH_NR,
-            REGISTRATION_TECH_3G
-        };
-
-        boolean isAvailable = false;
-        for (int tech : radioTechs) {
-            try {
-                isAvailable |= imsMmTelManager.isAvailable(CAPABILITY_TYPE_VOICE, tech);
-                if (isAvailable) {
-                    break;
-                }
-            } catch (Exception e) {
-                log("isVoiceServiceAvailable: exception " + e.getMessage());
-            }
-        }
-
-        log("isVoiceServiceAvailable: " + isAvailable);
-        return isAvailable;
-    }
-
-    private boolean isVideoServiceAvailable(ImsMmTelManager imsMmTelManager) {
-        if (imsMmTelManager == null) {
-            log("isVideoServiceAvailable: ImsMmTelManager is null");
-            return false;
-        }
-
-        final int[] radioTechs = {
-            REGISTRATION_TECH_LTE,
-            REGISTRATION_TECH_IWLAN,
-            REGISTRATION_TECH_CROSS_SIM,
-            REGISTRATION_TECH_NR,
-            REGISTRATION_TECH_3G
-        };
-
-        boolean isAvailable = false;
-        for (int tech : radioTechs) {
-            try {
-                isAvailable |= imsMmTelManager.isAvailable(CAPABILITY_TYPE_VIDEO, tech);
-                if (isAvailable) {
-                    break;
-                }
-            } catch (Exception e) {
-                log("isVideoServiceAvailable: exception " + e.getMessage());
-            }
-        }
-
-        log("isVideoServiceAvailable: " + isAvailable);
-        return isAvailable;
-    }
-
-    private boolean isWfcServiceAvailable(ImsMmTelManager imsMmTelManager) {
-        if (imsMmTelManager == null) {
-            log("isWfcServiceAvailable: ImsMmTelManager is null");
-            return false;
-        }
-
-        boolean isAvailable = false;
-        try {
-            isAvailable =
-                    imsMmTelManager.isAvailable(CAPABILITY_TYPE_VOICE, REGISTRATION_TECH_IWLAN);
-        } catch (Exception e) {
-            log("isWfcServiceAvailable: exception " + e.getMessage());
-        }
-
-        log("isWfcServiceAvailable: " + isAvailable);
-        return isAvailable;
     }
 
     private static void log(String s) {

@@ -75,6 +75,8 @@
     <string name="phone_accounts_configure_account_settings" msgid="6622119715253196586">"Konfigurácia nastavení účtu"</string>
     <string name="phone_accounts_all_calling_accounts" msgid="1609600743500618823">"Všetky telefónne účty"</string>
     <string name="phone_accounts_all_calling_accounts_summary" msgid="2214134955430107240">"Výber účtov, pomocou ktorých bude možné telefonovať"</string>
+    <string name="voip_call_log_integration_label" msgid="2349275524959944815">"Aplikácie tretích strán"</string>
+    <string name="voip_call_log_integration_summary" msgid="196486049335079938">"Povoľte ostatným aplikáciám zobrazovať hovory v histórii hovorov. Ak je táto možnosť vypnutá, tieto hovory sa budú zobrazovať iba v príslušných aplikáciách."</string>
     <string name="wifi_calling" msgid="3650509202851355742">"Volanie cez Wi‑Fi"</string>
     <string name="connection_service_default_label" msgid="7332739049855715584">"Vstavaná služba pripojenia"</string>
     <string name="voicemail" msgid="7697769412804195032">"Hlasová schránka"</string>
@@ -126,7 +128,7 @@
     <string name="disable_cfnrc_forbidden" msgid="775348748084726890">"Váš operátor neumožňuje zakázanie presmerovaní, keď je telefón nedostupný."</string>
     <string name="registration_cf_forbidden" msgid="4386482610771190420">"Váš operátor nepodporuje presmerovanie hovorov."</string>
     <string name="cdma_call_waiting" msgid="4565070960879673216">"Chcete zapnúť funkciu Čakajúci hovor?"</string>
-    <string name="enable_cdma_call_waiting_setting" msgid="5906811747921744307">"Počas hovoru budete dostávať upozornenia na prichádzajúce hovory"</string>
+    <string name="enable_cdma_call_waiting_setting" msgid="5906811747921744307">"Počas volania budete dostávať upozornenia na prichádzajúce hovory"</string>
     <string name="enable_cdma_cw" msgid="811047045863422232">"Zapnúť"</string>
     <string name="disable_cdma_cw" msgid="7119290446496301734">"Zrušiť"</string>
     <string name="cdma_call_waiting_in_ims_on" msgid="6390979414188659218">"CDMA – čakajúci hovor službe IMS – zapnuté"</string>
@@ -182,10 +184,10 @@
     <string name="register_on_network" msgid="4194770527833960423">"Prebieha registrácia v sieti <xliff:g id="NETWORK">%s</xliff:g>..."</string>
     <string name="not_allowed" msgid="8541221928746104798">"Vaša SIM karta nepovoľuje pripojenie k tejto sieti."</string>
     <string name="connect_later" msgid="1950138106010005425">"V tejto chvíli sa nedá pripojiť k sieti. Skúste to neskôr."</string>
-    <string name="registration_done" msgid="5337407023566953292">"Prihlásenie k sieti prebehlo úspešne."</string>
+    <string name="registration_done" msgid="5337407023566953292">"Prihlásenie k sieti prebehlo úspešne."</string>
     <string name="already_auto" msgid="8607068290733079336">"Už v automatickom výbere"</string>
     <string name="select_automatically" msgid="779750291257872651">"Vybrať sieť automaticky"</string>
-    <string name="manual_mode_disallowed_summary" msgid="3970048592179890197">"Nedostupné, ak ste pripojený/-á k sieti %1$s"</string>
+    <string name="manual_mode_disallowed_summary" msgid="3970048592179890197">"Nedostupné, ak ste pripojený k sieti %1$s"</string>
     <string name="network_select_title" msgid="4117305053881611988">"Sieť"</string>
     <string name="register_automatically" msgid="3907580547590554834">"Automatická registrácia..."</string>
     <string name="preferred_network_mode_title" msgid="5253395265169539830">"Preferovaný typ siete"</string>
@@ -312,7 +314,7 @@
     <string name="sim_change_data_title" msgid="9142726786345906606">"Zmeniť SIM kartu pre dáta?"</string>
     <string name="sim_change_data_message" msgid="3567358694255933280">"Chcete na mobilné dáta používať SIM kartu <xliff:g id="NEW_SIM">%1$s</xliff:g> (namiesto <xliff:g id="OLD_SIM">%2$s</xliff:g>)?"</string>
     <string name="wifi_calling_settings_title" msgid="5800018845662016507">"Volanie cez Wi‑Fi"</string>
-    <string name="video_calling_settings_title" msgid="342829454913266078">"Videohovory prostredníctvom operátora"</string>
+    <string name="video_calling_settings_title" msgid="342829454913266078">"Videohovory cez operátora"</string>
     <string name="gsm_umts_options" msgid="4968446771519376808">"Možnosti GSM/UMTS"</string>
     <string name="cdma_options" msgid="3669592472226145665">"Možnosti CDMA"</string>
     <string name="throttle_data_usage" msgid="1944145350660420711">"Spotreba dát"</string>
@@ -405,13 +407,13 @@
     <string name="eo_enable" msgid="107713355461019817">"Pracovné príležitosti povolené"</string>
     <string name="eo_disable" msgid="3955421278929647485">"Pracovné príležitosti zakázané"</string>
     <string name="enable_disable_mhh" msgid="715930476289202466">"Lekárstvo, zdravie a nemocnica"</string>
-    <string name="mhh_enable" msgid="7224396815285147008">"Lekárstvo, zdravie a nemocnica povolené"</string>
-    <string name="mhh_disable" msgid="5503643028885686265">"Lekárstvo, zdravie a nemocnica zakázané"</string>
+    <string name="mhh_enable" msgid="7224396815285147008">"Lekárstvo, zdravie a nemocnica povolené"</string>
+    <string name="mhh_disable" msgid="5503643028885686265">"Lekárstvo, zdravie a nemocnica zakázané"</string>
     <string name="enable_disable_technology_news" msgid="2794845609698078400">"Technologické správy"</string>
     <string name="technology_news_enable" msgid="1908991199492598311">"Technologické správy povolené"</string>
     <string name="technology_news_disable" msgid="8388582607149800889">"Technologické správy zakázané"</string>
     <string name="enable_disable_multi_category" msgid="5958248155437940625">"Viac kategórií"</string>
-    <string name="multi_category_enable" msgid="4531915767817483960">"Viac kategórií povolených"</string>
+    <string name="multi_category_enable" msgid="4531915767817483960">"Viac povolených kategórií"</string>
     <string name="multi_category_disable" msgid="6325934413701238104">"Viacero kategórií zakázané"</string>
     <string name="network_recommended" msgid="3444321100580250926">" (odporúčané)"</string>
     <string name="network_lte" msgid="7206879277095094280">"LTE (odporúčané)"</string>
@@ -481,7 +483,7 @@
     <string name="delete_fdn_contact" msgid="7027405651994507077">"Odstrániť povolené číslo"</string>
     <string name="deleting_fdn_contact" msgid="6872320570844460428">"Odstraňuje sa povolené číslo…"</string>
     <string name="fdn_contact_deleted" msgid="1680714996763848838">"Povolené číslo bolo odstránené."</string>
-    <string name="pin2_invalid" msgid="2313954262684494442">"Povolené čísla neboli aktualizované. Zadali ste nesprávny kód PIN."</string>
+    <string name="pin2_invalid" msgid="7366835930615792402">"Nesprávny kód PIN2. Režim povolených čísel nebol aktualizovaný."</string>
     <string name="fdn_invalid_number" msgid="9067189814657840439">"Režim povolených čísel nebol aktualizovaný, pretože číslo obsahuje viac než maximálny počet povolených číslic (<xliff:g id="FDN_NUMBER_LIMIT_LENGTH">%d</xliff:g>)."</string>
     <string name="pin2_or_fdn_invalid" msgid="7542639487955868181">"Povolené čísla neboli aktualizované. Kód PIN2 je nesprávny alebo bolo telefónne číslo odmietnuté."</string>
     <string name="fdn_failed" msgid="216592346853420250">"Operácia s povolenými číslami zlyhala."</string>
@@ -506,7 +508,7 @@
     <string name="disable_pin_ok" msgid="888505244389647754">"Kód PIN bol vymazaný"</string>
     <string name="pin_failed" msgid="4527347792881939652">"Kód PIN je nesprávny"</string>
     <string name="pin_changed" msgid="7291153750090452808">"Kód PIN bola aktualizovaný"</string>
-    <string name="puk_requested" msgid="2061337960609806851">"Heslo je nesprávne. Kód PIN je teraz blokovaný. Požaduje sa kód PUK."</string>
+    <string name="puk_requested" msgid="2061337960609806851">"Heslo je nesprávne. Kód PIN bol zablokovaný. Požaduje sa kód PUK."</string>
     <string name="enter_pin2_text" msgid="7266379426804295979">"PIN2"</string>
     <string name="oldPin2Label" msgid="4648543187859997203">"Pôvodný kód PIN2"</string>
     <string name="newPin2Label" msgid="1840905981784453939">"Nový kód PIN2"</string>
@@ -520,6 +522,7 @@
     <string name="label_puk2_code" msgid="2852217004288085562">"Zadajte kód PUK2"</string>
     <string name="fdn_enable_puk2_requested" msgid="5793652792131588041">"Heslo je nesprávne. Kód PIN2 bol zablokovaný. Ak to chcete skúsiť znova, zmeňte kód PIN 2."</string>
     <string name="puk2_requested" msgid="6992374450720307514">"Heslo je nesprávne. SIM karta bola uzamknutá. Zadajte kód PUK2."</string>
+    <string name="pin2_blocked" msgid="1179589285280498087">"Kód PIN2 je zablokovaný. Odblokujete ho zadaním kódu PUK2."</string>
     <string name="puk2_blocked" msgid="3131139031779319911">"Kód PUK2 je natrvalo blokovaný."</string>
     <string name="pin2_attempts" msgid="5625178102026453023">\n"Zostávajú vám pokusy (počet: <xliff:g id="NUMBER">%d</xliff:g>)"</string>
     <string name="puk2_locked" msgid="6497760825455461057">"SIM karta je blokovaná kódom PUK2. Ak ju chcete odblokovať, kontaktujte poskytovateľa služieb."</string>
@@ -604,7 +607,7 @@
     <string name="failedToImportSingleContactMsg" msgid="228095510489830266">"Kontakt sa nepodarilo importovať"</string>
     <string name="hac_mode_title" msgid="4127986689621125468">"Načúvadlá"</string>
     <string name="hac_mode_summary" msgid="7774989500136009881">"Zapnúť kompatibilitu s načúvadlom"</string>
-    <string name="rtt_mode_title" msgid="3075948111362818043">"Posielanie okamžitého textu (RTT) počas hovorov"</string>
+    <string name="rtt_mode_title" msgid="3075948111362818043">"Hovor s okamžitým textom"</string>
     <string name="rtt_mode_summary" msgid="8631541375609989562">"Povoliť posielanie správ počas hlasového hovoru"</string>
     <string name="rtt_mode_more_information" msgid="587500128658756318">"Okamžitý text pomáha volajúcim, ktorí nepočujú, majú problémy so sluchom, rečovú poruchu alebo potrebujú viac ako samotný hlas.&lt;br&gt; &lt;a href=<xliff:g id="URL">http://support.google.com/mobile?p=telephony_rtt</xliff:g>&gt;Ďalšie informácie&lt;/a&gt;\n       &lt;br&gt;&lt;br&gt; – Okamžitý text poslaný počas hovoru sa uloží ako prepis správ\n       &lt;br&gt; – Okamžitý text nie je k dispozícii počas videohovorov"</string>
     <string name="no_rtt_when_roaming" msgid="5268008247378355389">"Poznámka: Okamžitý text nie je počas roamingu k dispozícii."</string>
@@ -627,7 +630,7 @@
     <string name="ota_hfa_activation_title" msgid="3300556778212729671">"Prebieha aktivácia..."</string>
     <string name="ota_hfa_activation_dialog_message" msgid="7921718445773342996">"V telefóne prebieha aktivácia mobilnej dátovej služby.\n\nMôže to trvať až 5 minút."</string>
     <string name="ota_skip_activation_dialog_title" msgid="7666611236789203797">"Preskočiť aktiváciu?"</string>
-    <string name="ota_skip_activation_dialog_message" msgid="6691722887019708713">"Ak preskočíte aktiváciu, nemôžete volať ani sa pripájať k mobilným dátovým sieťam (môžete sa ale pripojiť k sieťam Wi‑Fi). Ak svoj telefón neaktivujete, bude sa pri každom zapnutí zobrazovať výzva na aktiváciu."</string>
+    <string name="ota_skip_activation_dialog_message" msgid="6691722887019708713">"Ak preskočíte aktiváciu, nebudete môcť uskutočňovať hovory ani sa pripájať k mobilným dátovým sieťam (môžete sa ale pripojiť k sieťam Wi‑Fi). Ak svoj telefón neaktivujete, bude sa pri každom zapnutí zobrazovať výzva na aktiváciu."</string>
     <string name="ota_skip_activation_dialog_skip_label" msgid="5908029466817825633">"Preskočiť"</string>
     <string name="ota_activate" msgid="7939695753665438357">"Aktivovať"</string>
     <string name="ota_title_activate_success" msgid="1272135024761004889">"Telefón je aktivovaný."</string>
@@ -806,7 +809,7 @@
     <string name="messageCallBarring" msgid="5537730400652466912">"Zadajte heslo"</string>
     <string name="call_barring_settings" msgid="4616607285790258919">"Nastavenia blokovania hovorov"</string>
     <string name="callFailed_NetworkBusy" msgid="5437103975842913681">"Sieť je zaneprázdnená. Skúste svoj hovor zopakovať neskôr."</string>
-    <string name="callFailed_NetworkCongested" msgid="6801283142342775380">"Sieť je zahltená. O pomoc požiadajte svojho mobilného operátora."</string>
+    <string name="callFailed_NetworkCongested" msgid="6435774140964732036">"Sieť je zahltená. Skúste svoj hovor zopakovať neskôr."</string>
     <string name="supp_service_notification_call_deflected" msgid="4980942818105909813">"Hovor bol odklonený."</string>
     <string name="supp_service_notification_call_forwarded" msgid="7102930311735433088">"Hovor bol presmerovaný."</string>
     <string name="supp_service_notification_call_waiting" msgid="4577403881609445324">"Hovor čaká."</string>
@@ -836,6 +839,12 @@
     <string name="supp_service_over_ut_precautions_dialog_dismiss" msgid="5934541487903081652">"Zavrieť"</string>
     <string name="radio_info_data_connection_enable" msgid="6183729739783252840">"Povoliť dátové pripojenie"</string>
     <string name="radio_info_data_connection_disable" msgid="6404751291511368706">"Zakázať dátové pripojenie"</string>
+    <string name="radio_info_apply_preferred_network_type" msgid="8828433232282314858">"Použiť"</string>
+    <string name="radio_info_all_label" msgid="4326377691373938122">"Všetky"</string>
+    <string name="radio_info_nr_label" msgid="4346984853962997752">"NR (5G)"</string>
+    <string name="radio_info_lte_label" msgid="5721318031926928485">"LTE (4G)"</string>
+    <string name="radio_info_wcdma_label" msgid="5157664869835235769">"UMTS (3G)"</string>
+    <string name="radio_info_gsm_label" msgid="2947899997551185529">"GSM (2G)"</string>
     <string name="volte_provisioned_switch_string" msgid="4812874990480336178">"Poskytované VoLTE"</string>
     <string name="vt_provisioned_switch_string" msgid="8295542122512195979">"Poskytované videohovory"</string>
     <string name="wfc_provisioned_switch_string" msgid="3835004640321078988">"Poskytované volanie cez Wi‑Fi"</string>
@@ -867,6 +876,7 @@
     <string name="satellite_data_restricted_string" msgid="8729402021843670205">"Zakázané"</string>
     <string name="satellite_data_constrained_string" msgid="4594481912792241881">"Obmedzené"</string>
     <string name="satellite_data_unConstrained_string" msgid="3957333012703408141">"Neobmedzené"</string>
+    <string name="satellite_data_purchaseMode_string" msgid="6679321502869610051">"Režim nákupu"</string>
     <string name="esos_satellite_string" msgid="7274794226125968657">"Testovať režim pomoci v tiesni cez skutočné satelity (iba ladiaca zostava)"</string>
     <string name="esos_satellite_label" msgid="4640776617354089322">"Testovať režim pomoci v tiesni"</string>
     <string name="satellite_enable_non_emergency_mode_string" msgid="9005332650950637932">"Testovať štandardný režim cez skutočné satelity (iba ladiaca zostava)"</string>
@@ -879,10 +889,10 @@
     <string name="radioInfo_menu_getIMS" msgid="1950869267853198232">"Stav služby IMS"</string>
     <string name="radio_info_ims_reg_status_title" msgid="6875885401313992007">"Stav IMS"</string>
     <string name="radio_info_ims_reg_status_registered" msgid="7095182114078864326">"Registrované"</string>
-    <string name="radio_info_ims_reg_status_not_registered" msgid="8045821447288876085">"Bez registrácie"</string>
+    <string name="radio_info_ims_reg_status_not_registered" msgid="8045821447288876085">"Neregistrované"</string>
     <string name="radio_info_ims_feature_status_available" msgid="6493200914756969292">"K dispozícii"</string>
     <string name="radio_info_ims_feature_status_unavailable" msgid="8930391136839759778">"Nie je k dispozícii"</string>
-    <string name="radio_info_ims_reg_status" msgid="25582845222446390">"Registrácia IMS: <xliff:g id="STATUS">%1$s</xliff:g>\nHlas cez LTE: <xliff:g id="AVAILABILITY_0">%2$s</xliff:g>\nHlas cez Wi‑Fi: <xliff:g id="AVAILABILITY_1">%3$s</xliff:g>\nVideohovory: <xliff:g id="AVAILABILITY_2">%4$s</xliff:g>\nRozhranie UT: <xliff:g id="AVAILABILITY_3">%5$s</xliff:g>"</string>
+    <string name="radio_info_ims_reg_status" msgid="6148299348990353595">"Registrácia IMS: <xliff:g id="STATUS">%1$s</xliff:g>\nHlas cez LTE: <xliff:g id="AVAILABILITY_0">%2$s</xliff:g>\nHlas cez NR: <xliff:g id="AVAILABILITY_1">%3$s</xliff:g>\nHlas cez Cross SIM: <xliff:g id="AVAILABILITY_2">%4$s</xliff:g>\nHlas cez Wi‑Fi: <xliff:g id="AVAILABILITY_3">%5$s</xliff:g>\nVideohovory: <xliff:g id="AVAILABILITY_4">%6$s</xliff:g>\nRozhranie UT: <xliff:g id="AVAILABILITY_5">%7$s</xliff:g>"</string>
     <string name="radioInfo_service_in" msgid="45753418231446400">"V prevádzke"</string>
     <string name="radioInfo_service_out" msgid="287972405416142312">"Mimo prevádzky"</string>
     <string name="radioInfo_service_emergency" msgid="4763879891415016848">"Len tiesňové volania"</string>
@@ -974,6 +984,7 @@
     <string name="satellite_config_version_label" msgid="1153447193166314791">"verzia:"</string>
     <string name="satellite_config_version_for_skylo_label" msgid="7068241597009832840">"verzia služby Skylo:"</string>
     <string name="satellite_max_allowed_data_mode_label" msgid="1808484802651916339">"režim maximálneho povoleného objemu dát:"</string>
+    <string name="satellite_provider_plmn_list_label" msgid="7289533883006851963">"všetci poskytovatelia satelitného pripojenia plmns:"</string>
     <string name="satellite_config_version_for_starlink_label" msgid="7984209491963621773">"verzia služby Starlink:"</string>
     <string name="satellite_config_service_type_label" msgid="21749170241956082">"subId/plmn/servicetype:"</string>
     <string name="satellite_config_allow_access_label" msgid="3806779900418131140">"povoliť prístup:"</string>
@@ -983,6 +994,8 @@
     <string name="nb_iot_config_viewer" msgid="1427724000750959794">"Zobrazenie konfigurácie NB‑IOT"</string>
     <string name="ims_registration_value" msgid="3195763957048314776">"Registrácia IMS:"</string>
     <string name="voice_over_lte_value" msgid="1317318233598235658">"Hlas cez LTE"</string>
+    <string name="voice_over_nr_value" msgid="6079800359344928663">"Hlas cez NR:"</string>
+    <string name="voice_over_xsim_value" msgid="7006166015206853203">"Hlas cez Cross SIM:"</string>
     <string name="voice_over_wifi_value" msgid="4958925307364093356">"Hlas cez Wi‑Fi"</string>
     <string name="video_calling_value" msgid="156519861684819255">"Videohovory:"</string>
     <string name="ut_interface_value" msgid="9038789989481463774">"Rozhranie UT:"</string>

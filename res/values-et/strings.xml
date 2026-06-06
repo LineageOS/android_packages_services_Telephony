@@ -64,7 +64,7 @@
     <string name="apn_settings" msgid="1978652203074756623">"Pääsupunktide nimed"</string>
     <string name="settings_label" msgid="9101778088412567956">"Võrguseaded"</string>
     <string name="phone_accounts" msgid="1216879437523774604">"Kõnekontod"</string>
-    <string name="phone_accounts_make_calls_with" msgid="16747814788918145">"Kõnede tegemine kontoga"</string>
+    <string name="phone_accounts_make_calls_with" msgid="16747814788918145">"Kõnede tegemise konto"</string>
     <string name="phone_accounts_make_sip_calls_with" msgid="4691221006731847255">"SIP-kõnede tegemine kontoga"</string>
     <string name="phone_accounts_ask_every_time" msgid="6192347582666047168">"Küsi esmalt"</string>
     <string name="phone_accounts_default_account_label" msgid="5107598881335931101">"Ühtegi võrku pole saadaval"</string>
@@ -75,6 +75,8 @@
     <string name="phone_accounts_configure_account_settings" msgid="6622119715253196586">"Konto seadete seadistamine"</string>
     <string name="phone_accounts_all_calling_accounts" msgid="1609600743500618823">"Kõik kõnekontod"</string>
     <string name="phone_accounts_all_calling_accounts_summary" msgid="2214134955430107240">"Valige, milliste kontodega saab helistada"</string>
+    <string name="voip_call_log_integration_label" msgid="2349275524959944815">"Kolmanda osapoole rakendused"</string>
+    <string name="voip_call_log_integration_summary" msgid="196486049335079938">"Lubage teistel rakendustel kuvada kõnesid teie kõneajaloos. Kui see on välja lülitatud, kuvatakse need kõned ainult nende konkreetsetes rakendustes."</string>
     <string name="wifi_calling" msgid="3650509202851355742">"WiFi-kõned"</string>
     <string name="connection_service_default_label" msgid="7332739049855715584">"Sisseehitatud ühendusteenus"</string>
     <string name="voicemail" msgid="7697769412804195032">"Kõnepost"</string>
@@ -481,7 +483,7 @@
     <string name="delete_fdn_contact" msgid="7027405651994507077">"Kustuta fikseeritud valimisnumber"</string>
     <string name="deleting_fdn_contact" msgid="6872320570844460428">"Fikseeritud valimisnumbri kustutamine…"</string>
     <string name="fdn_contact_deleted" msgid="1680714996763848838">"Fikseeritud valimisnumber kustutatud."</string>
-    <string name="pin2_invalid" msgid="2313954262684494442">"FDN-i ei värskendatud, sest sisestasite vale PIN-koodi."</string>
+    <string name="pin2_invalid" msgid="7366835930615792402">"Vale PIN2-kood. FDN-i ei värskendatud."</string>
     <string name="fdn_invalid_number" msgid="9067189814657840439">"FDN-i ei värskendatud, sest number ületab <xliff:g id="FDN_NUMBER_LIMIT_LENGTH">%d</xliff:g> kohta."</string>
     <string name="pin2_or_fdn_invalid" msgid="7542639487955868181">"FDN-i ei värskendatud. PIN2 oli vale või lükati telefoninumber tagasi."</string>
     <string name="fdn_failed" msgid="216592346853420250">"FDN-i toiming ebaõnnestus."</string>
@@ -491,7 +493,7 @@
     <string name="simContacts_title" msgid="2714029230160136647">"Valige imporditavad kontaktid"</string>
     <string name="simContacts_airplaneMode" msgid="4654884030631503808">"Kontaktide importimiseks SIM-kaardilt lülitage lennurežiim välja."</string>
     <string name="enable_pin" msgid="967674051730845376">"SIM-i PIN-koodi lubamine/keelamine"</string>
-    <string name="change_pin" msgid="3657869530942905790">"Muuda SIM-kaardi PIN-koodi"</string>
+    <string name="change_pin" msgid="3657869530942905790">"SIMi PIN-koodi muutmine"</string>
     <string name="enter_pin_text" msgid="3182311451978663356">"SIM-i PIN-kood"</string>
     <string name="oldPinLabel" msgid="8618515202411987721">"Vana PIN-kood"</string>
     <string name="newPinLabel" msgid="3585899083055354732">"Uus PIN-kood"</string>
@@ -520,6 +522,7 @@
     <string name="label_puk2_code" msgid="2852217004288085562">"Sisestage PUK-kood 2 kood"</string>
     <string name="fdn_enable_puk2_requested" msgid="5793652792131588041">"Parool on vale. PIN-kood 2 on nüüd blokeeritud. Uuesti proovimiseks muutke PIN-kood 2."</string>
     <string name="puk2_requested" msgid="6992374450720307514">"Parool on vale. SIM on nüüd lukus. Sisestage PUK-kood 2."</string>
+    <string name="pin2_blocked" msgid="1179589285280498087">"PIN2 on blokeeritud. Deblokeerimiseks sisestage PUK2."</string>
     <string name="puk2_blocked" msgid="3131139031779319911">"PUK2 on püsivalt blokeeritud."</string>
     <string name="pin2_attempts" msgid="5625178102026453023">\n"Teil on veel <xliff:g id="NUMBER">%d</xliff:g> katset."</string>
     <string name="puk2_locked" msgid="6497760825455461057">"PUK2 on lukustatud. Avamiseks võtke ühendust teenusepakkujaga."</string>
@@ -806,7 +809,7 @@
     <string name="messageCallBarring" msgid="5537730400652466912">"Parooli sisestamine"</string>
     <string name="call_barring_settings" msgid="4616607285790258919">"Kõnede blokeerimise seaded"</string>
     <string name="callFailed_NetworkBusy" msgid="5437103975842913681">"Võrk on hõivatud. Proovige hiljem uuesti helistada."</string>
-    <string name="callFailed_NetworkCongested" msgid="6801283142342775380">"Võrk on hõivatud. Võtke abi saamiseks ühendust mobiilioperaatoriga."</string>
+    <string name="callFailed_NetworkCongested" msgid="6435774140964732036">"Võrk on hõivatud. Proovige hiljem uuesti helistada."</string>
     <string name="supp_service_notification_call_deflected" msgid="4980942818105909813">"Kõne suunati ümber."</string>
     <string name="supp_service_notification_call_forwarded" msgid="7102930311735433088">"Kõne suunati edasi."</string>
     <string name="supp_service_notification_call_waiting" msgid="4577403881609445324">"Kõne on ootel."</string>
@@ -836,6 +839,12 @@
     <string name="supp_service_over_ut_precautions_dialog_dismiss" msgid="5934541487903081652">"Loobu"</string>
     <string name="radio_info_data_connection_enable" msgid="6183729739783252840">"Luba andmesideühendus"</string>
     <string name="radio_info_data_connection_disable" msgid="6404751291511368706">"Keela andmesideühendus"</string>
+    <string name="radio_info_apply_preferred_network_type" msgid="8828433232282314858">"Rakenda"</string>
+    <string name="radio_info_all_label" msgid="4326377691373938122">"Kõik"</string>
+    <string name="radio_info_nr_label" msgid="4346984853962997752">"NR (5G)"</string>
+    <string name="radio_info_lte_label" msgid="5721318031926928485">"LTE (4G)"</string>
+    <string name="radio_info_wcdma_label" msgid="5157664869835235769">"UMTS (3G)"</string>
+    <string name="radio_info_gsm_label" msgid="2947899997551185529">"GSM (2G)"</string>
     <string name="volte_provisioned_switch_string" msgid="4812874990480336178">"VoLTE on ette valmistatud"</string>
     <string name="vt_provisioned_switch_string" msgid="8295542122512195979">"Videokõne on ette valmistatud"</string>
     <string name="wfc_provisioned_switch_string" msgid="3835004640321078988">"WiFi-kõne on ette valmistatud"</string>
@@ -867,6 +876,7 @@
     <string name="satellite_data_restricted_string" msgid="8729402021843670205">"Piirangutega"</string>
     <string name="satellite_data_constrained_string" msgid="4594481912792241881">"Piiratud"</string>
     <string name="satellite_data_unConstrained_string" msgid="3957333012703408141">"Piiramatu"</string>
+    <string name="satellite_data_purchaseMode_string" msgid="6679321502869610051">"Osturežiim"</string>
     <string name="esos_satellite_string" msgid="7274794226125968657">"Režiimi eSOS katsetamine reaalse satelliitsidesüsteemi puhul (ainult silumisjärk)"</string>
     <string name="esos_satellite_label" msgid="4640776617354089322">"Satelliit-eSOS-i pärisrežiimi test"</string>
     <string name="satellite_enable_non_emergency_mode_string" msgid="9005332650950637932">"Režiimi mitte-eSOS katsetamine reaalse satelliitsidesüsteemi puhul (ainult silumisjärk)"</string>
@@ -882,7 +892,7 @@
     <string name="radio_info_ims_reg_status_not_registered" msgid="8045821447288876085">"Ei ole registreeritud"</string>
     <string name="radio_info_ims_feature_status_available" msgid="6493200914756969292">"Saadaval"</string>
     <string name="radio_info_ims_feature_status_unavailable" msgid="8930391136839759778">"Pole saadaval"</string>
-    <string name="radio_info_ims_reg_status" msgid="25582845222446390">"IMS-i registreerimine: <xliff:g id="STATUS">%1$s</xliff:g>\nHäälvestlus LTE kaudu: <xliff:g id="AVAILABILITY_0">%2$s</xliff:g>\nHäälvestlus WiFi kaudu: <xliff:g id="AVAILABILITY_1">%3$s</xliff:g>\nVideokõne: <xliff:g id="AVAILABILITY_2">%4$s</xliff:g>\nUT-liides: <xliff:g id="AVAILABILITY_3">%5$s</xliff:g>"</string>
+    <string name="radio_info_ims_reg_status" msgid="6148299348990353595">"IMS-i registreerimine: <xliff:g id="STATUS">%1$s</xliff:g>\nhääl LTE kaudu: <xliff:g id="AVAILABILITY_0">%2$s</xliff:g>\nhääl NR-i kaudu: <xliff:g id="AVAILABILITY_1">%3$s</xliff:g>\nhääl mitme SIM-kaardi kaudu: <xliff:g id="AVAILABILITY_2">%4$s</xliff:g>\nhääl WiFi kaudu: <xliff:g id="AVAILABILITY_3">%5$s</xliff:g>\nvideokõne: <xliff:g id="AVAILABILITY_4">%6$s</xliff:g>\nUT liides: <xliff:g id="AVAILABILITY_5">%7$s</xliff:g>"</string>
     <string name="radioInfo_service_in" msgid="45753418231446400">"Teenus toimib"</string>
     <string name="radioInfo_service_out" msgid="287972405416142312">"Teenus ei toimi"</string>
     <string name="radioInfo_service_emergency" msgid="4763879891415016848">"Ainult hädaabikõned"</string>
@@ -974,6 +984,7 @@
     <string name="satellite_config_version_label" msgid="1153447193166314791">"versioon:"</string>
     <string name="satellite_config_version_for_skylo_label" msgid="7068241597009832840">"skylo versioon:"</string>
     <string name="satellite_max_allowed_data_mode_label" msgid="1808484802651916339">"maksimaalse lubatud andmekasutuse režiim:"</string>
+    <string name="satellite_provider_plmn_list_label" msgid="7289533883006851963">"kõikide satelliitside pakkujate plmn-id:"</string>
     <string name="satellite_config_version_for_starlink_label" msgid="7984209491963621773">"starlinki version:"</string>
     <string name="satellite_config_service_type_label" msgid="21749170241956082">"subId/plmn/servicetype:"</string>
     <string name="satellite_config_allow_access_label" msgid="3806779900418131140">"juurdepääsu lubamine:"</string>
@@ -983,6 +994,8 @@
     <string name="nb_iot_config_viewer" msgid="1427724000750959794">"NB-IOT konfiguratsiooni vaatur"</string>
     <string name="ims_registration_value" msgid="3195763957048314776">"IMS-i registreerimine:"</string>
     <string name="voice_over_lte_value" msgid="1317318233598235658">"Hääl LTE kaudu:"</string>
+    <string name="voice_over_nr_value" msgid="6079800359344928663">"Hääl NR-i kaudu:"</string>
+    <string name="voice_over_xsim_value" msgid="7006166015206853203">"Hääl mitme SIM-kaardi kaudu:"</string>
     <string name="voice_over_wifi_value" msgid="4958925307364093356">"Hääl WiFi kaudu:"</string>
     <string name="video_calling_value" msgid="156519861684819255">"Videokõned."</string>
     <string name="ut_interface_value" msgid="9038789989481463774">"UT liides:"</string>
