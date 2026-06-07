@@ -124,6 +124,7 @@ import android.telephony.NeighboringCellInfo;
 import android.telephony.NetworkScanRequest;
 import android.telephony.PhoneCapability;
 import android.telephony.PhoneNumberRange;
+import android.telephony.PhoneNumberUtils;
 import android.telephony.RadioAccessFamily;
 import android.telephony.RadioAccessSpecifier;
 import android.telephony.ServiceState;
@@ -283,6 +284,7 @@ import com.android.phone.vvm.RemoteVvmTaskManager;
 import com.android.phone.vvm.VisualVoicemailSettingsUtil;
 import com.android.phone.vvm.VisualVoicemailSmsFilterConfig;
 import com.android.server.feature.flags.Flags;
+import com.android.services.telephony.MmiCodeUtil;
 import com.android.services.telephony.TelecomAccountRegistry;
 import com.android.services.telephony.TelephonyConnectionService;
 import com.android.services.telephony.domainselection.TelephonyDomainSelectionService;
@@ -449,6 +451,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
     private final RadioInterfaceCapabilityController mRadioInterfaceCapabilities;
     private AppOpsManager mAppOps;
     private PackageManager mPackageManager;
+    private RoleManagerAdapter mRoleManagerAdapter;
     private final int mVendorApiLevel;
     private final TelephonyShellCommand mTelephonyShellCommand;
 
@@ -2462,6 +2465,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
         mRadioInterfaceCapabilities = RadioInterfaceCapabilityController.getInstance();
         mNotifyUserActivity = new AtomicBoolean(false);
         mPackageManager = app.getPackageManager();
+        mRoleManagerAdapter = new RoleManagerAdapter(app.getSystemService(RoleManager.class));
         mSatelliteAccessController = SatelliteAccessController.getOrCreateInstance(
                 getDefaultPhone().getContext(), featureFlags);
         mVendorApiLevel = SystemProperties.getInt(
@@ -3269,28 +3273,89 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
         return handlePinMmiForSubscriber(getDefaultSubscription(), dialString);
     }
 
-    public void handleUssdRequest(int subId, String ussdRequest, ResultReceiver wrappedCallback) {
+    public void handleUssdRequest(int subId, String ussdRequest, ResultReceiver wrappedCallback,
+            String callingPackage) {
         enforceCallPermission();
 
-        enforceTelephonyFeatureWithException(getCurrentPackageName(),
-                PackageManager.FEATURE_TELEPHONY_RADIO_ACCESS, "handleUssdRequest");
+        if (mFeatureFlags.restrictSendUssdRequest()) {
+            enforceCallingPackage(callingPackage, Binder.getCallingUid(), "handleUssdRequest");
+            enforceTelephonyFeatureWithException(callingPackage,
+                    PackageManager.FEATURE_TELEPHONY_RADIO_ACCESS, "handleUssdRequest");
+        } else {
+            enforceTelephonyFeatureWithException(getCurrentPackageName(),
+                    PackageManager.FEATURE_TELEPHONY_RADIO_ACCESS, "handleUssdRequest");
+        }
 
-        if (!TelephonyPermissions.checkSubscriptionAssociatedWithUser(
-                mApp, subId, Binder.getCallingUserHandle())) {
+        UserHandle userHandle = Binder.getCallingUserHandle();
+        if (!TelephonyPermissions.checkSubscriptionAssociatedWithUser(mApp, subId, userHandle)) {
             throw new SecurityException(
                     "The subscription " + subId + " is not associated " + "with the calling user");
         }
+
+        // Restrict the ability to send call forwarding USSD requests only to:
+        // * Carrier privilege apps
+        // * System apps
+        // * Role holders: call screening and device management apps
+        // Note: intentionally not checking for dialer role here because dialer apps are supposed to
+        //       call TelecomManager.placeCall() instead of TelephonyManager.sendUssdRequest()
+        if (mFeatureFlags.restrictSendUssdRequest()) {
+            String sanitizedUssdRequest = PhoneNumberUtils.stripSeparators(ussdRequest);
+            sanitizedUssdRequest = PhoneNumberUtils.extractNetworkPortion(sanitizedUssdRequest);
+            if (sanitizedUssdRequest != null && MmiCodeUtil.CALL_FORWARDING_KEY.equals(
+                    MmiCodeUtil.getSuppServiceKey(sanitizedUssdRequest))) {
+                if (!(isCarrierPrivilege(subId)
+                        || isSystemApp(userHandle, callingPackage)
+                        || isCallScreening(userHandle, callingPackage)
+                        || isDevicePolicyManagement(userHandle, callingPackage))) {
+                    Rlog.w(LOG_TAG, "handleUssdRequest: not allowed to send USSD request.");
+                    UssdResponse response = new UssdResponse(ussdRequest, null);
+                    Bundle returnData = new Bundle();
+                    returnData.putParcelable(TelephonyManager.USSD_RESPONSE, response);
+                    wrappedCallback.send(TelephonyManager.USSD_ERROR_NOT_ALLOWED, returnData);
+                    return;
+                }
+            }
+        }
+
         final long identity = Binder.clearCallingIdentity();
         try {
             if (!SubscriptionManager.isValidSubscriptionId(subId)) {
                 return;
             }
-            Pair<String, ResultReceiver> ussdObject = new Pair(ussdRequest, wrappedCallback);
+            Pair<String, ResultReceiver> ussdObject = new Pair<>(ussdRequest, wrappedCallback);
             sendRequest(CMD_HANDLE_USSD_REQUEST, ussdObject, subId);
         } finally {
             Binder.restoreCallingIdentity(identity);
         }
-    };
+    }
+
+    private boolean isCarrierPrivilege(int subId) {
+        return getCarrierPrivilegeStatusForUidWithPermission(subId, Binder.getCallingUid())
+                == TelephonyManager.CARRIER_PRIVILEGE_STATUS_HAS_ACCESS;
+    }
+
+    private boolean isSystemApp(UserHandle userHandle, String packageName) {
+        try {
+            return mPackageManager
+                    .getApplicationInfoAsUser(packageName, 0, userHandle)
+                    .isSystemApp();
+        } catch (PackageManager.NameNotFoundException e) {
+            if (DBG) log("Failed to get application info");
+            return false;
+        }
+    }
+
+    private boolean isCallScreening(UserHandle userHandle, String packageName) {
+        return mRoleManagerAdapter
+                .getRoleHoldersAsUser(RoleManager.ROLE_CALL_SCREENING, userHandle)
+                .contains(packageName);
+    }
+
+    private boolean isDevicePolicyManagement(UserHandle userHandle, String packageName) {
+        return mRoleManagerAdapter
+                .getRoleHoldersAsUser(RoleManager.ROLE_DEVICE_POLICY_MANAGEMENT, userHandle)
+                .contains(packageName);
+    }
 
     public boolean handlePinMmiForSubscriber(int subId, String dialString) {
         enforceModifyPermission();
@@ -6767,7 +6832,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
                         CarrierXmlParser.SsEntry.SSAction.QUERY);
                 final String ussdCommand = newUssdCommand;
                 Executors.newSingleThreadExecutor().execute(() -> {
-                    handleUssdRequest(subId, ussdCommand, wrappedCallback);
+                    handleUssdRequest(subId, ussdCommand, wrappedCallback, PHONE_PACKAGE);
                 });
             } else {
                 Consumer<Integer> argument = FunctionalUtils.ignoreRemoteException(
@@ -6827,7 +6892,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
                         mMainThreadHandler, callback, carrierXmlParser, ssAction);
                 final String ussdCommand = newUssdCommand;
                 Executors.newSingleThreadExecutor().execute(() -> {
-                    handleUssdRequest(subId, ussdCommand, wrappedCallback);
+                    handleUssdRequest(subId, ussdCommand, wrappedCallback, PHONE_PACKAGE);
                 });
             } else {
                 Pair<Boolean, Consumer<Integer>> arguments = Pair.create(enable,
@@ -7907,9 +7972,8 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
         enforceTelephonyFeatureWithException(callingPackage,
                 PackageManager.FEATURE_TELEPHONY_CALLING, "uploadCallComposerPicture");
 
-        RoleManager rm = mApp.getSystemService(RoleManager.class);
         List<String> dialerRoleHolders;
-        dialerRoleHolders = rm.getRoleHoldersAsUser(RoleManager.ROLE_DIALER,
+        dialerRoleHolders = mRoleManagerAdapter.getRoleHoldersAsUser(RoleManager.ROLE_DIALER,
                 UserHandle.of(ActivityManager.getCurrentUser()));
         if (!dialerRoleHolders.contains(callingPackage)) {
             throw new SecurityException("App must be the dialer role holder to"
@@ -14813,34 +14877,42 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
         }
     }
 
-    /*
-    * PhoneInterfaceManager is a singleton. Unit test calls the init() with context.
-    * But the context that is passed in is unused if the phone app is already alive.
-    * In this case PackageManager object is different in PhoneInterfaceManager and Unit test.
-    */
+    /**
+     * PhoneInterfaceManager is a singleton. Unit test calls the init() with context.
+     * But the context that is passed in is unused if the phone app is already alive.
+     * In this case, the PackageManager object is different in PhoneInterfaceManager and unit test.
+     */
     @VisibleForTesting
     public void setPackageManager(PackageManager packageManager) {
         mPackageManager = packageManager;
     }
 
-    /*
+    /**
      * PhoneInterfaceManager is a singleton. Unit test calls the init() with context.
      * But the context that is passed in is unused if the phone app is already alive.
-     * In this case PackageManager object is different in PhoneInterfaceManager and Unit test.
+     * In this case, the AppOpsManager object is different in PhoneInterfaceManager and unit test.
      */
     @VisibleForTesting
     public void setAppOpsManager(AppOpsManager appOps) {
         mAppOps = appOps;
     }
 
-    /*
+    /**
      * PhoneInterfaceManager is a singleton. Unit test calls the init() with FeatureFlags.
      * But the FeatureFlags that is passed in is unused if the phone app is already alive.
-     * In this case FeatureFlags object is different in PhoneInterfaceManager and Unit test.
+     * In this case, the FeatureFlags object is different in PhoneInterfaceManager and unit test.
      */
     @VisibleForTesting
     public void setFeatureFlags(FeatureFlags featureFlags) {
         mFeatureFlags = featureFlags;
+    }
+
+    /**
+     * Overrides {@link RoleManager} in unit tests.
+     */
+    @VisibleForTesting
+    public void setRoleManagerAdapter(RoleManagerAdapter roleManagerAdapter) {
+        mRoleManagerAdapter = roleManagerAdapter;
     }
 
     /**
@@ -15704,6 +15776,24 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
             return mSatelliteController.getCarrierRoamingNtnConnectType(subId);
         } finally {
             Binder.restoreCallingIdentity(identity);
+        }
+    }
+
+    @VisibleForTesting
+    public static class RoleManagerAdapter {
+        private final RoleManager mRoleManager;
+
+        private RoleManagerAdapter(RoleManager roleManager) {
+            mRoleManager = roleManager;
+        }
+
+        @VisibleForTesting
+        protected List<String> getRoleHoldersAsUser(String roleName, UserHandle userHandle) {
+            if (mRoleManager == null) {
+                if (DBG) log("Failed to check role holders");
+                return List.of();
+            }
+            return mRoleManager.getRoleHoldersAsUser(roleName, userHandle);
         }
     }
 }

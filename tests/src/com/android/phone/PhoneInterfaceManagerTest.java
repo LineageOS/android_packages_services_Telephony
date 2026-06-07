@@ -16,6 +16,7 @@
 
 package com.android.phone;
 
+import static android.os.Process.PHONE_UID;
 import static android.telephony.TelephonyManager.CHANGE_ICC_LOCK_SUCCESS;
 import static android.telephony.TelephonyManager.GET_AUTO_MANAGED_PIN_RESULT_FAILED_NOT_ENROLLED;
 import static android.telephony.TelephonyManager.GET_AUTO_MANAGED_PIN_RESULT_SUCCESSFUL;
@@ -59,6 +60,8 @@ import static org.mockito.Mockito.when;
 
 import android.Manifest;
 import android.app.AppOpsManager;
+import android.app.role.RoleManager;
+import android.content.pm.ApplicationInfo;
 import android.compat.testing.PlatformCompatChangeRule;
 import android.content.Context;
 import android.content.Intent;
@@ -76,6 +79,7 @@ import android.os.Process;
 import android.os.ResultReceiver;
 import android.os.UserHandle;
 import android.os.WorkSource;
+import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.preference.PreferenceManager;
@@ -93,6 +97,7 @@ import android.telephony.TelephonyManager;
 import android.telephony.UiccPortInfo;
 import android.telephony.UiccSlotInfo;
 import android.telephony.UiccSlotMapping;
+import android.telephony.UssdResponse;
 import android.telephony.satellite.EnableRequestAttributes;
 import android.telephony.satellite.SatelliteManager;
 import android.testing.AndroidTestingRunner;
@@ -103,6 +108,7 @@ import androidx.test.annotation.UiThreadTest;
 import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.android.TelephonyTestBase;
+import com.android.internal.telephony.CarrierPrivilegesTracker;
 import com.android.internal.telephony.HalVersion;
 import com.android.internal.telephony.IIntegerConsumer;
 import com.android.internal.telephony.IccLogicalChannelRequest;
@@ -177,6 +183,8 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
     private android.media.AudioManager mAudioManager;
     @Mock
     private SatelliteController mSatelliteController;
+    @Mock
+    private PhoneInterfaceManager.RoleManagerAdapter mRoleManagerAdapter;
 
     @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
     private UiccController mUiccController = null;
@@ -247,6 +255,7 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
         doReturn(true).when(mPackageManager).hasSystemFeature(anyString());
         doReturn(new String[]{sDebugPackageName}).when(mPackageManager).getPackagesForUid(anyInt());
         doReturn(sDebugPackageName).when(mPackageManager).getNameForUid(anyInt());
+        doReturn(PHONE_UID).when(mPackageManager).getPackageUid(eq(sDebugPackageName), anyInt());
 
         mPhoneInterfaceManager.setAppOpsManager(mAppOps);
         when(mPhoneGlobals.getSystemServiceName(AppOpsManager.class)).thenReturn(
@@ -261,6 +270,11 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
                 mAudioManager);
         when(mPhoneGlobals.getSystemService(Context.AUDIO_SERVICE)).thenReturn(mAudioManager);
         when(mAudioManager.isWiredHeadsetOn()).thenReturn(false);
+
+        mPhoneInterfaceManager.setRoleManagerAdapter(mRoleManagerAdapter);
+        doReturn(List.of())
+                .when(mRoleManagerAdapter)
+                .getRoleHoldersAsUser(anyString(), any(UserHandle.class));
     }
 
     @Test
@@ -1412,23 +1426,25 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
                 .when(mSubscriptionManagerService)
                 .isSubscriptionAssociatedWithUser(eq(subId), any(UserHandle.class));
 
-        assertThrows(
-                SecurityException.class,
-                () -> mPhoneInterfaceManager.handleUssdRequest(subId, ussdRequest, callback));
+        assertThrows(SecurityException.class,
+                () -> mPhoneInterfaceManager.handleUssdRequest(subId, ussdRequest, callback,
+                        sDebugPackageName));
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_RESTRICT_SEND_USSD_REQUEST)
     public void testHandleUssdRequest_ValidSubscription_Success() {
+        doReturn(false).when(mFeatureFlags).restrictSendUssdRequest();
+
         int subId = 1;
-        String ussdRequest = "*121#";
+        String ussdRequest = "*21*1234567#";
         ResultReceiver callback = mock(ResultReceiver.class);
 
         // Mock subscription IS associated with user
         doReturn(true)
                 .when(mSubscriptionManagerService)
                 .isSubscriptionAssociatedWithUser(eq(subId), any(UserHandle.class));
-        SubscriptionManager sm = (SubscriptionManager) mContext.getSystemService(
-                Context.TELEPHONY_SUBSCRIPTION_SERVICE);
+        SubscriptionManager sm = mContext.getSystemService(SubscriptionManager.class);
         doReturn(true).when(sm).isSubscriptionAssociatedWithUser(eq(subId), any(UserHandle.class));
 
         doReturn(true)
@@ -1439,7 +1455,318 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
         // since we are calling it from the main thread. Reaching that point means the security
         // check passed.
         try {
-            mPhoneInterfaceManager.handleUssdRequest(subId, ussdRequest, callback);
+            mPhoneInterfaceManager.handleUssdRequest(subId, ussdRequest, callback,
+                    sDebugPackageName);
+        } catch (RuntimeException e) {
+            if (!e.getMessage().contains("deadlock")) {
+                throw e;
+            }
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_RESTRICT_SEND_USSD_REQUEST)
+    public void testHandleUssdRequest_CallForwarding_CarrierPrivilegedApp_Success()
+            throws Exception {
+        doReturn(true).when(mFeatureFlags).restrictSendUssdRequest();
+
+        int subId = 1;
+        // Call forwarding USSD code
+        String ussdRequest = "*21*1234567#";
+        ResultReceiver callback = mock(ResultReceiver.class);
+
+        // Mock subscription IS associated with user
+        doReturn(true)
+                .when(mSubscriptionManagerService)
+                .isSubscriptionAssociatedWithUser(eq(subId), any(UserHandle.class));
+        SubscriptionManager sm = mContext.getSystemService(SubscriptionManager.class);
+        doReturn(true).when(sm).isSubscriptionAssociatedWithUser(eq(subId), any(UserHandle.class));
+
+        doReturn(true)
+                .when(mPackageManager)
+                .hasSystemFeature(PackageManager.FEATURE_TELEPHONY_RADIO_ACCESS);
+
+        // Mock caller as carrier privileged app
+        CarrierPrivilegesTracker cpt = mock(CarrierPrivilegesTracker.class);
+        doReturn(cpt).when(mPhone).getCarrierPrivilegesTracker();
+        doReturn(TelephonyManager.CARRIER_PRIVILEGE_STATUS_HAS_ACCESS)
+                .when(cpt)
+                .getCarrierPrivilegeStatusForUid(anyInt());
+
+        // Mock package manager to return a non-system app info
+        ApplicationInfo appInfo = new ApplicationInfo();
+        appInfo.packageName = sDebugPackageName;
+        appInfo.flags = 0;
+        doReturn(appInfo)
+                .when(mPackageManager)
+                .getApplicationInfoAsUser(eq(sDebugPackageName), anyInt(), any(UserHandle.class));
+
+        // Should not throw SecurityException. It will throw RuntimeException because of deadlock
+        // since we are calling it from the main thread. Reaching that point means the security
+        // check passed.
+        try {
+            mPhoneInterfaceManager.handleUssdRequest(subId, ussdRequest, callback,
+                    sDebugPackageName);
+        } catch (RuntimeException e) {
+            if (!e.getMessage().contains("deadlock")) {
+                throw e;
+            }
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_RESTRICT_SEND_USSD_REQUEST)
+    public void testHandleUssdRequest_CallForwarding_SystemApp_Success() throws Exception {
+        doReturn(true).when(mFeatureFlags).restrictSendUssdRequest();
+
+        int subId = 1;
+        // Call forwarding USSD code
+        String ussdRequest = "*21*1234567#";
+        ResultReceiver callback = mock(ResultReceiver.class);
+
+        doReturn(true)
+                .when(mSubscriptionManagerService)
+                .isSubscriptionAssociatedWithUser(eq(subId), any(UserHandle.class));
+        SubscriptionManager sm = mContext.getSystemService(SubscriptionManager.class);
+        doReturn(true).when(sm).isSubscriptionAssociatedWithUser(eq(subId), any(UserHandle.class));
+
+        doReturn(true)
+                .when(mPackageManager)
+                .hasSystemFeature(PackageManager.FEATURE_TELEPHONY_RADIO_ACCESS);
+
+        // Mock no carrier privilege
+        CarrierPrivilegesTracker cpt = mock(CarrierPrivilegesTracker.class);
+        doReturn(cpt).when(mPhone).getCarrierPrivilegesTracker();
+        doReturn(TelephonyManager.CARRIER_PRIVILEGE_STATUS_NO_ACCESS)
+                .when(cpt)
+                .getCarrierPrivilegeStatusForUid(anyInt());
+
+        ApplicationInfo appInfo = new ApplicationInfo();
+        appInfo.packageName = sDebugPackageName;
+        appInfo.flags = ApplicationInfo.FLAG_SYSTEM;
+        doReturn(appInfo)
+                .when(mPackageManager)
+                .getApplicationInfoAsUser(eq(sDebugPackageName), anyInt(), any(UserHandle.class));
+
+        // Should not throw SecurityException. It will throw RuntimeException because of deadlock
+        // since we are calling it from the main thread. Reaching that point means the security
+        // check passed.
+        try {
+            mPhoneInterfaceManager.handleUssdRequest(subId, ussdRequest, callback,
+                    sDebugPackageName);
+        } catch (RuntimeException e) {
+            if (!e.getMessage().contains("deadlock")) {
+                throw e;
+            }
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_RESTRICT_SEND_USSD_REQUEST)
+    public void testHandleUssdRequest_CallForwarding_CallScreeningApp_Success() throws Exception {
+        doReturn(true).when(mFeatureFlags).restrictSendUssdRequest();
+
+        int subId = 1;
+        // Call forwarding USSD code
+        String ussdRequest = "*21*1234567#";
+        ResultReceiver callback = mock(ResultReceiver.class);
+
+        // Mock subscription IS associated with user
+        doReturn(true)
+                .when(mSubscriptionManagerService)
+                .isSubscriptionAssociatedWithUser(eq(subId), any(UserHandle.class));
+        SubscriptionManager sm = mContext.getSystemService(SubscriptionManager.class);
+        doReturn(true).when(sm).isSubscriptionAssociatedWithUser(eq(subId), any(UserHandle.class));
+
+        doReturn(true)
+                .when(mPackageManager)
+                .hasSystemFeature(PackageManager.FEATURE_TELEPHONY_RADIO_ACCESS);
+
+        // Mock no carrier privilege
+        CarrierPrivilegesTracker cpt = mock(CarrierPrivilegesTracker.class);
+        doReturn(cpt).when(mPhone).getCarrierPrivilegesTracker();
+        doReturn(TelephonyManager.CARRIER_PRIVILEGE_STATUS_NO_ACCESS)
+                .when(cpt)
+                .getCarrierPrivilegeStatusForUid(anyInt());
+
+        // Mock package manager to return a non-system app info
+        ApplicationInfo appInfo = new ApplicationInfo();
+        appInfo.packageName = sDebugPackageName;
+        appInfo.flags = 0;
+        doReturn(appInfo)
+                .when(mPackageManager)
+                .getApplicationInfoAsUser(eq(sDebugPackageName), anyInt(), any(UserHandle.class));
+
+        // Mock caller as a call screening app
+        doReturn(List.of(sDebugPackageName))
+                .when(mRoleManagerAdapter)
+                .getRoleHoldersAsUser(eq(RoleManager.ROLE_CALL_SCREENING), any(UserHandle.class));
+
+        // Should not throw SecurityException. It will throw RuntimeException because of deadlock
+        // since we are calling it from the main thread. Reaching that point means the security
+        // check passed.
+        try {
+            mPhoneInterfaceManager.handleUssdRequest(subId, ussdRequest, callback,
+                    sDebugPackageName);
+        } catch (RuntimeException e) {
+            if (!e.getMessage().contains("deadlock")) {
+                throw e;
+            }
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_RESTRICT_SEND_USSD_REQUEST)
+    public void testHandleUssdRequest_CallForwarding_DevicePolicyManagementApp_Success()
+            throws Exception {
+        doReturn(true).when(mFeatureFlags).restrictSendUssdRequest();
+
+        int subId = 1;
+        // Call forwarding USSD code
+        String ussdRequest = "*21*1234567#";
+        ResultReceiver callback = mock(ResultReceiver.class);
+
+        // Mock subscription IS associated with user
+        doReturn(true)
+                .when(mSubscriptionManagerService)
+                .isSubscriptionAssociatedWithUser(eq(subId), any(UserHandle.class));
+        SubscriptionManager sm = mContext.getSystemService(SubscriptionManager.class);
+        doReturn(true).when(sm).isSubscriptionAssociatedWithUser(eq(subId), any(UserHandle.class));
+
+        doReturn(true)
+                .when(mPackageManager)
+                .hasSystemFeature(PackageManager.FEATURE_TELEPHONY_RADIO_ACCESS);
+
+        // Mock no carrier privilege
+        CarrierPrivilegesTracker cpt = mock(CarrierPrivilegesTracker.class);
+        doReturn(cpt).when(mPhone).getCarrierPrivilegesTracker();
+        doReturn(TelephonyManager.CARRIER_PRIVILEGE_STATUS_NO_ACCESS)
+                .when(cpt)
+                .getCarrierPrivilegeStatusForUid(anyInt());
+
+        // Mock package manager to return a non-system app info
+        ApplicationInfo appInfo = new ApplicationInfo();
+        appInfo.packageName = sDebugPackageName;
+        appInfo.flags = 0;
+        doReturn(appInfo)
+                .when(mPackageManager)
+                .getApplicationInfoAsUser(eq(sDebugPackageName), anyInt(), any(UserHandle.class));
+
+        // Mock caller as a device policy management app
+        doReturn(List.of(sDebugPackageName))
+                .when(mRoleManagerAdapter)
+                .getRoleHoldersAsUser(
+                        eq(RoleManager.ROLE_DEVICE_POLICY_MANAGEMENT), any(UserHandle.class));
+
+        // Should not throw SecurityException. It will throw RuntimeException because of deadlock
+        // since we are calling it from the main thread. Reaching that point means the security
+        // check passed.
+        try {
+            mPhoneInterfaceManager.handleUssdRequest(subId, ussdRequest, callback,
+                    sDebugPackageName);
+        } catch (RuntimeException e) {
+            if (!e.getMessage().contains("deadlock")) {
+                throw e;
+            }
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_RESTRICT_SEND_USSD_REQUEST)
+    public void testHandleUssdRequest_CallForwarding_NonPrivilegedApp_ReturnsUssdErrorNotAllowed()
+            throws Exception {
+        // When the caller of handleUssdRequest is none of the following: carrier privilege app,
+        // system app, call screening app, device policy management app, return
+        // USSD_ERROR_NOT_ALLOWED via callback as they are not allowed to send call forwarding USSD
+        // requests.
+        doReturn(true).when(mFeatureFlags).restrictSendUssdRequest();
+
+        int subId = 1;
+        // Call forwarding USSD code
+        String ussdRequest = "*21*1234567#";
+        ResultReceiver callback = mock(ResultReceiver.class);
+
+        // Mock subscription IS associated with user
+        doReturn(true)
+                .when(mSubscriptionManagerService)
+                .isSubscriptionAssociatedWithUser(eq(subId), any(UserHandle.class));
+        SubscriptionManager sm = mContext.getSystemService(SubscriptionManager.class);
+        doReturn(true).when(sm).isSubscriptionAssociatedWithUser(eq(subId), any(UserHandle.class));
+
+        doReturn(true)
+                .when(mPackageManager)
+                .hasSystemFeature(PackageManager.FEATURE_TELEPHONY_RADIO_ACCESS);
+
+        // Mock no carrier privilege
+        CarrierPrivilegesTracker cpt = mock(CarrierPrivilegesTracker.class);
+        doReturn(cpt).when(mPhone).getCarrierPrivilegesTracker();
+        doReturn(TelephonyManager.CARRIER_PRIVILEGE_STATUS_NO_ACCESS)
+                .when(cpt)
+                .getCarrierPrivilegeStatusForUid(anyInt());
+
+        // Mock package manager to return a non-system app info
+        ApplicationInfo appInfo = new ApplicationInfo();
+        appInfo.packageName = sDebugPackageName;
+        appInfo.flags = 0;
+        doReturn(appInfo)
+                .when(mPackageManager)
+                .getApplicationInfoAsUser(eq(sDebugPackageName), anyInt(), any(UserHandle.class));
+
+        mPhoneInterfaceManager.handleUssdRequest(subId, ussdRequest, callback, sDebugPackageName);
+
+        ArgumentCaptor<Bundle> bundleCaptor = ArgumentCaptor.forClass(Bundle.class);
+        verify(callback).send(eq(TelephonyManager.USSD_ERROR_NOT_ALLOWED), bundleCaptor.capture());
+        Bundle bundle = bundleCaptor.getValue();
+        assertNotNull(bundle);
+        UssdResponse response = bundle.getParcelable(TelephonyManager.USSD_RESPONSE);
+        assertNotNull(response);
+        assertEquals(ussdRequest, response.getUssdRequest());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_RESTRICT_SEND_USSD_REQUEST)
+    public void testHandleUssdRequest_NonCallForwarding_NonPrivilegedApp_Success()
+            throws Exception {
+        // When the caller of handleUssdRequest is none of the privileged apps, but the request
+        // is NOT a call forwarding USSD code, the request should go through.
+        doReturn(true).when(mFeatureFlags).restrictSendUssdRequest();
+
+        int subId = 1;
+        String ussdRequest = "*60#";
+        ResultReceiver callback = mock(ResultReceiver.class);
+
+        // Mock subscription IS associated with user
+        doReturn(true)
+                .when(mSubscriptionManagerService)
+                .isSubscriptionAssociatedWithUser(eq(subId), any(UserHandle.class));
+        SubscriptionManager sm = mContext.getSystemService(SubscriptionManager.class);
+        doReturn(true).when(sm).isSubscriptionAssociatedWithUser(eq(subId), any(UserHandle.class));
+
+        doReturn(true)
+                .when(mPackageManager)
+                .hasSystemFeature(PackageManager.FEATURE_TELEPHONY_RADIO_ACCESS);
+
+        // Mock no carrier privilege
+        CarrierPrivilegesTracker cpt = mock(CarrierPrivilegesTracker.class);
+        doReturn(cpt).when(mPhone).getCarrierPrivilegesTracker();
+        doReturn(TelephonyManager.CARRIER_PRIVILEGE_STATUS_NO_ACCESS)
+                .when(cpt)
+                .getCarrierPrivilegeStatusForUid(anyInt());
+
+        // Mock package manager to return a non-system app info
+        ApplicationInfo appInfo = new ApplicationInfo();
+        appInfo.packageName = sDebugPackageName;
+        appInfo.flags = 0;
+        doReturn(appInfo)
+                .when(mPackageManager)
+                .getApplicationInfoAsUser(eq(sDebugPackageName), anyInt(), any(UserHandle.class));
+
+        // Should not throw SecurityException. It will throw RuntimeException because of deadlock
+        // since we are calling it from the main thread. Reaching that point means the security
+        // check passed.
+        try {
+            mPhoneInterfaceManager.handleUssdRequest(subId, ussdRequest, callback,
+                    sDebugPackageName);
         } catch (RuntimeException e) {
             if (!e.getMessage().contains("deadlock")) {
                 throw e;
