@@ -45,5 +45,8 @@ java_test_host {
         "junit",
         "telephony-configproto-generator-lib",
     ],
+    java_resource_dirs: [
+        "src/test/resources",
+    ],
     test_suites: ["general-tests"],
 }
