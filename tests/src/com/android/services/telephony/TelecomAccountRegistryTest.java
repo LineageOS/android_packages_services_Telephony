@@ -40,6 +40,8 @@ import android.graphics.drawable.Drawable;
 import android.os.Handler;
 import android.os.PersistableBundle;
 import android.os.UserHandle;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.telecom.PhoneAccount;
 import android.telecom.PhoneAccountHandle;
@@ -178,6 +180,8 @@ public class TelecomAccountRegistryTest extends TelephonyTestBase {
                 .thenReturn(Context.TELEPHONY_SUBSCRIPTION_SERVICE);
         when(mMockedContext.getSystemService(SubscriptionManager.class))
                 .thenReturn(mSubscriptionManager);
+        when(mMockedContext.getSystemService(Context.TELEPHONY_SUBSCRIPTION_SERVICE))
+                .thenReturn(mSubscriptionManager);
 
         // Use mocked ContentProvider since we can't really mock ContentResolver
         mContentResolver = ContentResolver.wrap(mContentProvider);
@@ -258,6 +262,50 @@ public class TelecomAccountRegistryTest extends TelephonyTestBase {
             }
         }
         super.tearDown();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_USE_SUBSCRIPTION_MANAGER_FOR_PSTN_PHONE_NUMBER)
+    public void testPhoneNumberFromSubscriptionManager() {
+        String testNumber = "+1234567890";
+        when(mSubscriptionManager.getPhoneNumber(TEST_SUB_ID)).thenReturn(testNumber);
+
+        // Clear invocations from setupOnBoot
+        Mockito.clearInvocations(mTelecomManager);
+
+        // trigger setupAccounts
+        mOnSubscriptionsChangedListener.onSubscriptionsChanged();
+        mTestableLooper.processAllMessages();
+
+        PhoneAccount phoneAccount =
+                verifyAndCaptureRegisteredPhoneAccount(String.valueOf(TEST_SUB_ID));
+
+        assertThat(phoneAccount.getAddress().getSchemeSpecificPart()).isEqualTo(testNumber);
+        assertThat(phoneAccount.getSubscriptionAddress().getSchemeSpecificPart())
+                .isEqualTo(testNumber);
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_USE_SUBSCRIPTION_MANAGER_FOR_PSTN_PHONE_NUMBER)
+    public void testPhoneNumberFromTelephonyManager_whenFlagDisabled() {
+        String testLine1Number = "+1234567890";
+        String testSubNumber = "+0987654321";
+        when(mTelephonyManager.getLine1Number(TEST_SUB_ID)).thenReturn(testLine1Number);
+        when(mPhone.getLine1Number()).thenReturn(testSubNumber);
+
+        // Clear invocations from setupOnBoot
+        Mockito.clearInvocations(mTelecomManager);
+
+        // trigger setupAccounts
+        mOnSubscriptionsChangedListener.onSubscriptionsChanged();
+        mTestableLooper.processAllMessages();
+
+        PhoneAccount phoneAccount =
+                verifyAndCaptureRegisteredPhoneAccount(String.valueOf(TEST_SUB_ID));
+
+        assertThat(phoneAccount.getAddress().getSchemeSpecificPart()).isEqualTo(testLine1Number);
+        assertThat(phoneAccount.getSubscriptionAddress().getSchemeSpecificPart())
+                .isEqualTo(testSubNumber);
     }
 
     @Test
