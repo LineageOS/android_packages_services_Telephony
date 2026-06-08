@@ -350,10 +350,6 @@ public class EmergencySmsDomainSelector extends SmsDomainSelector implements
      *         state, {@code false} otherwise.
      */
     private boolean isEmergencyPdnRequiredByRegistrationStatus() {
-        if (!Flags.enableEmergencySmsRoamingPdnSelection()) {
-            return isEmergencySmsOverImsSupportedIfNetworkLimitedOrInService();
-        }
-
         final List<Integer> registrationStatus = getEmergencyPdnRequiredRegistrationStatus();
         if (registrationStatus.isEmpty()) {
             return isEmergencySmsOverImsSupportedIfNetworkLimitedOrInService();

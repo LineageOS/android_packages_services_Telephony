@@ -147,7 +147,6 @@ public class EmergencySmsDomainSelectorTest {
         mBarringInfoListener = barringInfoListenerCaptor.getValue();
         assertNotNull(mBarringInfoListener);
 
-        mSetFlagsRule.disableFlags(Flags.FLAG_ENABLE_EMERGENCY_SMS_ROAMING_PDN_SELECTION);
         mSetFlagsRule.disableFlags(Flags
                 .FLAG_USE_EMERGENCY_OVER_IMS_SUPPORTED_3GPP_NETWORK_TYPES_FOR_EMERGENCY_SMS_ON_NR);
     }
@@ -487,7 +486,6 @@ public class EmergencySmsDomainSelectorTest {
     @Test
     @SmallTest
     public void testIsSmsOverImsAvailableInNrAndEmergencyNotSupportedAndConfigIsMatched() {
-        mSetFlagsRule.enableFlags(Flags.FLAG_ENABLE_EMERGENCY_SMS_ROAMING_PDN_SELECTION);
         setUpImsStateTracker(AccessNetworkType.NGRAN);
         setUpCarrierConfig(true, new int[] { CarrierConfigManager.Ims.NETWORK_TYPE_HOME });
         setUpNrInService(false, false, false, false);
@@ -499,7 +497,6 @@ public class EmergencySmsDomainSelectorTest {
     @Test
     @SmallTest
     public void testIsSmsOverImsAvailableInNrAndEmergencyNotSupportedAndConfigIsNotMatched() {
-        mSetFlagsRule.enableFlags(Flags.FLAG_ENABLE_EMERGENCY_SMS_ROAMING_PDN_SELECTION);
         setUpImsStateTracker(AccessNetworkType.NGRAN);
         setUpCarrierConfig(true, new int[] { CarrierConfigManager.Ims.NETWORK_TYPE_ROAMING });
         setUpNrInService(false, false, false, false);
@@ -511,7 +508,6 @@ public class EmergencySmsDomainSelectorTest {
     @Test
     @SmallTest
     public void testIsSmsOverImsAvailableInNrAndEmergencySupportedAndConfigIsMatched() {
-        mSetFlagsRule.enableFlags(Flags.FLAG_ENABLE_EMERGENCY_SMS_ROAMING_PDN_SELECTION);
         setUpImsStateTracker(AccessNetworkType.NGRAN);
         setUpCarrierConfig(true, new int[] { CarrierConfigManager.Ims.NETWORK_TYPE_HOME });
         setUpNrInService(false, false, true, false);
@@ -523,7 +519,6 @@ public class EmergencySmsDomainSelectorTest {
     @Test
     @SmallTest
     public void testIsSmsOverImsAvailableInNrAndEmergencySupportedAndConfigIsNotMatched() {
-        mSetFlagsRule.enableFlags(Flags.FLAG_ENABLE_EMERGENCY_SMS_ROAMING_PDN_SELECTION);
         setUpImsStateTracker(AccessNetworkType.NGRAN);
         setUpCarrierConfig(true, new int[] { CarrierConfigManager.Ims.NETWORK_TYPE_ROAMING });
         setUpNrInService(false, false, true, false);
