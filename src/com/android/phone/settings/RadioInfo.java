@@ -48,13 +48,11 @@ import android.net.Network;
 import android.net.NetworkCapabilities;
 import android.net.NetworkRequest;
 import android.net.TrafficStats;
-import android.net.Uri;
 import android.os.AsyncResult;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.HandlerExecutor;
-import android.os.HandlerThread;
 import android.os.Message;
 import android.os.PersistableBundle;
 import android.os.UserHandle;
@@ -62,7 +60,6 @@ import android.os.UserManager;
 import android.telephony.AccessNetworkConstants;
 import android.telephony.CarrierConfigManager;
 import android.telephony.CellInfo;
-import android.telephony.DataSpecificRegistrationInfo;
 import android.telephony.NetworkRegistrationInfo;
 import android.telephony.PhysicalChannelConfig;
 import android.telephony.RadioAccessFamily;
@@ -80,7 +77,6 @@ import android.telephony.ims.ImsManager;
 import android.telephony.ims.ImsMmTelManager;
 import android.telephony.ims.ImsRcsManager;
 import android.telephony.ims.ProvisioningManager;
-import android.telephony.ims.feature.MmTelFeature;
 import android.text.TextUtils;
 import android.util.Log;
 import android.view.Menu;
@@ -123,13 +119,11 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.LinkedBlockingDeque;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
-import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Radio Information Class
@@ -1025,13 +1019,13 @@ public class RadioInfo extends AppCompatActivity {
 
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
-        // Removed "select Radio band". If need it back, use setSystemSelectionChannels()
         menu.add(1, MENU_ITEM_VIEW_ADN, 0, R.string.radioInfo_menu_viewADN)
-                .setOnMenuItemClickListener(mViewADNCallback);
+                .setOnMenuItemClickListener(PhoneInformationUtil.createViewAdnListener(this));
         menu.add(1, MENU_ITEM_VIEW_FDN, 0, R.string.radioInfo_menu_viewFDN)
-                .setOnMenuItemClickListener(mViewFDNCallback);
+                .setOnMenuItemClickListener(PhoneInformationUtil.createViewFdnListener(this));
         menu.add(1, MENU_ITEM_VIEW_SDN, 0, R.string.radioInfo_menu_viewSDN)
-                .setOnMenuItemClickListener(mViewSDNCallback);
+                .setOnMenuItemClickListener(PhoneInformationUtil.createViewSdnListener(this));
+
         if (isImsSupportedOnDevice()) {
             menu.add(1, MENU_ITEM_GET_IMS_STATUS, 0, R.string.radioInfo_menu_getIMS)
                     .setOnMenuItemClickListener(mGetImsStatus);
@@ -1043,24 +1037,8 @@ public class RadioInfo extends AppCompatActivity {
 
     @Override
     public boolean onPrepareOptionsMenu(Menu menu) {
-        // Get the TOGGLE DATA menu item in the right state.
         MenuItem item = menu.findItem(MENU_ITEM_TOGGLE_DATA);
-        int state = mTelephonyManager.getDataState();
-        boolean visible = true;
-
-        switch (state) {
-            case TelephonyManager.DATA_CONNECTED:
-            case TelephonyManager.DATA_SUSPENDED:
-                item.setTitle(R.string.radio_info_data_connection_disable);
-                break;
-            case TelephonyManager.DATA_DISCONNECTED:
-                item.setTitle(R.string.radio_info_data_connection_enable);
-                break;
-            default:
-                visible = false;
-                break;
-        }
-        item.setVisible(visible);
+        PhoneInformationUtil.updateToggleDataMenuItem(item, mTelephonyManager);
         return true;
     }
 
@@ -1340,29 +1318,8 @@ public class RadioInfo extends AppCompatActivity {
             return;
         }
         ServiceState ss = mTelephonyManager.getServiceStateForSlot(mPhoneId);
-        if (ss != null) {
-            NetworkRegistrationInfo nri =
-                    ss.getNetworkRegistrationInfo(
-                            NetworkRegistrationInfo.DOMAIN_PS,
-                            AccessNetworkConstants.TRANSPORT_TYPE_WWAN);
-            if (nri != null) {
-                DataSpecificRegistrationInfo dsri = nri.getDataSpecificInfo();
-                if (dsri != null) {
-                    mEndcAvailable.setText(String.valueOf(dsri.isEnDcAvailable));
-                    mDcnrRestricted.setText(String.valueOf(dsri.isDcNrRestricted));
-                    mNrAvailable.setText(String.valueOf(dsri.isNrAvailable));
-                }
-            }
-            mNrState.setText(NetworkRegistrationInfo.nrStateToString(ss.getNrState()));
-            mNrFrequency.setText(ServiceState.frequencyRangeToString(ss.getNrFrequencyRange()));
-        } else {
-            Log.e(TAG, "Clear Nr stats by null service state");
-            mEndcAvailable.setText("");
-            mDcnrRestricted.setText("");
-            mNrAvailable.setText("");
-            mNrState.setText("");
-            mNrFrequency.setText("");
-        }
+        PhoneInformationUtil.updateNrStatsUi(ss, mEndcAvailable, mDcnrRestricted,
+                mNrAvailable, mNrState, mNrFrequency, TAG);
 
         CompletableFuture<NetworkSlicingConfig> resultFuture = new CompletableFuture<>();
         mTelephonyManager.getNetworkSlicingConfiguration(Runnable::run, resultFuture::complete);
@@ -1578,139 +1535,19 @@ public class RadioInfo extends AppCompatActivity {
         httpClient.start();
     }
 
-    private MenuItem.OnMenuItemClickListener mViewADNCallback =
-            new MenuItem.OnMenuItemClickListener() {
-                public boolean onMenuItemClick(MenuItem item) {
-                    Intent intent = new Intent(Intent.ACTION_VIEW);
-                    // XXX We need to specify the component here because if we don't
-                    // the activity manager will try to resolve the type by calling
-                    // the content provider, which causes it to be loaded in a process
-                    // other than the Dialer process, which causes a lot of stuff to
-                    // break.
-                    intent.setClassName("com.android.phone", "com.android.phone.SimContacts");
-                    startActivityAsUser(intent, UserHandle.CURRENT);
-                    return true;
-                }
-            };
-
-    private MenuItem.OnMenuItemClickListener mViewFDNCallback =
-            new MenuItem.OnMenuItemClickListener() {
-                public boolean onMenuItemClick(MenuItem item) {
-                    Intent intent = new Intent(Intent.ACTION_VIEW);
-                    // XXX We need to specify the component here because if we don't
-                    // the activity manager will try to resolve the type by calling
-                    // the content provider, which causes it to be loaded in a process
-                    // other than the Dialer process, which causes a lot of stuff to
-                    // break.
-                    intent.setClassName(
-                            "com.android.phone", "com.android.phone.settings.fdn.FdnList");
-                    startActivityAsUser(intent, UserHandle.CURRENT);
-                    return true;
-                }
-            };
-
-    private MenuItem.OnMenuItemClickListener mViewSDNCallback =
-            new MenuItem.OnMenuItemClickListener() {
-                public boolean onMenuItemClick(MenuItem item) {
-                    Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse("content://icc/sdn"));
-                    // XXX We need to specify the component here because if we don't
-                    // the activity manager will try to resolve the type by calling
-                    // the content provider, which causes it to be loaded in a process
-                    // other than the Dialer process, which causes a lot of stuff to
-                    // break.
-                    intent.setClassName("com.android.phone", "com.android.phone.ADNList");
-                    startActivityAsUser(intent, UserHandle.CURRENT);
-                    return true;
-                }
-            };
-
     private MenuItem.OnMenuItemClickListener mGetImsStatus =
             new MenuItem.OnMenuItemClickListener() {
                 public boolean onMenuItemClick(MenuItem item) {
-                    boolean isSimValid = SubscriptionManager.isValidSubscriptionId(mSubId);
-                    boolean isImsRegistered = isSimValid && mTelephonyManager.isImsRegistered();
-                    boolean availableVolte = false;
-                    boolean availableVonr = false;
-                    boolean availableCrossSim = false;
-                    boolean availableWfc = false;
-                    boolean availableVt = false;
-                    AtomicBoolean availableUt = new AtomicBoolean(false);
-
-                    if (isSimValid) {
-                        ImsMmTelManager imsMmTelManager = mImsManager.getImsMmTelManager(mSubId);
-                        availableVolte =
-                                PhoneInformationUtil.isVolteServiceAvailable(imsMmTelManager);
-                        availableVonr =
-                                PhoneInformationUtil.isVonrServiceAvailable(imsMmTelManager);
-                        availableCrossSim =
-                                PhoneInformationUtil.isCrossSimCallingAvailable(imsMmTelManager);
-                        availableVt = PhoneInformationUtil.isVideoServiceAvailable(imsMmTelManager);
-                        availableWfc = PhoneInformationUtil.isWfcServiceAvailable(imsMmTelManager);
-                        CountDownLatch latch = new CountDownLatch(1);
-                        try {
-                            HandlerThread handlerThread = new HandlerThread("RadioInfo");
-                            handlerThread.start();
-                            imsMmTelManager.isSupported(
-                                    MmTelFeature.MmTelCapabilities.CAPABILITY_TYPE_UT,
-                                    AccessNetworkConstants.TRANSPORT_TYPE_WWAN,
-                                    handlerThread.getThreadExecutor(),
-                                    (result) -> {
-                                        latch.countDown();
-                                        availableUt.set(result);
-                                    });
-                            latch.await(2, TimeUnit.SECONDS);
-                            handlerThread.quit();
-                        } catch (Exception e) {
-                            loge("Failed to get UT state.");
-                        }
-                    }
-
-                    final String imsRegString =
-                            isImsRegistered
-                                    ? getString(R.string.radio_info_ims_reg_status_registered)
-                                    : getString(R.string.radio_info_ims_reg_status_not_registered);
-
-                    final String available =
-                            getString(R.string.radio_info_ims_feature_status_available);
-                    final String unavailable =
-                            getString(R.string.radio_info_ims_feature_status_unavailable);
-
-                    String imsStatus =
-                            getString(
-                                    R.string.radio_info_ims_reg_status,
-                                    imsRegString,
-                                    availableVolte ? available : unavailable,
-                                    availableVonr ? available : unavailable,
-                                    availableCrossSim ? available : unavailable,
-                                    availableWfc ? available : unavailable,
-                                    availableVt ? available : unavailable,
-                                    availableUt.get() ? available : unavailable);
-
-                    AlertDialog imsDialog =
-                            new AlertDialog.Builder(RadioInfo.this)
-                                    .setMessage(imsStatus)
-                                    .setTitle(getString(R.string.radio_info_ims_reg_status_title))
-                                    .create();
-
-                    imsDialog.show();
-
+                    PhoneInformationUtil.showImsStatusDialog(RadioInfo.this, mSubId, TAG);
                     return true;
                 }
             };
+
 
     private MenuItem.OnMenuItemClickListener mToggleData =
             new MenuItem.OnMenuItemClickListener() {
                 public boolean onMenuItemClick(MenuItem item) {
-                    int state = mTelephonyManager.getDataState();
-                    switch (state) {
-                        case TelephonyManager.DATA_CONNECTED ->
-                                mTelephonyManager.setDataEnabled(false);
-                        case TelephonyManager.DATA_DISCONNECTED ->
-                                mTelephonyManager.setDataEnabled(true);
-                        default -> {
-                            // do nothing
-                        }
-                    }
+                    PhoneInformationUtil.toggleData(mTelephonyManager);
                     return true;
                 }
             };
