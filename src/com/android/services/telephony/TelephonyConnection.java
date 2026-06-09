@@ -437,6 +437,10 @@ abstract class TelephonyConnection extends Connection implements Holdable, Commu
                 getSuppServiceMessage(type, code));
         sendTelephonyConnectionEvent(TelephonyManager.EVENT_SUPPLEMENTARY_SERVICE_NOTIFICATION,
                 extras);
+        // Persist the supplementary service notification state into Call Extras so that
+        // late-binding InCallServices (e.g., Dialer) can retrieve the state upon initialization
+        // and update the UI correctly, even if the transient ConnectionEvent was missed:
+        putTelephonyExtras(extras);
     }
 
     /**
