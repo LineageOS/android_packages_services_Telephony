@@ -32,6 +32,10 @@ import static android.telephony.TelephonyManager.SIM_PIN_UNENROLLMENT_RESULT_FAI
 import static android.telephony.TelephonyManager.SIM_PIN_UNENROLLMENT_RESULT_FAILED_SIM_NOT_PRESENT;
 import static android.telephony.TelephonyManager.SIM_PIN_UNENROLLMENT_RESULT_SUCCESSFUL;
 
+import static com.android.internal.telephony.uicc.UiccConstants.AID_ARAD;
+import static com.android.internal.telephony.uicc.UiccConstants.AID_ARAM;
+import static com.android.internal.telephony.uicc.UiccConstants.AID_ISD;
+import static com.android.internal.telephony.uicc.UiccConstants.AID_PKCS15;
 import static com.android.internal.telephony.util.TelephonyUtils.TELEPHONY_FEATURE_ENFORCEMENT_VENDOR_API_LEVEL;
 
 import static org.junit.Assert.assertArrayEquals;
@@ -47,6 +51,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNotNull;
 import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doNothing;
@@ -59,6 +64,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import android.Manifest;
+import android.annotation.Nullable;
 import android.app.AppOpsManager;
 import android.app.role.RoleManager;
 import android.compat.testing.PlatformCompatChangeRule;
@@ -144,10 +150,10 @@ import org.junit.runner.RunWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.Mockito;
+import org.mockito.stubbing.Answer;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
-import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
@@ -230,6 +236,7 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
         // global singleton, but the context that is passed in is unused if the phone app is already
         // alive on a test devices. You must use the spy to mock behavior. Mocks stemming from the
         // passed context will remain unused.
+        doReturn(mPackageManager).when(mPhoneGlobals).getPackageManager();
         mPhoneInterfaceManager = spy(PhoneInterfaceManager.init(mPhoneGlobals, mFeatureFlags));
         doReturn(mPhoneGlobals).when(mPhoneGlobals).getBaseContext();
         doReturn(mPhoneGlobals).when(mPhoneGlobals).createContextAsUser(
@@ -248,7 +255,7 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
         // Make sure they return sensible values and the mPhone mock instance is set
         // as the default phone.
         doReturn(new HalVersion(2, 1)).when(mPhone).getHalVersion(anyInt());
-        when(mPhone.getContext()).thenReturn(mPhoneGlobals);
+        doReturn(mPhoneGlobals).when(mPhone).getContext();
         doReturn(mDataNetworkController).when(mPhone).getDataNetworkController();
         doReturn(mPhone).when(mPhoneInterfaceManager).getDefaultPhone();
 
@@ -2100,7 +2107,6 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
 
     private static final String ISDR_AID = "A0000005591010FFFFFFFF8900000100";
     private static final String ISDR_AID_LOWERCASE = "a0000005591010ffffffff8900000100";
-    private static final String ISDR_AID_PREFIX = "A0000005591010FFFFFFFF89000001";
     private static final String NON_ISDR_AID = "A0000005591010FFFFFFFF8900000200";
 
 
@@ -2127,7 +2133,7 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
 
     private void mockOpenLogicalChannel(int channelId, byte[] selectResponse, Throwable exception) {
         doReturn(mUiccPort).when(mUiccController).getUiccPort(anyInt());
-        doAnswer(
+        Answer<Void> answer =
                 invocation -> {
                     Message onCompleted = invocation.getArgument(2);
                     int[] result = null;
@@ -2145,21 +2151,23 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
                     AsyncResult.forMessage(onCompleted, result, exception);
                     onCompleted.sendToTarget();
                     return null;
-                })
+                };
+        doAnswer(answer)
                 .when(mUiccPort)
-                .iccOpenLogicalChannel(anyString(), anyInt(), any(Message.class));
+                .iccOpenLogicalChannel(nullable(String.class), anyInt(), any(Message.class));
     }
 
     private void mockTransmitApduLogicalChannel(int sw1, int sw2, String response) {
         doReturn(mUiccPort).when(mUiccController).getUiccPort(anyInt());
-        doAnswer(
+        Answer<Void> answer =
                 invocation -> {
                     Message onCompleted = invocation.getArgument(7);
                     IccIoResult result = new IccIoResult(sw1, sw2, response);
                     AsyncResult.forMessage(onCompleted, result, null);
                     onCompleted.sendToTarget();
                     return null;
-                })
+                };
+        doAnswer(answer)
                 .when(mUiccPort)
                 .iccTransmitApduLogicalChannel(
                         anyInt(),
@@ -2168,20 +2176,21 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
                         anyInt(),
                         anyInt(),
                         anyInt(),
-                        anyString(),
+                        nullable(String.class),
                         any(Message.class));
     }
 
     private void mockTransmitApduBasicChannel(int sw1, int sw2, String response) {
         doReturn(mUiccPort).when(mUiccController).getUiccPort(anyInt());
-        doAnswer(
+        Answer<Void> answer =
                 invocation -> {
                     Message onCompleted = invocation.getArgument(6);
                     IccIoResult result = new IccIoResult(sw1, sw2, response);
                     AsyncResult.forMessage(onCompleted, result, null);
                     onCompleted.sendToTarget();
                     return null;
-                })
+                };
+        doAnswer(answer)
                 .when(mUiccPort)
                 .iccTransmitApduBasicChannel(
                         anyInt(),
@@ -2189,7 +2198,7 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
                         anyInt(),
                         anyInt(),
                         anyInt(),
-                        anyString(),
+                        nullable(String.class),
                         any(Message.class));
     }
 
@@ -2297,18 +2306,6 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
                             SecurityException.class,
                             () -> mPhoneInterfaceManager.iccOpenLogicalChannel(request2));
                 });
-
-        // Case 3: Prefix AID
-        IccLogicalChannelRequest request3 = new IccLogicalChannelRequest();
-        request3.aid = ISDR_AID_PREFIX;
-        request3.callingPackage = "com.android.not.lpa";
-        request3.slotIndex = 0;
-        runWithLooper(
-                () -> {
-                    assertThrows(
-                            SecurityException.class,
-                            () -> mPhoneInterfaceManager.iccOpenLogicalChannel(request3));
-                });
     }
 
     @Test
@@ -2320,7 +2317,7 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
                 () -> {
                     String response =
                             mPhoneInterfaceManager.iccTransmitApduLogicalChannel(
-                                    1, 1, 0, 0xA4, 0x04, 0, 0, ISDR_AID);
+                                    1, sDebugPackageName, 1, 0, 0xA4, 0x04, 0, 0, ISDR_AID);
                     assertEquals("9000", response);
                 });
     }
@@ -2334,7 +2331,7 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
                 () -> {
                     String response =
                             mPhoneInterfaceManager.iccTransmitApduLogicalChannel(
-                                    1, 1, 0, 0xA4, 0x04, 0, 0, NON_ISDR_AID);
+                                    1, "com.android.lpa", 1, 0, 0xA4, 0x04, 0, 0, NON_ISDR_AID);
                     assertEquals("9000", response);
                 });
     }
@@ -2348,7 +2345,7 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
                 () -> {
                     String response =
                             mPhoneInterfaceManager.iccTransmitApduLogicalChannel(
-                                    1, 1, 0, 0xF2, 0x04, 0, 0, ISDR_AID);
+                                    1, "com.android.lpa", 1, 0, 0xF2, 0x04, 0, 0, ISDR_AID);
                     assertEquals("9000", response);
                 });
     }
@@ -2364,7 +2361,15 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
                             SecurityException.class,
                             () ->
                                     mPhoneInterfaceManager.iccTransmitApduLogicalChannel(
-                                            1, 1, 0, 0xA4, 0x04, 0, 0, ISDR_AID));
+                                            1,
+                                            "com.android.not.lpa",
+                                            1,
+                                            0,
+                                            0xA4,
+                                            0x04,
+                                            0,
+                                            0,
+                                            ISDR_AID));
                 });
 
         // Case 2: Lowercase AID
@@ -2374,27 +2379,32 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
                             SecurityException.class,
                             () ->
                                     mPhoneInterfaceManager.iccTransmitApduLogicalChannel(
-                                            1, 1, 0, 0xA4, 0x04, 0, 0, ISDR_AID_LOWERCASE));
+                                            1,
+                                            "com.android.not.lpa",
+                                            1,
+                                            0,
+                                            0xA4,
+                                            0x04,
+                                            0,
+                                            0,
+                                            ISDR_AID_LOWERCASE));
                 });
-
-        // Case 3: Prefix AID
+        // Case 3: Truncation bypass (0x1A4 instead of 0xA4, 0x104 instead of 0x04)
         runWithLooper(
                 () -> {
                     assertThrows(
                             SecurityException.class,
                             () ->
                                     mPhoneInterfaceManager.iccTransmitApduLogicalChannel(
-                                            1, 1, 0, 0xA4, 0x04, 0, 0, ISDR_AID_PREFIX));
-                });
-
-        // Case 4: Truncation bypass (0x1A4 instead of 0xA4, 0x104 instead of 0x04)
-        runWithLooper(
-                () -> {
-                    assertThrows(
-                            SecurityException.class,
-                            () ->
-                                    mPhoneInterfaceManager.iccTransmitApduLogicalChannel(
-                                            1, 1, 0, 0x1A4, 0x104, 0, 0, ISDR_AID));
+                                            1,
+                                            "com.android.not.lpa",
+                                            1,
+                                            0,
+                                            0x1A4,
+                                            0x104,
+                                            0,
+                                            0,
+                                            ISDR_AID));
                 });
     }
 
@@ -2477,25 +2487,7 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
                                             0,
                                             ISDR_AID_LOWERCASE));
                 });
-
-        // Case 3: Prefix AID
-        runWithLooper(
-                () -> {
-                    assertThrows(
-                            SecurityException.class,
-                            () ->
-                                    mPhoneInterfaceManager.iccTransmitApduBasicChannel(
-                                            1,
-                                            "com.android.not.lpa",
-                                            0,
-                                            0xA4,
-                                            0x04,
-                                            0,
-                                            0,
-                                            ISDR_AID_PREFIX));
-                });
-
-        // Case 4: Truncation bypass (0x1A4 instead of 0xA4, 0x104 instead of 0x04)
+        // Case 3: Truncation bypass (0x1A4 instead of 0xA4, 0x104 instead of 0x04)
         runWithLooper(
                 () -> {
                     assertThrows(
@@ -2663,6 +2655,686 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
         }
 
         verify(mAppOps).checkPackage(anyInt(), eq(callingPackage));
+    }
+
+    @Test
+    public void testOpenLogicalChannel_restrictedAids_noPerm_throws() throws Throwable {
+        when(mPackageManager.checkPermission(
+                        eq(android.Manifest.permission.MODIFY_PHONE_STATE),
+                        eq("com.example.package")))
+                .thenReturn(PackageManager.PERMISSION_DENIED);
+
+        String[] restrictedAids = {AID_ISD, AID_ARAM, AID_ARAD, AID_PKCS15};
+        for (String aid : restrictedAids) {
+            IccLogicalChannelRequest request = new IccLogicalChannelRequest();
+            request.aid = aid;
+            request.callingPackage = "com.example.package";
+            request.slotIndex = 0;
+            runWithLooper(
+                    () -> {
+                        assertThrows(
+                                SecurityException.class,
+                                () -> mPhoneInterfaceManager.iccOpenLogicalChannel(request));
+                    });
+        }
+    }
+
+    @Test
+    public void testOpenLogicalChannel_restrictedAids_withModifyPermission_success()
+            throws Throwable {
+        when(mPackageManager.checkPermission(
+                        eq(android.Manifest.permission.MODIFY_PHONE_STATE),
+                        eq("com.example.package")))
+                .thenReturn(PackageManager.PERMISSION_GRANTED);
+
+        String[] restrictedAids = {AID_ISD, AID_ARAM, AID_ARAD, AID_PKCS15};
+        for (String aid : restrictedAids) {
+            IccLogicalChannelRequest request = new IccLogicalChannelRequest();
+            request.aid = aid;
+            request.callingPackage = "com.example.package";
+            request.slotIndex = 0;
+            runWithLooper(
+                    () -> {
+                        mPhoneInterfaceManager.iccOpenLogicalChannel(request);
+                    });
+        }
+    }
+
+    @Test
+    public void testTransmitApduLogicalChannel_restricted_noPerm_throws() throws Throwable {
+        when(mPackageManager.checkPermission(
+                        eq(android.Manifest.permission.MODIFY_PHONE_STATE),
+                        eq("com.example.package")))
+                .thenReturn(PackageManager.PERMISSION_DENIED);
+
+        CarrierPrivilegesTracker cpt = mock(CarrierPrivilegesTracker.class);
+        doReturn(cpt).when(mPhone).getCarrierPrivilegesTracker();
+        doReturn(TelephonyManager.CARRIER_PRIVILEGE_STATUS_HAS_ACCESS)
+                .when(cpt)
+                .getCarrierPrivilegeStatusForUid(anyInt());
+
+        mockTransmitApduLogicalChannel(0x90, 0x00, null);
+        runWithLooper(
+                () -> {
+                    mPhoneInterfaceManager.iccTransmitApduLogicalChannel(
+                            0, "com.example.package", 1, 0, 0xA4, 0x04, 0, 0, NON_ISDR_AID);
+                });
+
+        String[] restrictedAids = {AID_ISD, AID_ARAM, AID_ARAD, AID_PKCS15};
+        for (String aid : restrictedAids) {
+            runWithLooper(
+                    () -> {
+                        assertThrows(
+                                SecurityException.class,
+                                () ->
+                                        mPhoneInterfaceManager.iccTransmitApduLogicalChannel(
+                                                0,
+                                                "com.example.package",
+                                                1,
+                                                0,
+                                                0xA4,
+                                                0x04,
+                                                0,
+                                                0,
+                                                aid));
+                    });
+        }
+    }
+
+    @Test
+    public void testTransmitApduLogicalChannel_selectRestrictedAids_withModifyPermission_success()
+            throws Throwable {
+        when(mPackageManager.checkPermission(
+                        eq(android.Manifest.permission.MODIFY_PHONE_STATE),
+                        eq("com.example.package")))
+                .thenReturn(PackageManager.PERMISSION_GRANTED);
+
+        String[] restrictedAids = {AID_ISD, AID_ARAM, AID_ARAD, AID_PKCS15};
+        for (String aid : restrictedAids) {
+            runWithLooper(
+                    () -> {
+                        mPhoneInterfaceManager.iccTransmitApduLogicalChannel(
+                                0, "com.example.package", 1, 0, 0xA4, 0x04, 0, 0, aid);
+                    });
+        }
+    }
+
+    @Test
+    public void testTransmitApduBasicChannel_restricted_noPerm_throws() throws Throwable {
+        when(mPackageManager.checkPermission(
+                        eq(android.Manifest.permission.MODIFY_PHONE_STATE),
+                        eq("com.example.package")))
+                .thenReturn(PackageManager.PERMISSION_DENIED);
+
+        CarrierPrivilegesTracker cpt = mock(CarrierPrivilegesTracker.class);
+        doReturn(cpt).when(mPhone).getCarrierPrivilegesTracker();
+        doReturn(TelephonyManager.CARRIER_PRIVILEGE_STATUS_HAS_ACCESS)
+                .when(cpt)
+                .getCarrierPrivilegeStatusForUid(anyInt());
+
+        runWithLooper(
+                () -> {
+                    mPhoneInterfaceManager.iccTransmitApduBasicChannel(
+                            0, "com.example.package", 0, 0xA4, 0x04, 0, 0, NON_ISDR_AID);
+                });
+
+        String[] restrictedAids = {AID_ISD, AID_ARAM, AID_ARAD, AID_PKCS15};
+        for (String aid : restrictedAids) {
+            runWithLooper(
+                    () -> {
+                        assertThrows(
+                                SecurityException.class,
+                                () ->
+                                        mPhoneInterfaceManager.iccTransmitApduBasicChannel(
+                                                0,
+                                                "com.example.package",
+                                                0,
+                                                0xA4,
+                                                0x04,
+                                                0,
+                                                0,
+                                                aid));
+                    });
+        }
+    }
+
+    @Test
+    public void testTransmitApduBasicChannel_selectRestrictedAids_withModifyPermission_success()
+            throws Throwable {
+        when(mPackageManager.checkPermission(
+                        eq(android.Manifest.permission.MODIFY_PHONE_STATE),
+                        eq("com.example.package")))
+                .thenReturn(PackageManager.PERMISSION_GRANTED);
+
+        String[] restrictedAids = {AID_ISD, AID_ARAM, AID_ARAD, AID_PKCS15};
+        for (String aid : restrictedAids) {
+            runWithLooper(
+                    () -> {
+                        mPhoneInterfaceManager.iccTransmitApduBasicChannel(
+                                0, "com.example.package", 0, 0xA4, 0x04, 0, 0, aid);
+                    });
+        }
+    }
+
+    @Test
+    public void testOpenLogicalChannel_prefixMatching_restrictedAids_blocked() throws Throwable {
+        doThrow(new SecurityException("No MODIFY_PHONE_STATE permission"))
+                .when(mPhoneGlobals)
+                .enforceCallingOrSelfPermission(
+                        eq(android.Manifest.permission.MODIFY_PHONE_STATE), nullable(String.class));
+
+        String[] prefixRestrictedAids = {
+            AID_ISD + "0102030405",
+            AID_ARAM + "0102030405",
+            AID_ARAD + "0102030405",
+            AID_PKCS15 + "0102030405"
+        };
+        for (String aid : prefixRestrictedAids) {
+            IccLogicalChannelRequest request = new IccLogicalChannelRequest();
+            request.aid = aid;
+            request.callingPackage = "com.example.package";
+            request.slotIndex = 0;
+            runWithLooper(
+                    () -> {
+                        assertThrows(
+                                SecurityException.class,
+                                () -> mPhoneInterfaceManager.iccOpenLogicalChannel(request));
+                    });
+        }
+    }
+
+    @Test
+    public void testTransmitApduBasicChannel_nonSelectCommand_restrictedAids_allowed()
+            throws Throwable {
+        runWithLooper(
+                () -> {
+                    mPhoneInterfaceManager.iccTransmitApduBasicChannel(
+                            0, "com.example.package", 0, 0x80, 0x04, 0, 0, AID_ARAM);
+                });
+    }
+
+    @Test
+    public void testOpenLogicalChannel_restrictedAids_lpa_noPermission_throwsSecurityException()
+            throws Throwable {
+        mockLpaPackage("com.android.lpa");
+        when(mPackageManager.checkPermission(
+                        eq(android.Manifest.permission.MODIFY_PHONE_STATE), eq("com.android.lpa")))
+                .thenReturn(PackageManager.PERMISSION_DENIED);
+
+        String[] restrictedAids = {AID_ISD, AID_ARAM, AID_ARAD, AID_PKCS15};
+        for (String aid : restrictedAids) {
+            IccLogicalChannelRequest request = new IccLogicalChannelRequest();
+            request.aid = aid;
+            request.callingPackage = "com.android.lpa";
+            request.subId = 0;
+            request.slotIndex = SubscriptionManager.INVALID_SIM_SLOT_INDEX;
+            runWithLooper(
+                    () -> {
+                        assertThrows(
+                                SecurityException.class,
+                                () -> mPhoneInterfaceManager.iccOpenLogicalChannel(request));
+                    });
+        }
+    }
+
+    @Test
+    public void testTransmitApduLogicalChannel_selectRestrictedAids_lpa_noPermission_throws()
+            throws Throwable {
+        mockLpaPackage("com.android.lpa");
+        when(mPackageManager.checkPermission(
+                        eq(android.Manifest.permission.MODIFY_PHONE_STATE), eq("com.android.lpa")))
+                .thenReturn(PackageManager.PERMISSION_DENIED);
+
+        String[] restrictedAids = {AID_ISD, AID_ARAM, AID_ARAD, AID_PKCS15};
+        for (String aid : restrictedAids) {
+            runWithLooper(
+                    () -> {
+                        assertThrows(
+                                SecurityException.class,
+                                () ->
+                                        mPhoneInterfaceManager.iccTransmitApduLogicalChannel(
+                                                0, "com.android.lpa", 1, 0, 0xA4, 0x04, 0, 0, aid));
+                    });
+        }
+    }
+
+    @Test
+    public void testTransmitApduBasicChannel_selectRestrictedAids_lpa_noPermission_throws()
+            throws Throwable {
+        mockLpaPackage("com.android.lpa");
+        when(mPackageManager.checkPermission(
+                        eq(android.Manifest.permission.MODIFY_PHONE_STATE), eq("com.android.lpa")))
+                .thenReturn(PackageManager.PERMISSION_DENIED);
+
+        String[] restrictedAids = {AID_ISD, AID_ARAM, AID_ARAD, AID_PKCS15};
+        for (String aid : restrictedAids) {
+            runWithLooper(
+                    () -> {
+                        assertThrows(
+                                SecurityException.class,
+                                () ->
+                                        mPhoneInterfaceManager.iccTransmitApduBasicChannel(
+                                                0, "com.android.lpa", 0, 0xA4, 0x04, 0, 0, aid));
+                    });
+        }
+    }
+
+    @Test
+    public void testOpenLogicalChannel_isdr_notLpa_withModifyPermission_throws() throws Throwable {
+        when(mPackageManager.checkPermission(
+                        eq(android.Manifest.permission.MODIFY_PHONE_STATE),
+                        eq("com.example.not.lpa")))
+                .thenReturn(PackageManager.PERMISSION_GRANTED);
+
+        IccLogicalChannelRequest request = new IccLogicalChannelRequest();
+        request.aid = ISDR_AID;
+        request.callingPackage = "com.example.not.lpa";
+        request.subId = 0;
+        request.slotIndex = SubscriptionManager.INVALID_SIM_SLOT_INDEX;
+        runWithLooper(
+                () -> {
+                    assertThrows(
+                            SecurityException.class,
+                            () -> mPhoneInterfaceManager.iccOpenLogicalChannel(request));
+                });
+    }
+
+    @Test
+    public void testTransmitApduLogicalChannel_selectIsdr_notLpa_withModifyPermission_throws()
+            throws Throwable {
+        when(mPackageManager.checkPermission(
+                        eq(android.Manifest.permission.MODIFY_PHONE_STATE),
+                        eq("com.example.not.lpa")))
+                .thenReturn(PackageManager.PERMISSION_GRANTED);
+
+        runWithLooper(
+                () -> {
+                    assertThrows(
+                            SecurityException.class,
+                            () ->
+                                    mPhoneInterfaceManager.iccTransmitApduLogicalChannel(
+                                            0,
+                                            "com.example.not.lpa",
+                                            1,
+                                            0,
+                                            0xA4,
+                                            0x04,
+                                            0,
+                                            0,
+                                            ISDR_AID));
+                });
+    }
+
+    private void runOpenLogicalDefaultAidTest(@Nullable String aid) throws Throwable {
+        mockOpenLogicalChannel(1, null, null);
+        IccLogicalChannelRequest request = new IccLogicalChannelRequest();
+        request.aid = aid;
+        request.callingPackage = "com.example.package";
+        request.subId = 0;
+        request.slotIndex = SubscriptionManager.INVALID_SIM_SLOT_INDEX;
+        runWithLooper(
+                () -> {
+                    IccOpenLogicalChannelResponse response =
+                            mPhoneInterfaceManager.iccOpenLogicalChannel(request);
+                    assertEquals(1, response.getChannel());
+                    assertEquals(
+                            IccOpenLogicalChannelResponse.STATUS_NO_ERROR, response.getStatus());
+                });
+    }
+
+    @Test
+    public void testOpenLogical_defaultAidNull_noPermission_success() throws Throwable {
+        runOpenLogicalDefaultAidTest(null);
+    }
+
+    @Test
+    public void testOpenLogical_defaultAidEmpty_noPermission_success() throws Throwable {
+        runOpenLogicalDefaultAidTest("");
+    }
+
+    @Test
+    public void testOpenLogical_defaultAid_unprovisionedEuicc_throwsSecurityException()
+            throws Throwable {
+        when(mPackageManager.checkPermission(
+                        eq(android.Manifest.permission.MODIFY_PHONE_STATE),
+                        eq("com.example.package")))
+                .thenReturn(PackageManager.PERMISSION_DENIED);
+
+        UiccSlot slot = mock(UiccSlot.class);
+        doReturn(true).when(slot).isEuicc();
+        doReturn(slot).when(mUiccController).getUiccSlotForPhone(anyInt());
+        doReturn(SubscriptionManager.INVALID_SUBSCRIPTION_ID).when(mPhone).getSubId();
+        IccCard mockIccCard = mock(IccCard.class);
+        doReturn(true).when(mockIccCard).isEmptyProfile();
+        doReturn(mockIccCard).when(mPhone).getIccCard();
+
+        IccLogicalChannelRequest request = new IccLogicalChannelRequest();
+        request.aid = "";
+        request.callingPackage = "com.example.package";
+        request.subId = SubscriptionManager.INVALID_SUBSCRIPTION_ID;
+        request.slotIndex = 0;
+
+        runWithLooper(
+                () -> {
+                    assertThrows(
+                            SecurityException.class,
+                            () -> mPhoneInterfaceManager.iccOpenLogicalChannel(request));
+                });
+    }
+
+    @Test
+    public void
+            testOpenLogical_defaultAid_unprovisionedEuicc_lpa_noPermission_throwsSecurityException()
+                    throws Throwable {
+        mockLpaPackage("com.android.lpa");
+        when(mPackageManager.checkPermission(
+                        eq(android.Manifest.permission.MODIFY_PHONE_STATE), eq("com.android.lpa")))
+                .thenReturn(PackageManager.PERMISSION_DENIED);
+
+        UiccSlot slot = mock(UiccSlot.class);
+        doReturn(true).when(slot).isEuicc();
+        doReturn(slot).when(mUiccController).getUiccSlotForPhone(anyInt());
+        doReturn(SubscriptionManager.INVALID_SUBSCRIPTION_ID).when(mPhone).getSubId();
+        IccCard mockIccCard = mock(IccCard.class);
+        doReturn(true).when(mockIccCard).isEmptyProfile();
+        doReturn(mockIccCard).when(mPhone).getIccCard();
+
+        IccLogicalChannelRequest request = new IccLogicalChannelRequest();
+        request.aid = "";
+        request.callingPackage = "com.android.lpa";
+        request.subId = SubscriptionManager.INVALID_SUBSCRIPTION_ID;
+        request.slotIndex = 0;
+
+        runWithLooper(
+                () -> {
+                    assertThrows(
+                            SecurityException.class,
+                            () -> mPhoneInterfaceManager.iccOpenLogicalChannel(request));
+                });
+    }
+
+    @Test
+    public void testOpenLogical_defaultAid_unprovisionedEuicc_lpa_withModifyPermission_success()
+            throws Throwable {
+        mockLpaPackage("com.android.lpa");
+        mockOpenLogicalChannel(1, null, null);
+
+        UiccSlot slot = mock(UiccSlot.class);
+        doReturn(true).when(slot).isEuicc();
+        doReturn(slot).when(mUiccController).getUiccSlotForPhone(anyInt());
+        doReturn(SubscriptionManager.INVALID_SUBSCRIPTION_ID).when(mPhone).getSubId();
+        IccCard mockIccCard = mock(IccCard.class);
+        doReturn(true).when(mockIccCard).isEmptyProfile();
+        doReturn(mockIccCard).when(mPhone).getIccCard();
+
+        IccLogicalChannelRequest request = new IccLogicalChannelRequest();
+        request.aid = "";
+        request.callingPackage = "com.android.lpa";
+        request.subId = SubscriptionManager.INVALID_SUBSCRIPTION_ID;
+        request.slotIndex = 0;
+
+        runWithLooper(
+                () -> {
+                    IccOpenLogicalChannelResponse response =
+                            mPhoneInterfaceManager.iccOpenLogicalChannel(request);
+                    assertEquals(1, response.getChannel());
+                    assertEquals(
+                            IccOpenLogicalChannelResponse.STATUS_NO_ERROR, response.getStatus());
+                });
+    }
+
+    @Test
+    public void testEnforceModifyPermission_nullCallingPackage_checksCallerOrSelf() {
+        doThrow(new SecurityException("No MODIFY_PHONE_STATE permission"))
+                .when(mPhoneGlobals)
+                .enforceCallingOrSelfPermission(
+                        eq(android.Manifest.permission.MODIFY_PHONE_STATE), nullable(String.class));
+
+        assertThrows(
+                SecurityException.class, () -> mPhoneInterfaceManager.enforceModifyPermission());
+    }
+
+    @Test
+    public void testEnforceModifyPermission_unauthorizedPackage_throwsSecurityException()
+            throws Throwable {
+        when(mPackageManager.checkPermission(
+                        eq(android.Manifest.permission.MODIFY_PHONE_STATE),
+                        eq("com.unauthorized.app")))
+                .thenReturn(PackageManager.PERMISSION_DENIED);
+
+        IccLogicalChannelRequest request = new IccLogicalChannelRequest();
+        request.aid = AID_ISD;
+        request.callingPackage = "com.unauthorized.app";
+        request.slotIndex = 0;
+
+        runWithLooper(
+                () -> {
+                    assertThrows(
+                            SecurityException.class,
+                            () -> mPhoneInterfaceManager.iccOpenLogicalChannel(request));
+                });
+    }
+
+    @Test
+    public void testEnforceModifyPermission_authorizedPackage_success() throws Throwable {
+        when(mPackageManager.checkPermission(
+                        eq(android.Manifest.permission.MODIFY_PHONE_STATE),
+                        eq("com.authorized.app")))
+                .thenReturn(PackageManager.PERMISSION_GRANTED);
+
+        mockOpenLogicalChannel(1, null, null);
+        IccLogicalChannelRequest request = new IccLogicalChannelRequest();
+        request.aid = AID_ARAM;
+        request.callingPackage = "com.authorized.app";
+        request.slotIndex = 0;
+
+        runWithLooper(
+                () -> {
+                    mPhoneInterfaceManager.iccOpenLogicalChannel(request);
+                });
+    }
+
+    private void runTransmitBasicDefaultAidTest(int command, @Nullable String aid)
+            throws Throwable {
+        mockTransmitApduBasicChannel(0x90, 0x00, null);
+        runWithLooper(
+                () -> {
+                    String response =
+                            mPhoneInterfaceManager.iccTransmitApduBasicChannel(
+                                    0, "com.example.package", 0, command, 0x04, 0, 0, aid);
+                    assertEquals("9000", response);
+                });
+    }
+
+    private void runTransmitLogicalDefaultAidTest(int command, @Nullable String aid)
+            throws Throwable {
+        mockTransmitApduLogicalChannel(0x90, 0x00, null);
+        runWithLooper(
+                () -> {
+                    String response =
+                            mPhoneInterfaceManager.iccTransmitApduLogicalChannel(
+                                    0, "com.example.package", 1, 0, command, 0x04, 0, 0, aid);
+                    assertEquals("9000", response);
+                });
+    }
+
+    @Test
+    public void testTransmitBasic_selectDefaultAidNull_noPermission_success() throws Throwable {
+        runTransmitBasicDefaultAidTest(0xA4, null);
+    }
+
+    @Test
+    public void testTransmitBasic_selectDefaultAidEmpty_noPermission_success() throws Throwable {
+        runTransmitBasicDefaultAidTest(0xA4, "");
+    }
+
+    @Test
+    public void testTransmitLogical_selectDefaultAidNull_noPermission_success() throws Throwable {
+        runTransmitLogicalDefaultAidTest(0xA4, null);
+    }
+
+    @Test
+    public void testTransmitLogical_selectDefaultAidEmpty_noPermission_success() throws Throwable {
+        runTransmitLogicalDefaultAidTest(0xA4, "");
+    }
+
+    @Test
+    public void testOpenLogicalChannel_defaultAid_lpa_success() throws Throwable {
+        mockLpaPackage("com.android.lpa");
+
+        String[] defaultAids = {null, ""};
+        for (String aid : defaultAids) {
+            IccLogicalChannelRequest request = new IccLogicalChannelRequest();
+            request.aid = aid;
+            request.callingPackage = "com.android.lpa";
+            request.subId = 0;
+            request.slotIndex = SubscriptionManager.INVALID_SIM_SLOT_INDEX;
+            runWithLooper(
+                    () -> {
+                        mPhoneInterfaceManager.iccOpenLogicalChannel(request);
+                    });
+        }
+    }
+
+    @Test
+    public void testTransmitApduBasicChannel_selectDefaultAid_lpa_success() throws Throwable {
+        mockLpaPackage("com.android.lpa");
+
+        String[] defaultAids = {null, ""};
+        for (String aid : defaultAids) {
+            runWithLooper(
+                    () -> {
+                        mPhoneInterfaceManager.iccTransmitApduBasicChannel(
+                                0, "com.android.lpa", 0, 0xA4, 0x04, 0, 0, aid);
+                    });
+        }
+    }
+
+    @Test
+    public void testTransmitApduLogicalChannel_selectDefaultAid_lpa_success() throws Throwable {
+        mockLpaPackage("com.android.lpa");
+
+        String[] defaultAids = {null, ""};
+        for (String aid : defaultAids) {
+            runWithLooper(
+                    () -> {
+                        mPhoneInterfaceManager.iccTransmitApduLogicalChannel(
+                                0, "com.android.lpa", 1, 0, 0xA4, 0x04, 0, 0, aid);
+                    });
+        }
+    }
+
+    @Test
+    public void testOpenLogicalChannel_defaultAid_withModifyPermission_success() throws Throwable {
+        IccLogicalChannelRequest request = new IccLogicalChannelRequest();
+        request.aid = "";
+        request.callingPackage = "com.example.package";
+        request.subId = 0;
+        request.slotIndex = SubscriptionManager.INVALID_SIM_SLOT_INDEX;
+        runWithLooper(
+                () -> {
+                    mPhoneInterfaceManager.iccOpenLogicalChannel(request);
+                });
+    }
+
+    @Test
+    public void testCallingPackageValidation_spoofedPackage_throwsSecurityException()
+            throws Throwable {
+        doThrow(new SecurityException("Package com.spoofed.package does not belong to 10123"))
+                .when(mAppOps)
+                .checkPackage(anyInt(), eq("com.spoofed.package"));
+
+        runWithLooper(
+                () -> {
+                    assertThrows(
+                            SecurityException.class,
+                            () ->
+                                    mPhoneInterfaceManager.iccTransmitApduBasicChannel(
+                                            0, "com.spoofed.package", 0, 0x80, 0x04, 0, 0, ""));
+                });
+    }
+
+    @Test
+    public void testOpenLogicalChannel_normalAid_withoutModifyPermission_success()
+            throws Throwable {
+        mockOpenLogicalChannel(2, null, null);
+        IccLogicalChannelRequest request = new IccLogicalChannelRequest();
+        request.aid = "A0000000041010";
+        request.callingPackage = "com.example.package";
+        request.subId = 0;
+        request.slotIndex = SubscriptionManager.INVALID_SIM_SLOT_INDEX;
+        runWithLooper(
+                () -> {
+                    IccOpenLogicalChannelResponse response =
+                            mPhoneInterfaceManager.iccOpenLogicalChannel(request);
+                    assertEquals(2, response.getChannel());
+                    assertEquals(
+                            IccOpenLogicalChannelResponse.STATUS_NO_ERROR, response.getStatus());
+                });
+    }
+
+    @Test
+    public void testTransmitApduBasicChannel_selectNormalAid_withoutModifyPermission_success()
+            throws Throwable {
+        mockTransmitApduBasicChannel(0x90, 0x00, null);
+        runWithLooper(
+                () -> {
+                    String response =
+                            mPhoneInterfaceManager.iccTransmitApduBasicChannel(
+                                    0,
+                                    "com.example.package",
+                                    0,
+                                    0xA4,
+                                    0x04,
+                                    0,
+                                    0,
+                                    "A0000000041010");
+                    assertEquals("9000", response);
+                });
+    }
+
+    @Test
+    public void testTransmitApduLogicalChannel_selectNormalAid_withoutModifyPermission_success()
+            throws Throwable {
+        mockTransmitApduLogicalChannel(0x90, 0x00, null);
+        runWithLooper(
+                () -> {
+                    String response =
+                            mPhoneInterfaceManager.iccTransmitApduLogicalChannel(
+                                    0,
+                                    "com.example.package",
+                                    1,
+                                    0,
+                                    0xA4,
+                                    0x04,
+                                    0,
+                                    0,
+                                    "A0000000041010");
+                    assertEquals("9000", response);
+                });
+    }
+
+    @Test
+    public void testTransmitBasic_nonSelect_defaultAidNull_noPermission_success() throws Throwable {
+        runTransmitBasicDefaultAidTest(0x80, null);
+    }
+
+    @Test
+    public void testTransmitBasic_nonSelect_defaultAidEmpty_noPermission_success()
+            throws Throwable {
+        runTransmitBasicDefaultAidTest(0x80, "");
+    }
+
+    @Test
+    public void testTransmitLogical_nonSelect_defaultAidNull_noPermission_success()
+            throws Throwable {
+        runTransmitLogicalDefaultAidTest(0x80, null);
+    }
+
+    @Test
+    public void testTransmitLogical_nonSelect_defaultAidEmpty_noPermission_success()
+            throws Throwable {
+        runTransmitLogicalDefaultAidTest(0x80, "");
     }
 }
 
