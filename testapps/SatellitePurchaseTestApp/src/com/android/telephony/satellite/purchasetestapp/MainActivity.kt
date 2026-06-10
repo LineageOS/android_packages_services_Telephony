@@ -17,21 +17,31 @@
 package com.android.telephony.satellite.purchasetestapp
 
 import android.os.Bundle
+import android.telephony.satellite.SatelliteManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.ViewModelProvider
 
 /**
  * Main Landing Screen for Satellite Upsell Simulation.
  */
 class MainActivity : ComponentActivity() {
 
+    private lateinit var viewModel: PurchaseTestViewModel
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        val satelliteManager = getSystemService(SATELLITE_SERVICE) as SatelliteManager
+        val factory = PurchaseTestViewModelFactory(satelliteManager, applicationContext)
+
+        viewModel = ViewModelProvider(this, factory)[PurchaseTestViewModel::class.java]
 
         setContent {
             MaterialTheme {
@@ -39,7 +49,18 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    Text("Hello World!")
+                    val state by viewModel.state.collectAsState()
+                    PurchaseTestScreen(
+                        state = state,
+                        toggleSubDropdown = {},
+                        onSubIdSelected = {},
+                        setupPrepurchase = {},
+                        simulatePurchase = {},
+                        syncEntitlement = {},
+                        onResultSelected = {},
+                        toggleResultDropdown = {},
+                        queryFrameworkState = {}
+                    )
                 }
             }
         }
