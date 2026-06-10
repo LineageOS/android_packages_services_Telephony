@@ -1608,4 +1608,22 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
                 eq("mccmnc"), eq("imsi"), eq("iccid"), eq("gid1"), eq("gid2"),
                 eq("plmn"), eq("spn"), eq("carrierPrivilegeRules"), eq("apn"));
     }
+
+    @Test
+    public void testSetCarrierTestOverride_inactiveSubId_doesNotFallbackToDefaultPhone() {
+        doNothing().when(mPhoneInterfaceManager).enforceModifyPermission();
+        Phone defaultPhone = mock(Phone.class);
+        doReturn(defaultPhone).when(mPhoneInterfaceManager).getDefaultPhone();
+
+        int inactiveSubId = 9999;
+        mPhoneInterfaceManager.setCarrierTestOverride(
+                inactiveSubId,
+                "mccmnc", "imsi", "iccid", "gid1", "gid2", "plmn", "spn",
+                "carrierPrivilegeRules", "apn");
+
+        // Verify that the default phone was not used as a fallback
+        verify(defaultPhone, never()).setCarrierTestOverride(
+                anyString(), anyString(), anyString(), anyString(), anyString(),
+                anyString(), anyString(), anyString(), anyString());
+    }
 }
