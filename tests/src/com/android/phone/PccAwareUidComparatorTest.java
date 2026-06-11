@@ -18,23 +18,13 @@ package com.android.phone;
 
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
-import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.Mockito.doReturn;
-import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import android.app.privatecompute.flags.Flags;
 import android.content.pm.PackageManager;
-import android.os.Process;
-import android.os.UserHandle;
-import android.platform.test.annotations.RequiresFlagsEnabled;
-import android.platform.test.flag.junit.CheckFlagsRule;
-import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import org.junit.Before;
-import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.Mock;
@@ -46,8 +36,7 @@ public class PccAwareUidComparatorTest {
     @Mock
     private PackageManager mPackageManager;
 
-    @Rule
-    public final CheckFlagsRule mCheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
+
 
     private static final int APP_UID_1 = 10001;
     private static final int APP_UID_2 = 10002;
@@ -71,32 +60,24 @@ public class PccAwareUidComparatorTest {
 
     @Test
     public void testIsSameApp_pccUidAndAppUid_sameApp() {
-        // We can't easily mock static Flags.enablePccFrameworkSupport() without extra setup
-        // But we can check if it works when enabled.
-        if (Flags.enablePccFrameworkSupport()) {
-            when(mPackageManager.getAppUidForPrivateComputeCoreUid(PCC_UID_1))
-                    .thenReturn(APP_UID_1);
-            assertTrue(PccAwareUidComparator.isSameApp(mPackageManager, PCC_UID_1, APP_UID_1));
-        }
+        when(mPackageManager.getAppUidForPrivateComputeCoreUid(PCC_UID_1))
+                .thenReturn(APP_UID_1);
+        assertTrue(PccAwareUidComparator.isSameApp(mPackageManager, PCC_UID_1, APP_UID_1));
     }
 
     @Test
     public void testIsSameApp_pccUidAndAppUid_differentApp() {
-        if (Flags.enablePccFrameworkSupport()) {
-            when(mPackageManager.getAppUidForPrivateComputeCoreUid(PCC_UID_1))
-                    .thenReturn(APP_UID_1);
-            assertFalse(PccAwareUidComparator.isSameApp(mPackageManager, PCC_UID_1, APP_UID_2));
-        }
+        when(mPackageManager.getAppUidForPrivateComputeCoreUid(PCC_UID_1))
+                .thenReturn(APP_UID_1);
+        assertFalse(PccAwareUidComparator.isSameApp(mPackageManager, PCC_UID_1, APP_UID_2));
     }
 
     @Test
     public void testIsSameApp_twoPccUids_sameApp() {
-        if (Flags.enablePccFrameworkSupport()) {
-            when(mPackageManager.getAppUidForPrivateComputeCoreUid(PCC_UID_1))
-                    .thenReturn(APP_UID_1);
-            when(mPackageManager.getAppUidForPrivateComputeCoreUid(PCC_UID_2))
-                    .thenReturn(APP_UID_1);
-            assertTrue(PccAwareUidComparator.isSameApp(mPackageManager, PCC_UID_1, PCC_UID_2));
-        }
+        when(mPackageManager.getAppUidForPrivateComputeCoreUid(PCC_UID_1))
+                .thenReturn(APP_UID_1);
+        when(mPackageManager.getAppUidForPrivateComputeCoreUid(PCC_UID_2))
+                .thenReturn(APP_UID_1);
+        assertTrue(PccAwareUidComparator.isSameApp(mPackageManager, PCC_UID_1, PCC_UID_2));
     }
 }

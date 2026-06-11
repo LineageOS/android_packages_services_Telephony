@@ -16,7 +16,6 @@
 
 package com.android.phone;
 
-import android.app.privatecompute.flags.Flags;
 import android.content.pm.PackageManager;
 import android.os.Process;
 import android.os.UserHandle;
@@ -36,13 +35,12 @@ public class PccAwareUidComparator {
      * @return true if both UIDs belong to the same app.
      */
     public static boolean isSameApp(PackageManager pm, int uid1, int uid2) {
-        boolean isPccEnabled = Flags.enablePccFrameworkSupport();
         int appUid1 = uid1;
-        if (isPccEnabled && Process.isPrivateComputeCoreUid(uid1)) {
+        if (Process.isPrivateComputeCoreUid(uid1)) {
             appUid1 = pm.getAppUidForPrivateComputeCoreUid(uid1);
         }
         int appUid2 = uid2;
-        if (isPccEnabled && Process.isPrivateComputeCoreUid(uid2)) {
+        if (Process.isPrivateComputeCoreUid(uid2)) {
             appUid2 = pm.getAppUidForPrivateComputeCoreUid(uid2);
         }
         return UserHandle.isSameApp(appUid1, appUid2);
