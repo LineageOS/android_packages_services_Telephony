@@ -5728,16 +5728,9 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
             IccLogicalChannelRequest channelRequest) {
         final long identity = Binder.clearCallingIdentity();
         try {
-            if (TextUtils.equals(ISDR_AID, channelRequest.aid)) {
+            if (isTargetingIsdr(channelRequest.aid)) {
                 // Only allows LPA to open logical channel to ISD-R.
-                ComponentInfo bestComponent = EuiccConnector.findBestComponent(getDefaultPhone()
-                        .getContext().getPackageManager());
-                if (bestComponent == null || !TextUtils.equals(channelRequest.callingPackage,
-                        bestComponent.packageName)) {
-                    loge("The calling package is not allowed to access ISD-R.");
-                    throw new SecurityException(
-                            "The calling package is not allowed to access ISD-R.");
-                }
+                enforceLpaAccessForIsdr(channelRequest.callingPackage, 0);
             }
 
             IccOpenLogicalChannelResponse response = (IccOpenLogicalChannelResponse) sendRequest(
@@ -5833,10 +5826,55 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
                 command, p1, p2, p3, data);
     }
 
+    private boolean isTargetingIsdr(String aid) {
+        if (TextUtils.isEmpty(aid)) {
+            return false;
+        }
+        String normalizedAid = aid.toUpperCase(Locale.ROOT);
+        return normalizedAid.startsWith(ISDR_AID) || ISDR_AID.startsWith(normalizedAid);
+    }
+
+    private void enforceLpaAccessForIsdr(String callingPackage, int callingUid) {
+        ComponentInfo bestComponent = EuiccConnector.findBestComponent(getDefaultPhone()
+                .getContext().getPackageManager());
+        if (bestComponent == null) {
+            loge("LPA component not found.");
+            throw new SecurityException("LPA component not found.");
+        }
+
+        boolean isLpa = false;
+        if (callingPackage != null) {
+            isLpa = TextUtils.equals(callingPackage, bestComponent.packageName);
+        } else {
+            String[] packages = getDefaultPhone().getContext().getPackageManager()
+                    .getPackagesForUid(callingUid);
+            if (packages != null) {
+                for (String pkg : packages) {
+                    if (TextUtils.equals(pkg, bestComponent.packageName)) {
+                        isLpa = true;
+                        break;
+                    }
+                }
+            }
+        }
+
+        if (!isLpa) {
+            loge("The calling package/UID is not allowed to access ISD-R.");
+            throw new SecurityException("The calling package/UID is not allowed to access ISD-R.");
+        }
+    }
+
     private String iccTransmitApduLogicalChannelWithPermission(Phone phone, int channel, int cla,
             int command, int p1, int p2, int p3, String data) {
+        final int callingUid = Binder.getCallingUid();
         final long identity = Binder.clearCallingIdentity();
         try {
+            if ((command & 0xFF) == SELECT_COMMAND && (p1 & 0xFF) == SELECT_P1
+                    && isTargetingIsdr(data)) {
+                // Only allows LPA to select ISD-R.
+                enforceLpaAccessForIsdr(null, callingUid);
+            }
+
             if (channel <= 0 || channel >= 256) {
                 return "6881";  // STATUS_CHANNEL_NOT_SUPPORTED
             }
@@ -5901,17 +5939,10 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
             int cla, int command, int p1, int p2, int p3, String data) {
         final long identity = Binder.clearCallingIdentity();
         try {
-            if (command == SELECT_COMMAND && p1 == SELECT_P1 && p2 == SELECT_P2 && p3 == SELECT_P3
-                    && TextUtils.equals(ISDR_AID, data)) {
+            if ((command & 0xFF) == SELECT_COMMAND && (p1 & 0xFF) == SELECT_P1
+                    && isTargetingIsdr(data)) {
                 // Only allows LPA to select ISD-R.
-                ComponentInfo bestComponent = EuiccConnector.findBestComponent(getDefaultPhone()
-                        .getContext().getPackageManager());
-                if (bestComponent == null
-                        || !TextUtils.equals(callingPackage, bestComponent.packageName)) {
-                    loge("The calling package is not allowed to select ISD-R.");
-                    throw new SecurityException(
-                            "The calling package is not allowed to select ISD-R.");
-                }
+                enforceLpaAccessForIsdr(callingPackage, 0);
             }
 
             IccIoResult response = (IccIoResult) sendRequest(CMD_TRANSMIT_APDU_BASIC_CHANNEL,

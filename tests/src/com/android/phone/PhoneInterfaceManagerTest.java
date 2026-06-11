@@ -47,6 +47,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNotNull;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
@@ -60,8 +61,12 @@ import android.Manifest;
 import android.app.AppOpsManager;
 import android.compat.testing.PlatformCompatChangeRule;
 import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
+import android.content.pm.ServiceInfo;
 import android.content.res.Resources;
 import android.os.AsyncResult;
 import android.os.Bundle;
@@ -77,6 +82,7 @@ import android.preference.PreferenceManager;
 import android.provider.Settings;
 import android.telephony.CarrierConfigManager;
 import android.telephony.ISignalStrengthOutcomeReceiver;
+import android.telephony.IccOpenLogicalChannelResponse;
 import android.telephony.NetworkSecurityEvent;
 import android.telephony.RadioAccessFamily;
 import android.telephony.Rlog;
@@ -99,6 +105,7 @@ import androidx.test.platform.app.InstrumentationRegistry;
 import com.android.TelephonyTestBase;
 import com.android.internal.telephony.HalVersion;
 import com.android.internal.telephony.IIntegerConsumer;
+import com.android.internal.telephony.IccLogicalChannelRequest;
 import com.android.internal.telephony.Phone;
 import com.android.internal.telephony.RILConstants;
 import com.android.internal.telephony.flags.FeatureFlags;
@@ -106,8 +113,10 @@ import com.android.internal.telephony.flags.Flags;
 import com.android.internal.telephony.satellite.SatelliteController;
 import com.android.internal.telephony.subscription.SubscriptionManagerService;
 import com.android.internal.telephony.uicc.IccCardStatus;
+import com.android.internal.telephony.uicc.IccIoResult;
 import com.android.internal.telephony.uicc.PinStorage;
 import com.android.internal.telephony.uicc.UiccController;
+import com.android.internal.telephony.uicc.UiccPort;
 import com.android.internal.telephony.uicc.UiccSlot;
 import com.android.phone.satellite.accesscontrol.SatelliteAccessController;
 
@@ -128,6 +137,8 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * Unit Test for PhoneInterfaceManager.
@@ -144,6 +155,7 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
     private PhoneInterfaceManager mPhoneInterfaceManager;
     private SharedPreferences mSharedPreferences;
     @Mock private IIntegerConsumer mIIntegerConsumer;
+    @Mock private UiccPort mUiccPort;
     private static final String sDebugPackageName =
             PhoneInterfaceManagerTest.class.getPackageName();
 
@@ -1625,5 +1637,422 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
         verify(defaultPhone, never()).setCarrierTestOverride(
                 anyString(), anyString(), anyString(), anyString(), anyString(),
                 anyString(), anyString(), anyString(), anyString());
+    }
+
+    // --- Security Tests for ISD-R Bypass ---
+
+    private static final String ISDR_AID = "A0000005591010FFFFFFFF8900000100";
+    private static final String ISDR_AID_LOWERCASE = "a0000005591010ffffffff8900000100";
+    private static final String ISDR_AID_PREFIX = "A0000005591010FFFFFFFF89000001";
+    private static final String NON_ISDR_AID = "A0000005591010FFFFFFFF8900000200";
+
+
+    private void mockLpaPackage(String packageName) {
+        ResolveInfo resolveInfo = new ResolveInfo();
+        resolveInfo.serviceInfo = new ServiceInfo();
+        resolveInfo.serviceInfo.packageName = packageName;
+        resolveInfo.serviceInfo.name = "MockLpaService";
+        resolveInfo.serviceInfo.permission = Manifest.permission.BIND_EUICC_SERVICE;
+        resolveInfo.filter = new IntentFilter();
+        resolveInfo.filter.setPriority(1);
+
+        when(mPackageManager.queryIntentServices(any(Intent.class), anyInt()))
+                .thenReturn(Collections.singletonList(resolveInfo));
+
+        when(mPackageManager.checkPermission(
+                        eq(Manifest.permission.WRITE_EMBEDDED_SUBSCRIPTIONS), eq(packageName)))
+                .thenReturn(PackageManager.PERMISSION_GRANTED);
+
+        doReturn(new String[] {sDebugPackageName})
+                .when(mPackageManager)
+                .getPackagesForUid(android.os.Process.myUid());
+    }
+
+    private void mockOpenLogicalChannel(int channelId, byte[] selectResponse, Throwable exception) {
+        doReturn(mUiccPort).when(mUiccController).getUiccPort(anyInt());
+        doAnswer(
+                invocation -> {
+                    Message onCompleted = invocation.getArgument(2);
+                    int[] result = null;
+                    if (exception == null) {
+                        if (selectResponse == null) {
+                            result = new int[] {channelId};
+                        } else {
+                            result = new int[1 + selectResponse.length];
+                            result[0] = channelId;
+                            for (int i = 0; i < selectResponse.length; i++) {
+                                result[i + 1] = selectResponse[i] & 0xFF;
+                            }
+                        }
+                    }
+                    AsyncResult.forMessage(onCompleted, result, exception);
+                    onCompleted.sendToTarget();
+                    return null;
+                })
+                .when(mUiccPort)
+                .iccOpenLogicalChannel(anyString(), anyInt(), any(Message.class));
+    }
+
+    private void mockTransmitApduLogicalChannel(int sw1, int sw2, String response) {
+        doReturn(mUiccPort).when(mUiccController).getUiccPort(anyInt());
+        doAnswer(
+                invocation -> {
+                    Message onCompleted = invocation.getArgument(7);
+                    IccIoResult result = new IccIoResult(sw1, sw2, response);
+                    AsyncResult.forMessage(onCompleted, result, null);
+                    onCompleted.sendToTarget();
+                    return null;
+                })
+                .when(mUiccPort)
+                .iccTransmitApduLogicalChannel(
+                        anyInt(),
+                        anyInt(),
+                        anyInt(),
+                        anyInt(),
+                        anyInt(),
+                        anyInt(),
+                        anyString(),
+                        any(Message.class));
+    }
+
+    private void mockTransmitApduBasicChannel(int sw1, int sw2, String response) {
+        doReturn(mUiccPort).when(mUiccController).getUiccPort(anyInt());
+        doAnswer(
+                invocation -> {
+                    Message onCompleted = invocation.getArgument(6);
+                    IccIoResult result = new IccIoResult(sw1, sw2, response);
+                    AsyncResult.forMessage(onCompleted, result, null);
+                    onCompleted.sendToTarget();
+                    return null;
+                })
+                .when(mUiccPort)
+                .iccTransmitApduBasicChannel(
+                        anyInt(),
+                        anyInt(),
+                        anyInt(),
+                        anyInt(),
+                        anyInt(),
+                        anyString(),
+                        any(Message.class));
+    }
+
+    private void runWithLooper(Runnable runnable) throws Throwable {
+        final AtomicReference<Throwable> exceptionRef = new AtomicReference<>();
+        final AtomicBoolean done = new AtomicBoolean(false);
+        final Object lock = new Object();
+        Thread thread =
+                new Thread(
+                        () -> {
+                            try {
+                                runnable.run();
+                            } catch (Throwable t) {
+                                exceptionRef.set(t);
+                            } finally {
+                                synchronized (lock) {
+                                    done.set(true);
+                                    lock.notifyAll();
+                                }
+                            }
+                        });
+        thread.start();
+
+        synchronized (lock) {
+            while (!done.get()) {
+                TestableLooper.get(this).processAllMessages();
+                try {
+                    lock.wait(10);
+                } catch (InterruptedException e) {
+                    // ignore
+                }
+            }
+        }
+
+        thread.join();
+        if (exceptionRef.get() != null) {
+            throw exceptionRef.get();
+        }
+    }
+
+    @Test
+    public void testOpenLogical_isdr_lpa_success() throws Throwable {
+        mockLpaPackage("com.android.lpa");
+        mockOpenLogicalChannel(1, null, null);
+
+        IccLogicalChannelRequest request = new IccLogicalChannelRequest();
+        request.aid = ISDR_AID;
+        request.callingPackage = "com.android.lpa";
+        request.slotIndex = 0;
+
+        runWithLooper(
+                () -> {
+                    IccOpenLogicalChannelResponse response =
+                            mPhoneInterfaceManager.iccOpenLogicalChannel(request);
+                    assertEquals(1, response.getChannel());
+                    assertEquals(
+                            IccOpenLogicalChannelResponse.STATUS_NO_ERROR, response.getStatus());
+                });
+    }
+
+    @Test
+    public void testOpenLogical_nonIsdr_success() throws Throwable {
+        mockLpaPackage("com.android.lpa");
+        mockOpenLogicalChannel(2, null, null);
+
+        IccLogicalChannelRequest request = new IccLogicalChannelRequest();
+        request.aid = NON_ISDR_AID;
+        request.callingPackage = "com.android.not.lpa";
+        request.slotIndex = 0;
+
+        runWithLooper(
+                () -> {
+                    IccOpenLogicalChannelResponse response =
+                            mPhoneInterfaceManager.iccOpenLogicalChannel(request);
+                    assertEquals(2, response.getChannel());
+                    assertEquals(
+                            IccOpenLogicalChannelResponse.STATUS_NO_ERROR, response.getStatus());
+                });
+    }
+
+    @Test
+    public void testOpenLogical_isdrBypass_throwsSecurityException() throws Throwable {
+        mockLpaPackage("com.android.lpa");
+
+        // Case 1: Standard AID
+        IccLogicalChannelRequest request1 = new IccLogicalChannelRequest();
+        request1.aid = ISDR_AID;
+        request1.callingPackage = "com.android.not.lpa";
+        request1.slotIndex = 0;
+        runWithLooper(
+                () -> {
+                    assertThrows(
+                            SecurityException.class,
+                            () -> mPhoneInterfaceManager.iccOpenLogicalChannel(request1));
+                });
+
+        // Case 2: Lowercase AID
+        IccLogicalChannelRequest request2 = new IccLogicalChannelRequest();
+        request2.aid = ISDR_AID_LOWERCASE;
+        request2.callingPackage = "com.android.not.lpa";
+        request2.slotIndex = 0;
+        runWithLooper(
+                () -> {
+                    assertThrows(
+                            SecurityException.class,
+                            () -> mPhoneInterfaceManager.iccOpenLogicalChannel(request2));
+                });
+
+        // Case 3: Prefix AID
+        IccLogicalChannelRequest request3 = new IccLogicalChannelRequest();
+        request3.aid = ISDR_AID_PREFIX;
+        request3.callingPackage = "com.android.not.lpa";
+        request3.slotIndex = 0;
+        runWithLooper(
+                () -> {
+                    assertThrows(
+                            SecurityException.class,
+                            () -> mPhoneInterfaceManager.iccOpenLogicalChannel(request3));
+                });
+    }
+
+    @Test
+    public void testTransmitLogical_selectIsdr_lpa_success() throws Throwable {
+        mockLpaPackage(sDebugPackageName);
+        mockTransmitApduLogicalChannel(0x90, 0x00, null);
+
+        runWithLooper(
+                () -> {
+                    String response =
+                            mPhoneInterfaceManager.iccTransmitApduLogicalChannel(
+                                    1, 1, 0, 0xA4, 0x04, 0, 0, ISDR_AID);
+                    assertEquals("9000", response);
+                });
+    }
+
+    @Test
+    public void testTransmitLogical_selectNonIsdr_success() throws Throwable {
+        mockLpaPackage("com.android.lpa");
+        mockTransmitApduLogicalChannel(0x90, 0x00, null);
+
+        runWithLooper(
+                () -> {
+                    String response =
+                            mPhoneInterfaceManager.iccTransmitApduLogicalChannel(
+                                    1, 1, 0, 0xA4, 0x04, 0, 0, NON_ISDR_AID);
+                    assertEquals("9000", response);
+                });
+    }
+
+    @Test
+    public void testTransmitLogical_nonSelectIsdr_success() throws Throwable {
+        mockLpaPackage("com.android.lpa");
+        mockTransmitApduLogicalChannel(0x90, 0x00, null);
+
+        runWithLooper(
+                () -> {
+                    String response =
+                            mPhoneInterfaceManager.iccTransmitApduLogicalChannel(
+                                    1, 1, 0, 0xF2, 0x04, 0, 0, ISDR_AID);
+                    assertEquals("9000", response);
+                });
+    }
+
+    @Test
+    public void testTransmitLogical_selectIsdrBypass_throwsSecurityException() throws Throwable {
+        mockLpaPackage("com.android.lpa");
+
+        // Case 1: Standard AID
+        runWithLooper(
+                () -> {
+                    assertThrows(
+                            SecurityException.class,
+                            () ->
+                                    mPhoneInterfaceManager.iccTransmitApduLogicalChannel(
+                                            1, 1, 0, 0xA4, 0x04, 0, 0, ISDR_AID));
+                });
+
+        // Case 2: Lowercase AID
+        runWithLooper(
+                () -> {
+                    assertThrows(
+                            SecurityException.class,
+                            () ->
+                                    mPhoneInterfaceManager.iccTransmitApduLogicalChannel(
+                                            1, 1, 0, 0xA4, 0x04, 0, 0, ISDR_AID_LOWERCASE));
+                });
+
+        // Case 3: Prefix AID
+        runWithLooper(
+                () -> {
+                    assertThrows(
+                            SecurityException.class,
+                            () ->
+                                    mPhoneInterfaceManager.iccTransmitApduLogicalChannel(
+                                            1, 1, 0, 0xA4, 0x04, 0, 0, ISDR_AID_PREFIX));
+                });
+
+        // Case 4: Truncation bypass (0x1A4 instead of 0xA4, 0x104 instead of 0x04)
+        runWithLooper(
+                () -> {
+                    assertThrows(
+                            SecurityException.class,
+                            () ->
+                                    mPhoneInterfaceManager.iccTransmitApduLogicalChannel(
+                                            1, 1, 0, 0x1A4, 0x104, 0, 0, ISDR_AID));
+                });
+    }
+
+    @Test
+    public void testTransmitBasic_selectIsdr_lpa_success() throws Throwable {
+        mockLpaPackage("com.android.lpa");
+        mockTransmitApduBasicChannel(0x90, 0x00, null);
+
+        runWithLooper(
+                () -> {
+                    String response =
+                            mPhoneInterfaceManager.iccTransmitApduBasicChannel(
+                                    1, "com.android.lpa", 0, 0xA4, 0x04, 0, 0, ISDR_AID);
+                    assertEquals("9000", response);
+                });
+    }
+
+    @Test
+    public void testTransmitBasic_selectNonIsdr_success() throws Throwable {
+        mockLpaPackage("com.android.lpa");
+        mockTransmitApduBasicChannel(0x90, 0x00, null);
+
+        runWithLooper(
+                () -> {
+                    String response =
+                            mPhoneInterfaceManager.iccTransmitApduBasicChannel(
+                                    1, "com.android.not.lpa", 0, 0xA4, 0x04, 0, 0, NON_ISDR_AID);
+                    assertEquals("9000", response);
+                });
+    }
+
+    @Test
+    public void testTransmitBasic_nonSelectIsdr_success() throws Throwable {
+        mockLpaPackage("com.android.lpa");
+        mockTransmitApduBasicChannel(0x90, 0x00, null);
+
+        runWithLooper(
+                () -> {
+                    String response =
+                            mPhoneInterfaceManager.iccTransmitApduBasicChannel(
+                                    1, "com.android.not.lpa", 0, 0xF2, 0x04, 0, 0, ISDR_AID);
+                    assertEquals("9000", response);
+                });
+    }
+
+    @Test
+    public void testTransmitBasic_selectIsdrBypass_throwsSecurityException() throws Throwable {
+        mockLpaPackage("com.android.lpa");
+
+        // Case 1: Standard AID
+        runWithLooper(
+                () -> {
+                    assertThrows(
+                            SecurityException.class,
+                            () ->
+                                    mPhoneInterfaceManager.iccTransmitApduBasicChannel(
+                                            1,
+                                            "com.android.not.lpa",
+                                            0,
+                                            0xA4,
+                                            0x04,
+                                            0,
+                                            0,
+                                            ISDR_AID));
+                });
+
+        // Case 2: Lowercase AID
+        runWithLooper(
+                () -> {
+                    assertThrows(
+                            SecurityException.class,
+                            () ->
+                                    mPhoneInterfaceManager.iccTransmitApduBasicChannel(
+                                            1,
+                                            "com.android.not.lpa",
+                                            0,
+                                            0xA4,
+                                            0x04,
+                                            0,
+                                            0,
+                                            ISDR_AID_LOWERCASE));
+                });
+
+        // Case 3: Prefix AID
+        runWithLooper(
+                () -> {
+                    assertThrows(
+                            SecurityException.class,
+                            () ->
+                                    mPhoneInterfaceManager.iccTransmitApduBasicChannel(
+                                            1,
+                                            "com.android.not.lpa",
+                                            0,
+                                            0xA4,
+                                            0x04,
+                                            0,
+                                            0,
+                                            ISDR_AID_PREFIX));
+                });
+
+        // Case 4: Truncation bypass (0x1A4 instead of 0xA4, 0x104 instead of 0x04)
+        runWithLooper(
+                () -> {
+                    assertThrows(
+                            SecurityException.class,
+                            () ->
+                                    mPhoneInterfaceManager.iccTransmitApduBasicChannel(
+                                            1,
+                                            "com.android.not.lpa",
+                                            0,
+                                            0x1A4,
+                                            0x104,
+                                            0,
+                                            0,
+                                            ISDR_AID));
+                });
     }
 }
