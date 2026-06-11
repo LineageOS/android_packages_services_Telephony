@@ -85,3 +85,76 @@ android_test {
         "excludes.txt",
     ],
 }
+
+android_test {
+    name: "TeleSatelliteTests",
+
+    srcs: [
+        "src/com/android/phone/satellite/**/*.java",
+        "src/com/android/TelephonyTestBase.java",
+        "src/com/android/TestContext.java",
+        "src/com/android/TestExecutorService.java",
+        ":framework-telecom-internal-sources",
+        ":framework-telecom-aidl-internal-sources",
+        ":framework-telecom-aidl-export-sources",
+    ],
+
+    manifest: "AndroidManifest_telesatellite.xml",
+    test_config: "AndroidTest_telesatellite.xml",
+
+    aidl: {
+        include_dirs: [
+            "frameworks/base/core/java",
+            "frameworks/base/telephony/java",
+            "frameworks/native/aidl/gui",
+            "frameworks/libs/modules-utils/java",
+        ],
+    },
+
+    libs: [
+        "framework-telecom.impl",
+        "android.test.mock.stubs.system",
+        "android.test.runner.stubs.system",
+        "telephony-common",
+        "android.test.base.stubs.system",
+        "ims-common",
+    ],
+    platform_apis: true,
+    certificate: "platform",
+
+    instrumentation_for: "TeleService",
+
+    static_libs: [
+        "modules-utils-handlerexecutor",
+        "modules-utils-build",
+        "modules-utils-infra",
+        "telecom_flags_core_java_lib",
+        "telephony_flags_core_java_lib",
+        "frameworks-base-testutils",
+        "androidx.test.core",
+        "androidx.test.espresso.core",
+        "androidx.test.ext.junit",
+        "androidx.test.rules",
+        "mockito-target-minus-junit4",
+        "telephony-common-testing",
+        "testng",
+        "truth",
+        "testables",
+        "platform-compat-test-rules",
+        "flag-junit",
+        "satellite-s2storage-rw",
+        "satellite-s2storage-testutils",
+        "s2-geometry-library-java",
+    ],
+
+    test_suites: [
+        "device-tests",
+    ],
+    min_sdk_version: "current",
+
+    resource_dirs: ["res"],
+
+    data: [
+        "excludes.txt",
+    ],
+}
