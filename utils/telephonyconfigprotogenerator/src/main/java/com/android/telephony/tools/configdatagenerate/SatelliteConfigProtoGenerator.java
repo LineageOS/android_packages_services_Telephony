@@ -62,6 +62,12 @@ public class SatelliteConfigProtoGenerator extends BaseConfigGenerator {
     public static final String TAG_ENTITLEMENT_SUPPORTED = "entitlement_supported";
     public static final String TAG_ENTITLEMENT_SERVER_URL = "entitlement_server_url";
 
+    public static final String TAG_CONNECTION_HYSTERESIS_SEC = "connection_hysteresis_sec";
+    public static final String TAG_SATELLITE_NETWORK_ATTACH_CONTROLLED_WITH_FPLMN =
+            "satellite_network_attach_controlled_with_fplmn";
+    public static final String TAG_NTN_EMERGENCY_CALL_TO_SATELLITE_HANDOVER_TYPE =
+            "ntn_emergency_call_to_satellite_handover_type";
+
     private int mVersion;
     private ArrayList<ServiceProto> mServiceProtoList;
     private RoamingConfigProto mCarrierRoamingConfig;
@@ -69,6 +75,11 @@ public class SatelliteConfigProtoGenerator extends BaseConfigGenerator {
 
     @Override
     public void parse(Document doc) {
+        NodeList satelliteConfigList = doc.getElementsByTagName(TAG_SATELLITE_CONFIG);
+        if (satelliteConfigList.getLength() == 0) {
+            System.out.println("\nSatellite Config is empty");
+            return;
+        }
         setSatelliteConfigVersion(doc);
         createCarrierRoamingConfigProto(doc);
         createSkyloConfigProto(doc);
@@ -248,9 +259,17 @@ public class SatelliteConfigProtoGenerator extends BaseConfigGenerator {
                                         System.out.println("└ Provider NtnConnectType: empty");
                                     }
 
+                                    Integer ntnEmergencyCallToSatelliteHandover = getParsedValue(
+                                            providerCapabilityElement,
+                                            TAG_NTN_EMERGENCY_CALL_TO_SATELLITE_HANDOVER_TYPE,
+                                            s -> Integer.parseInt(s),
+                                            val -> Util.isValidHandoverType(val),
+                                            false);
+
                                     ProviderCapabilityProto capabilityProto =
                                             new ProviderCapabilityProto(carrierPlmn,
-                                                    allowedServiceArray, providerNtnConnectType);
+                                                    allowedServiceArray, providerNtnConnectType,
+                                                    ntnEmergencyCallToSatelliteHandover);
                                     capabilityProtoList[j] = capabilityProto;
                                 }
                             }
@@ -326,11 +345,26 @@ public class SatelliteConfigProtoGenerator extends BaseConfigGenerator {
                         System.out.println("└ Entitlement Server URL: " + entitlementServerUrl);
                     }
 
+                    Integer connectionHysteresisSec = getParsedValue(
+                            carrierServiceElement,
+                            TAG_CONNECTION_HYSTERESIS_SEC,
+                            s -> Integer.parseInt(s),
+                            val -> Util.isValidConnectionHysteresis(val),
+                            false);
+
+                    Boolean satelliteNetworkAttachControlledWithFplmn = getParsedValue(
+                            carrierServiceElement,
+                            TAG_SATELLITE_NETWORK_ATTACH_CONTROLLED_WITH_FPLMN,
+                            s -> Boolean.parseBoolean(s),
+                            val -> true,
+                            false);
+
                     if (capabilityProtoList.length != 0) {
                         ServiceProto serviceProto = new ServiceProto(Integer.parseInt(carrierId),
                                 capabilityProtoList, attachSupported, dataSupportMode,
                                 ntnConnectType, emergencyMessagingSupported, entitlementSupported,
-                                entitlementServerUrl);
+                                entitlementServerUrl, connectionHysteresisSec,
+                                satelliteNetworkAttachControlledWithFplmn);
                         mServiceProtoList.add(serviceProto);
                     } else {
                         throw new ParameterException("capabilityProtoList is empty");
@@ -469,6 +503,15 @@ public class SatelliteConfigProtoGenerator extends BaseConfigGenerator {
                     carrierSupportedSatelliteServiceBuilder.setEntitlementServerUrl(
                             proto.mEntitlementServerUrl);
                 }
+                if (proto.mConnectionHysteresisSec != null) {
+                    carrierSupportedSatelliteServiceBuilder.setConnectionHysteresisSec(
+                            proto.mConnectionHysteresisSec);
+                }
+                if (proto.mSatelliteNetworkAttachControlledWithFplmn != null) {
+                    carrierSupportedSatelliteServiceBuilder
+                            .setSatelliteNetworkAttachControlledWithFplmn(
+                                    proto.mSatelliteNetworkAttachControlledWithFplmn);
+                }
 
                 TelephonyConfigData.SatelliteProviderCapabilityProto.Builder
                         satelliteProviderCapabilityBuilder =
@@ -485,6 +528,10 @@ public class SatelliteConfigProtoGenerator extends BaseConfigGenerator {
                     if (capabilityProto.mNtnConnectType != null) {
                         satelliteProviderCapabilityBuilder.setNtnConnectType(
                                 capabilityProto.mNtnConnectType);
+                    }
+                    if (capabilityProto.mNtnEmergencyCallToSatelliteHandover != null) {
+                        satelliteProviderCapabilityBuilder.setNtnEmergencyCallToSatelliteHandover(
+                                capabilityProto.mNtnEmergencyCallToSatelliteHandover);
                     }
                     carrierSupportedSatelliteServiceBuilder
                             .addSupportedSatelliteProviderCapabilities(

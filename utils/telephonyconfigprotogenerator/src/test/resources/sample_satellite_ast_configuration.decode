@@ -1,0 +1,33 @@
+satellite {
+  version: 3
+  carrier_supported_satellite_services {
+    carrier_id: 1839
+    supported_satellite_provider_capabilities {
+      carrier_plmn: "45005"
+      allowed_services: 3
+      allowed_services: 6
+      ntn_connect_type: 0
+      ntn_emergency_call_to_satellite_handover: 1
+    }
+    attach_supported: true
+    data_support_mode: 2
+    ntn_connect_type: 0
+    emergency_messaging_supported: true
+    entitlement_supported: true
+    entitlement_server_url: "https://entitlement.example.com"
+    connection_hysteresis_sec: 300
+    satellite_network_attach_controlled_with_fplmn: true
+  }
+  device_satellite_region {
+    country_codes: "US"
+    is_allowed: true
+  }
+  carrier_roaming_config {
+    max_allowed_data_mode: 1
+    device_satellite_plmn: "310210"
+    override_wfc_roaming_mode_while_using_ntn: false
+  }
+}
+data {
+  version: 0
+}
