@@ -16,22 +16,39 @@
 
 package com.android.phone.settings.hiddenmenu;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import android.content.Context;
+import android.content.Intent;
+import android.content.res.Resources;
+import android.telephony.AccessNetworkConstants;
+import android.telephony.DataSpecificRegistrationInfo;
+import android.telephony.NetworkRegistrationInfo;
+import android.telephony.ServiceState;
+import android.telephony.TelephonyManager;
 import android.telephony.ims.ImsMmTelManager;
 import android.telephony.ims.feature.MmTelFeature;
 import android.telephony.ims.stub.ImsRegistrationImplBase;
+import android.view.MenuItem;
+import android.widget.TextView;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
+
+import com.android.phone.R;
 
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
@@ -40,6 +57,33 @@ public class PhoneInformationUtilTest {
 
     @Mock
     private ImsMmTelManager mImsMmTelManager;
+
+    @Mock
+    private TelephonyManager mTelephonyManager;
+
+    @Mock
+    private Context mContext;
+
+    @Mock
+    private Resources mResources;
+
+    @Mock
+    private TextView mEndcAvailable;
+
+    @Mock
+    private TextView mDcnrRestricted;
+
+    @Mock
+    private TextView mNrAvailable;
+
+    @Mock
+    private TextView mNrState;
+
+    @Mock
+    private TextView mNrFrequency;
+
+    @Mock
+    private ServiceState mServiceState;
 
     @Before
     public void setUp() {
@@ -118,5 +162,197 @@ public class PhoneInformationUtilTest {
                 eq(ImsRegistrationImplBase.REGISTRATION_TECH_NR))).thenReturn(true);
 
         assertTrue(PhoneInformationUtil.isVideoServiceAvailable(mImsMmTelManager));
+    }
+
+    @Test
+    public void testToggleData_Connected_Disables() {
+        when(mTelephonyManager.getDataState()).thenReturn(TelephonyManager.DATA_CONNECTED);
+
+        PhoneInformationUtil.toggleData(mTelephonyManager);
+
+        verify(mTelephonyManager).setDataEnabled(false);
+    }
+
+    @Test
+    public void testToggleData_Disconnected_Enables() {
+        when(mTelephonyManager.getDataState()).thenReturn(TelephonyManager.DATA_DISCONNECTED);
+
+        PhoneInformationUtil.toggleData(mTelephonyManager);
+
+        verify(mTelephonyManager).setDataEnabled(true);
+    }
+
+    @Test
+    public void testToggleData_Null_NoOp() {
+        PhoneInformationUtil.toggleData(null);
+    }
+
+    private void mockContextStrings() {
+        when(mContext.getResources()).thenReturn(mResources);
+
+        when(mResources.getString(R.string.radio_info_ims_reg_status_registered))
+                .thenReturn("Registered");
+        when(mResources.getString(R.string.radio_info_ims_reg_status_not_registered))
+                .thenReturn("Not Registered");
+        when(mResources.getString(R.string.radio_info_ims_feature_status_available))
+                .thenReturn("Available");
+        when(mResources.getString(R.string.radio_info_ims_feature_status_unavailable))
+                .thenReturn("Unavailable");
+        when(mResources.getString(eq(R.string.radio_info_ims_reg_status), any()))
+                .thenAnswer(invocation -> {
+                    Object[] args = invocation.getArguments();
+                    if (args[1] instanceof Object[]) {
+                        Object[] formatArgs = (Object[]) args[1];
+                        return String.format("%s|%s|%s|%s|%s|%s|%s",
+                                formatArgs[0], formatArgs[1], formatArgs[2],
+                                formatArgs[3], formatArgs[4], formatArgs[5],
+                                formatArgs[6]);
+                    } else {
+                        return String.format("%s|%s|%s|%s|%s|%s|%s",
+                                args[1], args[2], args[3], args[4], args[5],
+                                args[6], args[7]);
+                    }
+                });
+    }
+
+    @Test
+    public void testFormatImsStatus_AllAvailable_Registered() {
+        mockContextStrings();
+
+        String result = PhoneInformationUtil.formatImsStatus(
+                mContext,
+                true, // registered
+                true, // volte
+                true, // vonr
+                true, // crossSim
+                true, // wfc
+                true, // vt
+                true  // ut
+        );
+
+        assertEquals("Registered|Available|Available|Available|Available|Available|Available",
+                result);
+    }
+
+    @Test
+    public void testFormatImsStatus_AllUnavailable_NotRegistered() {
+        mockContextStrings();
+
+        String result = PhoneInformationUtil.formatImsStatus(
+                mContext,
+                false, // registered
+                false, // volte
+                false, // vonr
+                false, // crossSim
+                false, // wfc
+                false, // vt
+                false  // ut
+        );
+
+        assertEquals(
+                "Not Registered|Unavailable|Unavailable|Unavailable|Unavailable|Unavailable"
+                        + "|Unavailable",
+                result);
+    }
+
+    @Test
+    public void testFormatImsStatus_UtUnknown() {
+        mockContextStrings();
+
+        String result = PhoneInformationUtil.formatImsStatus(
+                mContext,
+                true, // registered
+                true, // volte
+                false, // vonr
+                true, // crossSim
+                false, // wfc
+                true, // vt
+                null  // ut (unknown)
+        );
+
+        assertEquals("Registered|Available|Unavailable|Available|Unavailable|Available|...",
+                result);
+    }
+
+    @Test
+    public void testUpdateNrStatsUi_Active() {
+        NetworkRegistrationInfo nri = new NetworkRegistrationInfo(
+                NetworkRegistrationInfo.DOMAIN_PS,
+                AccessNetworkConstants.TRANSPORT_TYPE_WWAN,
+                NetworkRegistrationInfo.REGISTRATION_STATE_HOME,
+                TelephonyManager.NETWORK_TYPE_LTE,
+                0, // rejectCause
+                false, // emergencyOnly
+                null, // availableServices
+                null, // cellIdentity
+                null, // rplmn
+                8, // maxDataCalls
+                true, // isDcNrRestricted
+                false, // isNrAvailable
+                true, // isEnDcAvailable
+                null // vopsSupportInfo
+        );
+
+        when(mServiceState.getNetworkRegistrationInfo(
+                eq(NetworkRegistrationInfo.DOMAIN_PS),
+                eq(AccessNetworkConstants.TRANSPORT_TYPE_WWAN)))
+                .thenReturn(nri);
+        when(mServiceState.getNrState()).thenReturn(NetworkRegistrationInfo.NR_STATE_CONNECTED);
+        when(mServiceState.getNrFrequencyRange()).thenReturn(ServiceState.FREQUENCY_RANGE_MMWAVE);
+
+        PhoneInformationUtil.updateNrStatsUi(
+                mServiceState,
+                mEndcAvailable,
+                mDcnrRestricted,
+                mNrAvailable,
+                mNrState,
+                mNrFrequency,
+                "TestTag"
+        );
+
+        verify(mEndcAvailable).setText("true");
+        verify(mDcnrRestricted).setText("true");
+        verify(mNrAvailable).setText("false");
+        verify(mNrState).setText("CONNECTED");
+        verify(mNrFrequency).setText("MMWAVE");
+    }
+
+    @Test
+    public void testUpdateNrStatsUi_NullServiceState_ClearsUi() {
+        PhoneInformationUtil.updateNrStatsUi(
+                null,
+                mEndcAvailable,
+                mDcnrRestricted,
+                mNrAvailable,
+                mNrState,
+                mNrFrequency,
+                "TestTag"
+        );
+
+        verify(mEndcAvailable).setText("");
+        verify(mDcnrRestricted).setText("");
+        verify(mNrAvailable).setText("");
+        verify(mNrState).setText("");
+        verify(mNrFrequency).setText("");
+    }
+
+    @Test
+    public void testCreateViewAdnListener_StartsActivity() {
+        MenuItem.OnMenuItemClickListener listener =
+                PhoneInformationUtil.createViewAdnListener(mContext);
+        MenuItem mockItem = mock(MenuItem.class);
+
+        boolean handled = listener.onMenuItemClick(mockItem);
+
+        assertTrue(handled);
+        ArgumentCaptor<Intent> intentCaptor = ArgumentCaptor.forClass(Intent.class);
+        verify(mContext).startActivityAsUser(intentCaptor.capture(),
+                eq(android.os.UserHandle.CURRENT));
+
+        Intent intent = intentCaptor.getValue();
+        assertEquals(Intent.ACTION_VIEW, intent.getAction());
+        assertEquals("com.android.phone", intent.getComponent().getPackageName());
+        assertEquals("com.android.phone.SimContacts",
+                intent.getComponent().getClassName());
     }
 }

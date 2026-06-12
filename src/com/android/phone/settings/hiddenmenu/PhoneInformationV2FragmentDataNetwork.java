@@ -31,17 +31,18 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.HandlerExecutor;
 import android.os.Looper;
+import android.os.OutcomeReceiver;
 import android.os.PersistableBundle;
 import android.telephony.AccessNetworkConstants;
 import android.telephony.CarrierConfigManager;
 import android.telephony.CellInfo;
-import android.telephony.DataSpecificRegistrationInfo;
 import android.telephony.NetworkRegistrationInfo;
 import android.telephony.ServiceState;
 import android.telephony.SubscriptionManager;
 import android.telephony.TelephonyCallback;
 import android.telephony.TelephonyDisplayInfo;
 import android.telephony.TelephonyManager;
+import android.telephony.data.NetworkSlicingConfig;
 import android.telephony.ims.ImsException;
 import android.telephony.ims.ImsManager;
 import android.telephony.ims.ImsMmTelManager;
@@ -101,9 +102,12 @@ public class PhoneInformationV2FragmentDataNetwork extends Fragment {
     private ThreadPoolExecutor mQueuedWork;
     private TextView mDownlinkKbps;
     private TextView mUplinkKbps;
+    private TextView mEndcAvailable;
+    private TextView mDcnrRestricted;
     private TextView mNrAvailable;
     private TextView mNrState;
     private TextView mNrFrequency;
+    private TextView mNetworkSlicingConfig;
     private TextView mCellInfo;
     private CheckBox mFilterAll;
     private CheckBox mFilterNr;
@@ -190,7 +194,13 @@ public class PhoneInformationV2FragmentDataNetwork extends Fragment {
 
         mView = view;
         mContext = requireContext();
-        mHandler = new Handler(Looper.getMainLooper());
+        mHandler = new Handler(Looper.getMainLooper(), msg -> {
+            if (msg.what == EVENT_UPDATE_NR_STATS) {
+                updateNrStats();
+                return true;
+            }
+            return false;
+        });
         mSystemUser = android.os.Process.myUserHandle().isSystem();
         log("onCreate: mSystemUser=" + mSystemUser);
 
@@ -240,9 +250,12 @@ public class PhoneInformationV2FragmentDataNetwork extends Fragment {
         mVoiceNetwork = (TextView) view.findViewById(R.id.voice_network);
         mVoiceRawReg = (TextView) view.findViewById(R.id.voice_raw_registration_state);
         mDBm = (TextView) view.findViewById(R.id.dbm);
+        mEndcAvailable = (TextView) view.findViewById(R.id.endc_available);
+        mDcnrRestricted = (TextView) view.findViewById(R.id.dcnr_restricted);
         mNrAvailable = (TextView) view.findViewById(R.id.nr_available);
         mNrState = (TextView) view.findViewById(R.id.nr_state);
         mNrFrequency = (TextView) view.findViewById(R.id.nr_frequency);
+        mNetworkSlicingConfig = (TextView) view.findViewById(R.id.network_slicing_config);
 
         mDownlinkKbps = (TextView) view.findViewById(R.id.dl_kbps);
         mUplinkKbps = (TextView) view.findViewById(R.id.ul_kbps);
@@ -1027,12 +1040,19 @@ public class PhoneInformationV2FragmentDataNetwork extends Fragment {
     }
 
     private void setNrStatsVisibility(int visibility) {
+        ((TextView) mView.findViewById(R.id.endc_available_label)).setVisibility(visibility);
+        mEndcAvailable.setVisibility(visibility);
+        ((TextView) mView.findViewById(R.id.dcnr_restricted_label)).setVisibility(visibility);
+        mDcnrRestricted.setVisibility(visibility);
         ((TextView) mView.findViewById(R.id.nr_available_label)).setVisibility(visibility);
         mNrAvailable.setVisibility(visibility);
         ((TextView) mView.findViewById(R.id.nr_state_label)).setVisibility(visibility);
         mNrState.setVisibility(visibility);
         ((TextView) mView.findViewById(R.id.nr_frequency_label)).setVisibility(visibility);
         mNrFrequency.setVisibility(visibility);
+        ((TextView) mView.findViewById(R.id.network_slicing_config_label))
+                .setVisibility(visibility);
+        mNetworkSlicingConfig.setVisibility(visibility);
     }
 
     private void updateNrStats() {
@@ -1045,25 +1065,25 @@ public class PhoneInformationV2FragmentDataNetwork extends Fragment {
             return;
         }
         ServiceState ss = mTelephonyManager.getServiceStateForSlot(mPhoneId);
-        if (ss != null) {
-            NetworkRegistrationInfo nri =
-                    ss.getNetworkRegistrationInfo(
-                            NetworkRegistrationInfo.DOMAIN_PS,
-                            AccessNetworkConstants.TRANSPORT_TYPE_WWAN);
-            if (nri != null) {
-                DataSpecificRegistrationInfo dsri = nri.getDataSpecificInfo();
-                if (dsri != null) {
-                    mNrAvailable.setText(String.valueOf(dsri.isNrAvailable));
-                }
-            }
-            mNrState.setText(NetworkRegistrationInfo.nrStateToString(ss.getNrState()));
-            mNrFrequency.setText(ServiceState.frequencyRangeToString(ss.getNrFrequencyRange()));
-        } else {
-            log("Clear Nr stats by null service state");
-            mNrAvailable.setText("");
-            mNrState.setText("");
-            mNrFrequency.setText("");
-        }
+        PhoneInformationUtil.updateNrStatsUi(ss, mEndcAvailable, mDcnrRestricted,
+                mNrAvailable, mNrState, mNrFrequency, TAG);
+
+
+        mTelephonyManager.getNetworkSlicingConfiguration(
+                mHandler::post,
+                new OutcomeReceiver<NetworkSlicingConfig,
+                        TelephonyManager.NetworkSlicingException>() {
+                    @Override
+                    public void onResult(NetworkSlicingConfig result) {
+                        mNetworkSlicingConfig.setText(result.toString());
+                    }
+
+                    @Override
+                    public void onError(TelephonyManager.NetworkSlicingException error) {
+                        log("Unable to get slicing config: " + error);
+                        mNetworkSlicingConfig.setText("Unable to get slicing config.");
+                    }
+                });
     }
 
     private TelephonyCallback mTelephonyCallback = new RadioInfoTelephonyCallback();
@@ -1101,7 +1121,7 @@ public class PhoneInformationV2FragmentDataNetwork extends Fragment {
             updateRawRegistrationState(serviceState);
             updateImsProvisionedState();
             if (!mHandler.hasMessages(EVENT_UPDATE_NR_STATS)) {
-                mHandler.post(() -> updateNrStats());
+                mHandler.sendEmptyMessage(EVENT_UPDATE_NR_STATS);
             }
         }
 

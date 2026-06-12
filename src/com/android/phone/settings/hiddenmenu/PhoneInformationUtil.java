@@ -44,6 +44,10 @@ import static android.telephony.CarrierConfigManager.KEY_SATELLITE_SUPPORTED_MSG
 
 import static com.android.internal.telephony.configupdate.ConfigProviderAdaptor.DOMAIN_SATELLITE;
 
+import com.android.internal.annotations.VisibleForTesting;
+
+import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.ComponentName;
 import android.content.ContentResolver;
 import android.content.ContentValues;
@@ -57,6 +61,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.PersistableBundle;
 import android.os.SystemProperties;
+import android.os.UserHandle;
 import android.provider.Telephony;
 import android.telephony.AccessNetworkConstants;
 import android.telephony.CarrierConfigManager;
@@ -74,17 +79,20 @@ import android.telephony.CellSignalStrengthGsm;
 import android.telephony.CellSignalStrengthLte;
 import android.telephony.CellSignalStrengthNr;
 import android.telephony.CellSignalStrengthWcdma;
+import android.telephony.DataSpecificRegistrationInfo;
 import android.telephony.NetworkRegistrationInfo;
 import android.telephony.ServiceState;
 import android.telephony.SubscriptionManager;
 import android.telephony.TelephonyManager;
 import android.telephony.data.ApnSetting;
+import android.telephony.ims.ImsManager;
 import android.telephony.ims.ImsMmTelManager;
 import android.telephony.ims.feature.MmTelFeature;
 import android.telephony.ims.stub.ImsRegistrationImplBase;
 import android.telephony.satellite.SatelliteManager;
 import android.text.TextUtils;
 import android.util.Log;
+import android.view.MenuItem;
 import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -100,6 +108,7 @@ import com.android.phone.R;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+
 
 public class PhoneInformationUtil {
     private static final String DSDS_MODE_PROPERTY = "ro.boot.hardware.dsds";
@@ -1241,5 +1250,248 @@ public class PhoneInformationUtil {
             config = CarrierConfigManager.getDefaultConfig();
         }
         return config;
+    }
+
+    /**
+     * Formats the IMS registration status and supported IMS features into a single string.
+     *
+     * @param context           The context used to fetch string resources.
+     * @param isImsRegistered  Whether IMS is registered.
+     * @param availableVolte     Whether VoLTE is available.
+     * @param availableVonr      Whether VoNR is available.
+     * @param availableCrossSim Whether Cross-SIM calling is available.
+     * @param availableWfc       Whether WFC is available.
+     * @param availableVt        Whether VT is available.
+     * @param availableUt        Whether UT is available (can be null for "unknown").
+     * @return The formatted IMS status string.
+     */
+    @VisibleForTesting
+    static String formatImsStatus(Context context, boolean isImsRegistered,
+            boolean availableVolte, boolean availableVonr, boolean availableCrossSim,
+            boolean availableWfc, boolean availableVt, Boolean availableUt) {
+        final String imsRegString =
+                isImsRegistered
+                        ? context.getString(R.string.radio_info_ims_reg_status_registered)
+                        : context.getString(R.string.radio_info_ims_reg_status_not_registered);
+
+        final String available =
+                context.getString(R.string.radio_info_ims_feature_status_available);
+        final String unavailable =
+                context.getString(R.string.radio_info_ims_feature_status_unavailable);
+        final String unknown = "...";
+
+        String utString = unknown;
+        if (availableUt != null) {
+            utString = availableUt ? available : unavailable;
+        }
+
+        return context.getString(
+                R.string.radio_info_ims_reg_status,
+                imsRegString,
+                availableVolte ? available : unavailable,
+                availableVonr ? available : unavailable,
+                availableCrossSim ? available : unavailable,
+                availableWfc ? available : unavailable,
+                availableVt ? available : unavailable,
+                utString);
+    }
+
+    /**
+     * Queries the IMS registration status and supported IMS features for a given subscription,
+     * and displays this information in an {@link AlertDialog} asynchronously.
+     *
+     * @param context The context used to build the dialog, fetch string resources, and access
+     *               system services.
+     * @param subId   The subscription ID to query the IMS status for.
+     * @param tag     The logging tag used for error logs.
+     */
+    public static void showImsStatusDialog(Context context, int subId, String tag) {
+        TelephonyManager tm = context.getSystemService(TelephonyManager.class)
+                .createForSubscriptionId(subId);
+        boolean isSimValid = SubscriptionManager.isValidSubscriptionId(subId);
+        boolean isImsRegistered = isSimValid && tm.isImsRegistered();
+        boolean availableVolte = false;
+        boolean availableVonr = false;
+        boolean availableCrossSim = false;
+        boolean availableWfc = false;
+        boolean availableVt = false;
+
+        if (isSimValid) {
+            ImsMmTelManager imsMmTelManager = new ImsManager(context).getImsMmTelManager(subId);
+            availableVolte = isVolteServiceAvailable(imsMmTelManager);
+            availableVonr = isVonrServiceAvailable(imsMmTelManager);
+            availableCrossSim = isCrossSimCallingAvailable(imsMmTelManager);
+            availableVt = isVideoServiceAvailable(imsMmTelManager);
+            availableWfc = isWfcServiceAvailable(imsMmTelManager);
+
+            String imsStatus = formatImsStatus(context, isImsRegistered, availableVolte,
+                    availableVonr, availableCrossSim, availableWfc, availableVt, null);
+
+            AlertDialog imsDialog =
+                    new AlertDialog.Builder(context)
+                            .setMessage(imsStatus)
+                            .setTitle(context.getString(R.string.radio_info_ims_reg_status_title))
+                            .create();
+
+            imsDialog.show();
+
+            final boolean finalAvailableVolte = availableVolte;
+            final boolean finalAvailableVonr = availableVonr;
+            final boolean finalAvailableCrossSim = availableCrossSim;
+            final boolean finalAvailableWfc = availableWfc;
+            final boolean finalAvailableVt = availableVt;
+
+            try {
+                imsMmTelManager.isSupported(
+                        MmTelFeature.MmTelCapabilities.CAPABILITY_TYPE_UT,
+                        AccessNetworkConstants.TRANSPORT_TYPE_WWAN,
+                        context.getMainExecutor(),
+                        (result) -> {
+                            if (context instanceof Activity && ((Activity) context).isDestroyed()) {
+                                return;
+                            }
+                            if (imsDialog.isShowing()) {
+                                String updatedStatus = formatImsStatus(context, isImsRegistered,
+                                        finalAvailableVolte, finalAvailableVonr,
+                                        finalAvailableCrossSim, finalAvailableWfc,
+                                        finalAvailableVt, result);
+                                imsDialog.setMessage(updatedStatus);
+                            }
+                        });
+            } catch (Exception e) {
+                Log.e(tag, "Failed to get UT state.", e);
+            }
+        } else {
+            String imsStatus = formatImsStatus(context, isImsRegistered, availableVolte,
+                    availableVonr, availableCrossSim, availableWfc, availableVt, false);
+
+            AlertDialog imsDialog =
+                    new AlertDialog.Builder(context)
+                            .setMessage(imsStatus)
+                            .setTitle(context.getString(R.string.radio_info_ims_reg_status_title))
+                            .create();
+
+            imsDialog.show();
+        }
+    }
+
+    /**
+     * Toggles the mobile data enabled state.
+     *
+     * @param tm The {@link TelephonyManager} instance to use.
+     */
+    public static void toggleData(TelephonyManager tm) {
+        if (tm == null) {
+            return;
+        }
+        int state = tm.getDataState();
+        switch (state) {
+            case TelephonyManager.DATA_CONNECTED -> tm.setDataEnabled(false);
+            case TelephonyManager.DATA_DISCONNECTED -> tm.setDataEnabled(true);
+            default -> {
+                // do nothing
+            }
+        }
+    }
+
+    /**
+     * Updates the UI elements for 5G/NR network statistics based on the current service state.
+     *
+     * Extracts data specific registration info from the provided {@link ServiceState} and
+     * populates the corresponding text views with EN-DC, DCNR, and NR availability statuses.
+     * If the service state is null, it clears all the provided text views.
+     *
+     * @param ss             The current {@link ServiceState} to extract NR stats from.
+     * @param endcAvailable  The {@link TextView} to display EN-DC availability.
+     * @param dcnrRestricted The {@link TextView} to display DCNR restriction status.
+     * @param nrAvailable    The {@link TextView} to display NR availability.
+     * @param nrState        The {@link TextView} to display the NR state.
+     * @param nrFrequency    The {@link TextView} to display the NR frequency range.
+     * @param tag            The logging tag used to log errors if the service state is null.
+     */
+    public static void updateNrStatsUi(ServiceState ss, TextView endcAvailable,
+            TextView dcnrRestricted, TextView nrAvailable, TextView nrState, TextView nrFrequency,
+            String tag) {
+        if (ss != null) {
+            NetworkRegistrationInfo nri = ss.getNetworkRegistrationInfo(
+                    NetworkRegistrationInfo.DOMAIN_PS, AccessNetworkConstants.TRANSPORT_TYPE_WWAN);
+            if (nri != null) {
+                DataSpecificRegistrationInfo dsri = nri.getDataSpecificInfo();
+                if (dsri != null) {
+                    endcAvailable.setText(String.valueOf(dsri.isEnDcAvailable));
+                    dcnrRestricted.setText(String.valueOf(dsri.isDcNrRestricted));
+                    nrAvailable.setText(String.valueOf(dsri.isNrAvailable));
+                }
+            }
+            nrState.setText(NetworkRegistrationInfo.nrStateToString(ss.getNrState()));
+            nrFrequency.setText(ServiceState.frequencyRangeToString(ss.getNrFrequencyRange()));
+        } else {
+            Log.e(tag, "Clear Nr stats by null service state");
+            endcAvailable.setText("");
+            dcnrRestricted.setText("");
+            nrAvailable.setText("");
+            nrState.setText("");
+            nrFrequency.setText("");
+        }
+    }
+
+    /**
+     * Creates a menu item click listener to view the ADN (Abbreviated Dialing Numbers) list.
+     */
+    public static MenuItem.OnMenuItemClickListener createViewAdnListener(Context context) {
+        return item -> {
+            Intent intent = new Intent(Intent.ACTION_VIEW);
+            intent.setClassName("com.android.phone", "com.android.phone.SimContacts");
+            context.startActivityAsUser(intent, UserHandle.CURRENT);
+            return true;
+        };
+    }
+
+    /**
+     * Creates a menu item click listener to view the FDN (Fixed Dialing Numbers) list.
+     */
+    public static MenuItem.OnMenuItemClickListener createViewFdnListener(Context context) {
+        return item -> {
+            Intent intent = new Intent(Intent.ACTION_VIEW);
+            intent.setClassName("com.android.phone", "com.android.phone.settings.fdn.FdnList");
+            context.startActivityAsUser(intent, UserHandle.CURRENT);
+            return true;
+        };
+    }
+
+    /**
+     * Creates a menu item click listener to view the SDN (Service Dialing Numbers) list.
+     */
+    public static MenuItem.OnMenuItemClickListener createViewSdnListener(Context context) {
+        return item -> {
+            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse("content://icc/sdn"));
+            intent.setClassName("com.android.phone", "com.android.phone.ADNList");
+            context.startActivityAsUser(intent, UserHandle.CURRENT);
+            return true;
+        };
+    }
+
+    /**
+     * Updates the visibility and title of the "Toggle Data" menu item based on the
+     * current data connection state.
+     *
+     * @param item The "Toggle Data" MenuItem.
+     * @param tm   The TelephonyManager to fetch the data state from.
+     */
+    public static void updateToggleDataMenuItem(MenuItem item, TelephonyManager tm) {
+        if (item == null || tm == null) return;
+
+        int state = tm.getDataState();
+        boolean visible = true;
+
+        switch (state) {
+            case TelephonyManager.DATA_CONNECTED, TelephonyManager.DATA_SUSPENDED ->
+                    item.setTitle(R.string.radio_info_data_connection_disable);
+            case TelephonyManager.DATA_DISCONNECTED ->
+                    item.setTitle(R.string.radio_info_data_connection_enable);
+            default -> visible = false;
+        }
+
+        item.setVisible(visible);
     }
 }
