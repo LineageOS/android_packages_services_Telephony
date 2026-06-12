@@ -368,7 +368,7 @@ public class TelecomAccountRegistry {
             String line1Number;
             String subNumber;
             if (Flags.useSubscriptionManagerForPstnPhoneNumber()) {
-                line1Number = mSubscriptionManager.getPhoneNumber(subId);
+                line1Number = mSubscriptionManager.getLastKnownPhoneNumber(subId);
                 if (line1Number == null) {
                     line1Number = "";
                 }

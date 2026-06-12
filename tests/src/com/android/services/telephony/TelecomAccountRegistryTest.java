@@ -268,7 +268,7 @@ public class TelecomAccountRegistryTest extends TelephonyTestBase {
     @EnableFlags(Flags.FLAG_USE_SUBSCRIPTION_MANAGER_FOR_PSTN_PHONE_NUMBER)
     public void testPhoneNumberFromSubscriptionManager() {
         String testNumber = "+1234567890";
-        when(mSubscriptionManager.getPhoneNumber(TEST_SUB_ID)).thenReturn(testNumber);
+        when(mSubscriptionManager.getLastKnownPhoneNumber(TEST_SUB_ID)).thenReturn(testNumber);
 
         // Clear invocations from setupOnBoot
         Mockito.clearInvocations(mTelecomManager);
