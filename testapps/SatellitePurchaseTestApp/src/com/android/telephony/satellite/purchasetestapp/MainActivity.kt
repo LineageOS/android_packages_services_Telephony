@@ -17,6 +17,7 @@
 package com.android.telephony.satellite.purchasetestapp
 
 import android.os.Bundle
+import android.telephony.SubscriptionManager
 import android.telephony.satellite.SatelliteManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -38,10 +39,18 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        // Extract sub_id from redirection intent (if launched via Upsell notification click)
+        val subId = intent.getIntExtra("sub_id", SubscriptionManager.INVALID_SUBSCRIPTION_ID)
+
         val satelliteManager = getSystemService(SATELLITE_SERVICE) as SatelliteManager
         val factory = PurchaseTestViewModelFactory(satelliteManager, applicationContext)
 
         viewModel = ViewModelProvider(this, factory)[PurchaseTestViewModel::class.java]
+
+        // Set SubId in ViewModel (if a valid extra is passed)
+        if (subId != SubscriptionManager.INVALID_SUBSCRIPTION_ID) {
+            viewModel.setSubId(subId)
+        }
 
         setContent {
             MaterialTheme {
@@ -52,14 +61,14 @@ class MainActivity : ComponentActivity() {
                     val state by viewModel.state.collectAsState()
                     PurchaseTestScreen(
                         state = state,
-                        toggleSubDropdown = {},
-                        onSubIdSelected = {},
-                        setupPrepurchase = {},
-                        simulatePurchase = {},
-                        syncEntitlement = {},
-                        onResultSelected = {},
-                        toggleResultDropdown = {},
-                        queryFrameworkState = {}
+                        toggleSubDropdown = viewModel::toggleSubDropdown,
+                        onSubIdSelected = viewModel::selectSubId,
+                        setupPrepurchase = viewModel::setupPrepurchase,
+                        simulatePurchase = viewModel::simulatePurchase,
+                        syncEntitlement = viewModel::syncEntitlement,
+                        onResultSelected = viewModel::onResultSelected,
+                        toggleResultDropdown = viewModel::toggleResultDropdown,
+                        queryFrameworkState = viewModel::queryFrameworkState
                     )
                 }
             }
