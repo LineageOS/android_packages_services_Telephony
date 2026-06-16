@@ -34,6 +34,11 @@ public class Util {
     public static final int SATELLITE_DATA_SUPPORT_BANDWIDTH_CONSTRAINED = 1;
     public static final int SATELLITE_DATA_SUPPORT_ALL = 2;
 
+    // Referring SatelliteManager.java
+    public static final int EMERGENCY_CALL_TO_SATELLITE_HANDOVER_TYPE_UNKNOWN = 0;
+    public static final int EMERGENCY_CALL_TO_SATELLITE_HANDOVER_TYPE_SOS = 1;
+    public static final int EMERGENCY_CALL_TO_SATELLITE_HANDOVER_TYPE_T911 = 2;
+
     private static boolean isValidPattern(String input, String regex) {
         if ((input == null) || (regex == null)) {
             return false;
@@ -111,5 +116,24 @@ public class Util {
      */
     public static boolean isValidCapabilityId(int id) {
         return id >= 0;
+    }
+
+    /**
+     * @param handoverType target emergency call handover type for validation.
+     * @return {@code true} if the handoverType is valid, {@code false} otherwise.
+     */
+    public static boolean isValidHandoverType(int handoverType) {
+        return handoverType >= EMERGENCY_CALL_TO_SATELLITE_HANDOVER_TYPE_UNKNOWN
+                && handoverType <= EMERGENCY_CALL_TO_SATELLITE_HANDOVER_TYPE_T911;
+    }
+
+    /**
+     * Validates if the connection hysteresis value is valid (must be non-negative).
+     *
+     * @param value The connection hysteresis value in seconds.
+     * @return true if valid, false otherwise.
+     */
+    public static boolean isValidConnectionHysteresis(int value) {
+        return value >= 0;
     }
 }

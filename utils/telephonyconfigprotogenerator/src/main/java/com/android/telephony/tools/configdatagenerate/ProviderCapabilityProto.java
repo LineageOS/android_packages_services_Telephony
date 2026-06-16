@@ -37,11 +37,20 @@ public class ProviderCapabilityProto {
     public Integer mNtnConnectType;
 
     /**
+     * The NTN emergency call to satellite handover for this PLMN.
+     * Refer to Util.EMERGENCY_CALL_TO_SATELLITE_HANDOVER_TYPE_* constants.
+     * Mapped from: KEY_CARRIER_ROAMING_NTN_EMERGENCY_CALL_TO_SATELLITE_HANDOVER_TYPE_INT.
+     */
+    public Integer mNtnEmergencyCallToSatelliteHandover;
+
+    /**
      * Constructor for ProviderCapabilityProto
      */
-    public ProviderCapabilityProto(String plmn, int[] allowedServices, Integer ntnConnectType) {
+    public ProviderCapabilityProto(String plmn, int[] allowedServices, Integer ntnConnectType,
+            Integer ntnEmergencyCallToSatelliteHandover) {
         mPlmn = plmn;
         mAllowedServices = allowedServices;
         mNtnConnectType = ntnConnectType;
+        mNtnEmergencyCallToSatelliteHandover = ntnEmergencyCallToSatelliteHandover;
     }
 }

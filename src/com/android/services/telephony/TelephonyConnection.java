@@ -59,6 +59,7 @@ import android.telephony.ims.ImsStreamMediaProfile;
 import android.telephony.ims.RtpHeaderExtension;
 import android.telephony.ims.RtpHeaderExtensionType;
 import android.telephony.ims.feature.MmTelFeature;
+import android.text.BidiFormatter;
 import android.text.TextUtils;
 import android.util.ArraySet;
 import android.util.Pair;
@@ -3212,8 +3213,10 @@ abstract class TelephonyConnection extends Connection implements Holdable, Commu
                     : R.string.status_hint_label_wifi_call;
 
             Context context = getPhone().getContext();
+            CharSequence label = BidiFormatter.getInstance()
+                    .unicodeWrap(getResourceString(labelId));
             setTelephonyStatusHints(new StatusHints(
-                    getResourceString(labelId),
+                    label,
                     Icon.createWithResource(
                             context, R.drawable.ic_signal_wifi_4_bar_24dp),
                     null /* extras */));
