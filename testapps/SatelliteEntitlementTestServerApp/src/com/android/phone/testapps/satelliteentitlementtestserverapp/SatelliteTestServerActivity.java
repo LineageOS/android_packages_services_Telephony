@@ -67,10 +67,10 @@ public class SatelliteTestServerActivity extends Activity {
             + "\"AllowedServices\":{\"ServiceType\":\"data\","
             + "\"ServicePolicy\":\"unconstrained\"}}]}]";
     private boolean mIsServerUp = false;
-    private int mEntitlementStatus = ENTITLEMENT_STATUS_ENABLED;
-    private static int mResponseCode = HTTP_RESPONSE_CODE_OK;
+    private volatile int mEntitlementStatus = ENTITLEMENT_STATUS_ENABLED;
+    private static volatile int sResponseCode = HTTP_RESPONSE_CODE_OK;
     private int mResponseCount = 0;
-    private boolean mUserInputPlmnList = false;
+    private volatile boolean mUserInputPlmnList = false;
     private SatelliteInfoUiUpdater mSatelliteInfoUiUpdater;
     private Button mServerButton, mRefreshButton;
     private TextView mServerStatusTextView, mClientRequestTextView, mServerResponseTextView,
@@ -79,6 +79,12 @@ public class SatelliteTestServerActivity extends Activity {
     private EditText mPlmnChangeEditText;
     private Handler mUiHandler;
     private SimpleAndroidHttpServer mTestHttpServer;
+
+    // Lock for synchronizing access to in-memory state collections and serialized payload
+    private final Object mLock = new Object();
+
+    // Cache of the serialized PLMN payload to be read safely by HTTP server threads
+    private String mSerializedPlmnPayload = DEFAULT_PLMN_LIST;
 
     // Structured in-memory state collections representing the payload
     private final List<AllowedPlmnState> mAllowedPlmnsList = new ArrayList<>();
@@ -120,6 +126,7 @@ public class SatelliteTestServerActivity extends Activity {
             if (mIsServerUp) {
                 stopServer();
                 mIsServerUp = false;
+                mSatelliteInfoUiUpdater.disableSatelliteEntitlementConfig();
             } else if (mSatelliteInfoUiUpdater.getActiveSubId()
                     != SubscriptionManager.INVALID_SUBSCRIPTION_ID) {
                 startServer();
@@ -246,43 +253,20 @@ public class SatelliteTestServerActivity extends Activity {
                 return;
             }
 
-            // 1. Collect allowed services map configuration dynamically from builder layout
-            Map<String, String> allowedServicesInfo = new HashMap<>();
-            if (dataServiceCheckBox.isChecked()) {
-                allowedServicesInfo.put("data",
-                        dataServicePolicySpinner.getSelectedItem().toString());
-            }
-            if (voiceServiceCheckBox.isChecked()) {
-                allowedServicesInfo.put("voice",
-                        voiceServicePolicySpinner.getSelectedItem().toString());
-            }
-
-            // 2. Instantiate AllowedPlmnState object model
-            AllowedPlmnState newState = new AllowedPlmnState(
+            // Use the helper to create the state
+            AllowedPlmnState newState = createAllowedPlmnState(
                     plmnId,
                     purchaseCapableCheckBox.isChecked(),
                     dataPlanTypeCheckBox.isChecked(),
-                    dataPlanTypeCheckBox.isChecked()
-                            ? dataPlanTypeSpinner.getSelectedItem().toString() : null,
-                    dataServiceCheckBox.isChecked() || voiceServiceCheckBox.isChecked(),
-                    allowedServicesInfo
+                    dataPlanTypeSpinner.getSelectedItem().toString(),
+                    dataServiceCheckBox.isChecked(),
+                    dataServicePolicySpinner.getSelectedItem().toString(),
+                    voiceServiceCheckBox.isChecked(),
+                    voiceServicePolicySpinner.getSelectedItem().toString()
             );
 
-            // 3. Search and replace in-place inside the in-memory state list to prevent
-            // duplicate PLMNs
-            boolean isUpdated = false;
-            for (int i = 0; i < mAllowedPlmnsList.size(); i++) {
-                if (mAllowedPlmnsList.get(i).plmn.equals(plmnId)) {
-                    mAllowedPlmnsList.set(i, newState); // Overwrite in-place
-                    isUpdated = true;
-                    break;
-                }
-            }
-
-            // If not found, append new PLMN model to list
-            if (!isUpdated) {
-                mAllowedPlmnsList.add(newState);
-            }
+            // Use the helper to add or update the list
+            addOrUpdateAllowedPlmn(newState);
 
             // 4. Forward Sync: Re-serialize states into textbox
             syncStateToEditText();
@@ -308,8 +292,10 @@ public class SatelliteTestServerActivity extends Activity {
             }
 
             // Add barred PLMN to list in-memory, preventing duplicates
-            if (!mBarredPlmnsList.contains(plmnId)) {
-                mBarredPlmnsList.add(plmnId);
+            synchronized (mLock) {
+                if (!mBarredPlmnsList.contains(plmnId)) {
+                    mBarredPlmnsList.add(plmnId);
+                }
             }
 
             // Forward Sync: Re-serialize states into textbox
@@ -323,8 +309,10 @@ public class SatelliteTestServerActivity extends Activity {
 
         clearAllButton.setOnClickListener(v -> {
             // Clear lists in-memory and forward sync
-            mAllowedPlmnsList.clear();
-            mBarredPlmnsList.clear();
+            synchronized (mLock) {
+                mAllowedPlmnsList.clear();
+                mBarredPlmnsList.clear();
+            }
             syncStateToEditText();
             Toast.makeText(this, "Cleared all PLMN lists!", Toast.LENGTH_SHORT).show();
         });
@@ -357,8 +345,17 @@ public class SatelliteTestServerActivity extends Activity {
     }
 
     @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        stopServer();
+        if (mSatelliteInfoUiUpdater != null) {
+            mSatelliteInfoUiUpdater.disableSatelliteEntitlementConfig();
+        }
+    }
+
+    @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions,
-                                           int[] grantResults) {
+            int[] grantResults) {
         if (requestCode == REQUEST_CODE_PHONE_STATE) {
             if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
                 startServer();
@@ -367,6 +364,155 @@ public class SatelliteTestServerActivity extends Activity {
                 Toast.makeText(this, "Permission denied. App cannot function.",
                         Toast.LENGTH_SHORT).show();
             }
+        }
+    }
+
+    public int getResponseCode() {
+        return sResponseCode;
+    }
+
+    public String getTS43ResponseForSatellite() {
+        String t43Response =
+                "{" + "  \"Vers\":{" + "    \"version\": \"1\"," + "    \"validity\": \"1728000\""
+                        + "  }," + "  \"Token\":{"
+                        + "    \"token\": \"kZYfCEpSsMr88KZVmab5UsZVzl+nWSsX\"" + "  },"
+                        + "  \"ap2016\":{" + "    \"EntitlementStatus\" : \"" + mEntitlementStatus
+                        + "\"" + getPLMNList() + "  },"
+                        + "  \"eap-relay-packet\":\"EapAkaChallengeRequest\"" + "}";
+        if (sResponseCode == HTTP_RESPONSE_CODE_OK) {
+            Log.d(TAG, "-------------------------START-----------------------------");
+            Log.d(TAG, t43Response);
+            Log.d(TAG, "-------------------------END-----------------------------");
+        }
+        return t43Response;
+    }
+
+    public void updateClientRequestTextView(String status) {
+        if (TextUtils.isEmpty(status)) {
+            status = "Client Request: Sent " + ++mResponseCount + " responses to the clients";
+        }
+        String finalStatus = status;
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                mClientRequestTextView.setText(finalStatus);
+            }
+        });
+    }
+
+    public void updateServerStatusTextView(String status) {
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                mServerStatusTextView.setText(status);
+            }
+        });
+    }
+
+    /**
+     * Triggered by HTTP POST /setup-prepurchase.
+     * Sets entitlement to DISABLED and configures current PLMN to require purchase.
+     * Updates state synchronously and posts UI updates to main thread.
+     */
+    public void handleSetupPrepurchase() {
+        mEntitlementStatus = ENTITLEMENT_STATUS_DISABLED;
+
+        String currentPlmn = mSatelliteInfoUiUpdater.getCurrentPlmn();
+        if (!TextUtils.isEmpty(currentPlmn)) {
+            AllowedPlmnState newState = createAllowedPlmnState(
+                    currentPlmn,
+                    true, // purchaseCapable
+                    true, // hasDataPlanType
+                    "metered",
+                    true, // hasDataService
+                    "unconstrained",
+                    true, // hasVoiceService
+                    "unconstrained"
+            );
+            addOrUpdateAllowedPlmn(newState);
+        }
+
+        mUiHandler.post(() -> {
+            Spinner entitlementStatusSpinner = findViewById(R.id.entitlementStatusSpinner);
+            if (entitlementStatusSpinner != null) {
+                entitlementStatusSpinner.setSelection(1); // index 1 is DISABLED
+            }
+            syncStateToEditText();
+            Toast.makeText(this, "Prepurchase setup processed!", Toast.LENGTH_SHORT).show();
+            updateUiWithCurrentSatelliteInfo(false);
+        });
+    }
+
+    /**
+     * Triggered by HTTP POST /purchase-success from the standalone test app.
+     * Transition overall Entitlement Status to ENABLED, and clear the PurchaseCapable
+     * flag in-memory for all allowed PLMNs so they are instantly unlocked.
+     * Updates state synchronously and posts UI updates to main thread.
+     */
+    public void handlePurchaseSuccess() {
+        mEntitlementStatus = ENTITLEMENT_STATUS_ENABLED;
+        String currentPlmn = mSatelliteInfoUiUpdater.getCurrentPlmn();
+        if (!TextUtils.isEmpty(currentPlmn)) {
+            AllowedPlmnState newState = createAllowedPlmnState(
+                    currentPlmn,
+                    false, // purchaseCapable
+                    true, // hasDataPlanType
+                    "metered",
+                    true, // hasDataService
+                    "unconstrained",
+                    true, // hasVoiceService
+                    "unconstrained"
+            );
+            addOrUpdateAllowedPlmn(newState);
+        }
+        synchronized (mLock) {
+            for (AllowedPlmnState state : mAllowedPlmnsList) {
+                state.purchaseCapable = false;
+            }
+        }
+
+        mUiHandler.post(() -> {
+            Spinner entitlementStatusSpinner = findViewById(R.id.entitlementStatusSpinner);
+            if (entitlementStatusSpinner != null) {
+                entitlementStatusSpinner.setSelection(0); // index 0 is ENABLED
+            }
+            syncStateToEditText();
+            Toast.makeText(this, "Purchase success processed!", Toast.LENGTH_SHORT).show();
+            updateUiWithCurrentSatelliteInfo(false);
+        });
+    }
+
+    /**
+     * Serializes the current server state (entitlement status, allowed/barred PLMNs)
+     * into a JSON string to be returned in HTTP responses.
+     */
+    public String getCurrentStateResponseBody() {
+        try {
+            JSONObject root = new JSONObject();
+            root.put("status", "success");
+            root.put("entitlement_status",
+                    mEntitlementStatus == ENTITLEMENT_STATUS_ENABLED ? "ENABLED" : "DISABLED");
+
+            synchronized (mLock) {
+                JSONArray allowedArray = new JSONArray();
+                for (AllowedPlmnState state : mAllowedPlmnsList) {
+                    allowedArray.put(state.toJsonObject());
+                }
+                root.put("PLMNAllowed", allowedArray);
+
+                JSONArray barredArray = new JSONArray();
+                for (String plmn : mBarredPlmnsList) {
+                    JSONObject barredObj = new JSONObject();
+                    barredObj.put("PLMN", plmn);
+                    barredArray.put(barredObj);
+                }
+                root.put("PLMNBarred", barredArray);
+            }
+
+            return root.toString();
+        } catch (JSONException e) {
+            Log.e(TAG, "Failed to build response body", e);
+            return "{\"status\":\"error\", \"message\":\"" + e.getMessage() + "\"}";
         }
     }
 
@@ -401,55 +547,14 @@ public class SatelliteTestServerActivity extends Activity {
         mServerButton.setText(R.string.start_server);
     }
 
-    public int getResponseCode() {
-        return mResponseCode;
-    }
-
-
-    public String getTS43ResponseForSatellite() {
-        String t43Response =
-                "{" + "  \"Vers\":{" + "    \"version\": \"1\"," + "    \"validity\": \"1728000\""
-                        + "  }," + "  \"Token\":{"
-                        + "    \"token\": \"kZYfCEpSsMr88KZVmab5UsZVzl+nWSsX\"" + "  },"
-                        + "  \"ap2016\":{" + "    \"EntitlementStatus\" : \"" + mEntitlementStatus
-                        + "\"" + getPLMNList() + "  },"
-                        + "  \"eap-relay-packet\":\"EapAkaChallengeRequest\"" + "}";
-        if (mResponseCode == HTTP_RESPONSE_CODE_OK) {
-            Log.d(TAG, "-------------------------START-----------------------------");
-            Log.d(TAG, t43Response);
-            Log.d(TAG, "-------------------------END-----------------------------");
-        }
-        return t43Response;
-    }
-
     private String getPLMNList() {
         return mEntitlementStatus == ENTITLEMENT_STATUS_ENABLED ? "," + getUserInputPlmnList() : "";
     }
 
     private String getUserInputPlmnList() {
-        return mUserInputPlmnList ? mPlmnChangeEditText.getText().toString() : DEFAULT_PLMN_LIST;
-    }
-
-    public void updateClientRequestTextView(String status) {
-        if (TextUtils.isEmpty(status)) {
-            status = "Client Request: Sent " + ++mResponseCount + " responses to the clients";
+        synchronized (mLock) {
+            return mUserInputPlmnList ? mSerializedPlmnPayload : DEFAULT_PLMN_LIST;
         }
-        String finalStatus = status;
-        runOnUiThread(new Runnable() {
-            @Override
-            public void run() {
-                mClientRequestTextView.setText(finalStatus);
-            }
-        });
-    }
-
-    public void updateServerStatusTextView(String status) {
-        runOnUiThread(new Runnable() {
-            @Override
-            public void run() {
-                mServerStatusTextView.setText(status);
-            }
-        });
     }
 
     private void updateSatelliteEntitlementStatus(String status) {
@@ -478,56 +583,26 @@ public class SatelliteTestServerActivity extends Activity {
         int resId = R.string.response_200;
         switch (response) {
             case "200":
-                mResponseCode = HTTP_RESPONSE_CODE_OK;
+                sResponseCode = HTTP_RESPONSE_CODE_OK;
                 break;
             case "NO":
-                mResponseCode = HTTP_RESPONSE_CODE_DEFAULT;
+                sResponseCode = HTTP_RESPONSE_CODE_DEFAULT;
                 resId = R.string.response_no;
                 break;
             case "500":
-                mResponseCode = HTTP_RESPONSE_CODE_INTERNAL_SERVER_ERROR;
+                sResponseCode = HTTP_RESPONSE_CODE_INTERNAL_SERVER_ERROR;
                 resId = R.string.response_500;
                 break;
             case "503_NO_RETRY_AFTER":
-                mResponseCode = RESPONSE_CODE_503_NO_RETRY_AFTER;
+                sResponseCode = RESPONSE_CODE_503_NO_RETRY_AFTER;
                 resId = R.string.response_503_no_retry_after;
                 break;
             case "503":
-                mResponseCode = HTTP_RESPONSE_CODE_SERVICE_UNAVAILABLE;
+                sResponseCode = HTTP_RESPONSE_CODE_SERVICE_UNAVAILABLE;
                 resId = R.string.response_503;
                 break;
         }
         mServerResponseTextView.setText(resId);
-    }
-
-    /**
-     * Triggered by HTTP POST /purchase-success from the standalone test app.
-     * Transition overall Entitlement Status to ENABLED, and clear the PurchaseCapable
-     * flag in-memory for all allowed PLMNs so they are instantly unlocked.
-     */
-    public void processPurchaseSuccess() {
-        mUiHandler.post(() -> {
-            // 1. Update overall entitlement state inside UI and data model
-            mEntitlementStatus = ENTITLEMENT_STATUS_ENABLED;
-
-            Spinner entitlementStatusSpinner = findViewById(R.id.entitlementStatusSpinner);
-            if (entitlementStatusSpinner != null) {
-                entitlementStatusSpinner.setSelection(1); // index 1 is ENABLED
-            }
-
-            // 2. Clear the purchase capable requirement in-memory for all allowed entries
-            for (AllowedPlmnState state : mAllowedPlmnsList) {
-                state.purchaseCapable = false;
-            }
-
-            // 3. Forward Sync: Re-serialize states back into the textbox
-            syncStateToEditText();
-
-            // 4. Update UI State
-            mClientRequestTextView.setText(R.string.entitlement_status_enable);
-            Toast.makeText(this, "Purchase success processed!", Toast.LENGTH_SHORT).show();
-            updateUiWithCurrentSatelliteInfo(false);
-        });
     }
 
     /**
@@ -539,27 +614,32 @@ public class SatelliteTestServerActivity extends Activity {
         try {
             JSONObject root = new JSONObject();
 
-            // 1. Serialize Allowed PLMN array
-            JSONArray allowedArray = new JSONArray();
-            for (AllowedPlmnState state : mAllowedPlmnsList) {
-                allowedArray.put(state.toJsonObject());
-            }
-            root.put("PLMNAllowed", allowedArray);
+            String newText;
+            synchronized (mLock) {
+                // 1. Serialize Allowed PLMN array
+                JSONArray allowedArray = new JSONArray();
+                for (AllowedPlmnState state : mAllowedPlmnsList) {
+                    allowedArray.put(state.toJsonObject());
+                }
+                root.put("PLMNAllowed", allowedArray);
 
-            // 2. Serialize Barred PLMN array
-            JSONArray barredArray = new JSONArray();
-            for (String plmn : mBarredPlmnsList) {
-                JSONObject barredObj = new JSONObject();
-                barredObj.put("PLMN", plmn);
-                barredArray.put(barredObj);
+                // 2. Serialize Barred PLMN array
+                JSONArray barredArray = new JSONArray();
+                for (String plmn : mBarredPlmnsList) {
+                    JSONObject barredObj = new JSONObject();
+                    barredObj.put("PLMN", plmn);
+                    barredArray.put(barredObj);
+                }
+                root.put("PLMNBarred", barredArray);
+
+                newText = root.toString();
+                if (newText.startsWith("{") && newText.endsWith("}")) {
+                    newText = newText.substring(1, newText.length() - 1);
+                }
+                mSerializedPlmnPayload = newText;
             }
-            root.put("PLMNBarred", barredArray);
 
             // 3. Write to edit text box, stripping the outer curly braces
-            String newText = root.toString();
-            if (newText.startsWith("{") && newText.endsWith("}")) {
-                newText = newText.substring(1, newText.length() - 1);
-            }
             mPlmnChangeEditText.setText(newText);
             mUserInputPlmnList = true;
         } catch (JSONException e) {
@@ -635,14 +715,53 @@ public class SatelliteTestServerActivity extends Activity {
             }
 
             // 3. Atomically commit temporary buffers to active state
-            mAllowedPlmnsList.clear();
-            mAllowedPlmnsList.addAll(tempAllowed);
-            mBarredPlmnsList.clear();
-            mBarredPlmnsList.addAll(tempBarred);
+            synchronized (mLock) {
+                mAllowedPlmnsList.clear();
+                mAllowedPlmnsList.addAll(tempAllowed);
+                mBarredPlmnsList.clear();
+                mBarredPlmnsList.addAll(tempBarred);
+            }
             return true;
         } catch (JSONException e) {
             Log.e(TAG, "syncEditTextToState failed: Invalid JSON structure", e);
             return false;
+        }
+    }
+
+    private AllowedPlmnState createAllowedPlmnState(String plmn, boolean purchaseCapable,
+            boolean hasDataPlanType, String dataPlanType,
+            boolean hasDataService, String dataServicePolicy,
+            boolean hasVoiceService, String voiceServicePolicy) {
+        Map<String, String> services = new HashMap<>();
+        if (hasDataService && dataServicePolicy != null) {
+            services.put("data", dataServicePolicy);
+        }
+        if (hasVoiceService && voiceServicePolicy != null) {
+            services.put("voice", voiceServicePolicy);
+        }
+        return new AllowedPlmnState(
+                plmn,
+                purchaseCapable,
+                hasDataPlanType,
+                hasDataPlanType ? dataPlanType : null,
+                hasDataService || hasVoiceService,
+                services
+        );
+    }
+
+    private void addOrUpdateAllowedPlmn(AllowedPlmnState newState) {
+        synchronized (mLock) {
+            boolean isUpdated = false;
+            for (int i = 0; i < mAllowedPlmnsList.size(); i++) {
+                if (mAllowedPlmnsList.get(i).plmn.equals(newState.plmn)) {
+                    mAllowedPlmnsList.set(i, newState); // Overwrite in-place
+                    isUpdated = true;
+                    break;
+                }
+            }
+            if (!isUpdated) {
+                mAllowedPlmnsList.add(newState);
+            }
         }
     }
 
