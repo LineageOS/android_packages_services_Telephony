@@ -155,7 +155,7 @@ class SliceMonitorService : Service() {
         )
 
         // Register Network Callback (General for Wi-Fi/Cellular testing)
-        val request = NetworkRequest.Builder().build()
+        val request = NetworkRequest.Builder().clearCapabilities().build()
 
         networkCallback = object : ConnectivityManager.NetworkCallback() {
             private var lastActiveNetwork: Network? = null
