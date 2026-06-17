@@ -21,4 +21,11 @@ package com.android.services.telephony;
  * (is_fixed_read_only: true)
  */
 public interface FlagsAdapter {
+    /**
+     * @return {@code true} if the unwanted call indication feature is enabled in telephony,
+     *         {@code false} otherwise.
+     */
+    default boolean unwantedCallIndication() {
+        return com.android.internal.telephony.flags.Flags.unwantedCallIndication();
+    }
 }
