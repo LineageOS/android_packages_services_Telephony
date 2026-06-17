@@ -8541,6 +8541,9 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
     @Override
     public ServiceState getServiceStateForSlot(int slotIndex, boolean renounceFineLocationAccess,
             boolean renounceCoarseLocationAccess, String callingPackage, String callingFeatureId) {
+        // Validate that the calling package belongs to the caller's UID
+        mAppOps.checkPackage(Binder.getCallingUid(), callingPackage);
+
         Phone phone = PhoneFactory.getPhone(slotIndex);
         if (phone == null) {
             loge("getServiceStateForSlot retuning null for invalid slotIndex=" + slotIndex);
