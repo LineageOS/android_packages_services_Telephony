@@ -34,6 +34,12 @@ public class VvmSmsReceiver extends BroadcastReceiver {
 
     @Override
     public void onReceive(Context context, Intent intent) {
+        if (!VoicemailContract.ACTION_VOICEMAIL_SMS_RECEIVED.equals(intent.getAction())) {
+            // This should never happen
+            VvmLog.e(TAG, "onReceive: Received broadcast with invalid action: "
+                    + intent.getAction());
+            return;
+        }
         VisualVoicemailSms sms = intent.getExtras()
                 .getParcelable(VoicemailContract.EXTRA_VOICEMAIL_SMS);
         if (sms.getPhoneAccountHandle() == null) {

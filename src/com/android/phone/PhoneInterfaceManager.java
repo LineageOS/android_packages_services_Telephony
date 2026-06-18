@@ -250,6 +250,7 @@ import com.android.internal.telephony.imsphone.ImsPhone;
 import com.android.internal.telephony.imsphone.ImsPhoneCallTracker;
 import com.android.internal.telephony.metrics.RcsStats;
 import com.android.internal.telephony.satellite.SatelliteController;
+import com.android.internal.telephony.satellite.SatelliteEnablementController;
 import com.android.internal.telephony.satellite.SatelliteServiceUtils;
 import com.android.internal.telephony.subscription.SubscriptionInfoInternal;
 import com.android.internal.telephony.subscription.SubscriptionManagerService;
@@ -8540,6 +8541,9 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
     @Override
     public ServiceState getServiceStateForSlot(int slotIndex, boolean renounceFineLocationAccess,
             boolean renounceCoarseLocationAccess, String callingPackage, String callingFeatureId) {
+        // Validate that the calling package belongs to the caller's UID
+        mAppOps.checkPackage(Binder.getCallingUid(), callingPackage);
+
         Phone phone = PhoneFactory.getPhone(slotIndex);
         if (phone == null) {
             loge("getServiceStateForSlot retuning null for invalid slotIndex=" + slotIndex);
@@ -12945,6 +12949,24 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
         try {
             Log.d(LOG_TAG, "requestEnableSatellite: subId=" + subId
                     + ", attributes=" + attributes);
+            if (mFeatureFlags.satelliteUpsell26q4()) {
+                Log.d(LOG_TAG, "requestEnableSatellite: delegating to SatelliteEnablementController"
+                        + " (satelliteUpsell26q4 enabled) for subId=" + subId);
+                SatelliteEnablementController enablementController =
+                        SatelliteEnablementController.getInstance();
+                if (enablementController != null) {
+                    enablementController.requestSatelliteEnabled(subId, attributes,
+                            Runnable::run, FunctionalUtils.ignoreRemoteException(callback::accept));
+                } else {
+                    Log.e(LOG_TAG, "requestEnableSatellite: SatelliteEnablementController is null");
+                    try {
+                        callback.accept(SatelliteManager.SATELLITE_RESULT_INVALID_TELEPHONY_STATE);
+                    } catch (RemoteException e) {
+                        Log.e(LOG_TAG, "requestEnableSatellite: " + e);
+                    }
+                }
+                return;
+            }
             final boolean isAutomatic = attributes.getConnectType()
                     == CarrierConfigManager.CARRIER_ROAMING_NTN_CONNECT_AUTOMATIC;
             if (isAutomatic) {
@@ -13016,6 +13038,26 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
         try {
             Log.d(LOG_TAG, "requestEnableSatelliteStatus: subId=" + subId
                     + ", connectType=" + connectType);
+            if (mFeatureFlags.satelliteUpsell26q4()) {
+                Log.d(LOG_TAG, "requestEnableSatelliteStatus: delegating to SatelliteEnablementController"
+                        + " (satelliteUpsell26q4 enabled) for subId=" + subId
+                        + ", connectType=" + SatelliteServiceUtils
+                                .carrierRoamingNtnConnectTypeToString(connectType));
+                SatelliteEnablementController enablementController =
+                        SatelliteEnablementController.getInstance();
+                if (enablementController != null) {
+                    boolean isEnabled = enablementController.isSatelliteEnabled(subId, connectType);
+                    Bundle bundle = new Bundle();
+                    EnableResponse enableResponse =
+                            new EnableResponse(isEnabled, false, false, new int[0]);
+                    bundle.putParcelable(SatelliteManager.KEY_ENABLE_RESPONSE, enableResponse);
+                    result.send(SatelliteManager.SATELLITE_RESULT_SUCCESS, bundle);
+                } else {
+                    Log.e(LOG_TAG, "requestEnableSatelliteStatus: SatelliteEnablementController is null");
+                    result.send(SatelliteManager.SATELLITE_RESULT_INVALID_TELEPHONY_STATE, null);
+                }
+                return;
+            }
             if (connectType == CarrierConfigManager.CARRIER_ROAMING_NTN_CONNECT_AUTOMATIC) {
                 // TODO(b/323046234): Migrate to use Auto Satellite Enablement.
                 final Set<Integer> restrictions = mSatelliteController

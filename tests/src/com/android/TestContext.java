@@ -199,6 +199,11 @@ public class TestContext extends MockContext {
     }
 
     @Override
+    public Resources getResources() {
+        return InstrumentationRegistry.getTargetContext().getResources();
+    }
+
+    @Override
     public Object getSystemService(String name) {
         switch (name) {
             case Context.CARRIER_CONFIG_SERVICE: {

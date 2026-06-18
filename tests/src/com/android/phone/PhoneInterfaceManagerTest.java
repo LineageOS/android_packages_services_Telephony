@@ -610,6 +610,36 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
     }
 
     /**
+     * Verify getServiceStateForSlot throws exception when the package name
+     * does not belong to the calling UID.
+     */
+    @Test
+    public void getServiceStateForSlot_invalidPackageName_throwsSecurityException() {
+        doThrow(SecurityException.class).when(mAppOps)
+                .checkPackage(anyInt(), eq("invalid.package"));
+
+        assertThrows(SecurityException.class, () -> {
+            mPhoneInterfaceManager.getServiceStateForSlot(
+                    0 /* slotIndex */, false, false, "invalid.package", null);
+        });
+    }
+
+    /**
+     * Verify getServiceStateForSlot validates the package name.
+     */
+    @Test
+    public void getServiceStateForSlot_validPackageName_validatesPackage() {
+        // Call the method with a valid package name. (If permissions or phone
+        // aren't fully mocked, it may just safely return null, which is fine).
+        mPhoneInterfaceManager.getServiceStateForSlot(
+                0 /* slotIndex */, false, false, "com.test.package", null);
+
+        // Ensure the package was validated during the call
+        verify(mAppOps).checkPackage(anyInt(), eq("com.test.package"));
+    }
+
+
+    /**
      * Verify getCarrierRestrictionStatus doesn't throw any exception with valid package name
      * and with READ_PHONE_STATE permission granted.
      */
