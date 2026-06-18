@@ -45,6 +45,7 @@ import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -52,7 +53,6 @@ import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 import android.content.Context;
 import android.net.ConnectivityManager;
@@ -74,8 +74,13 @@ import android.util.Pair;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import android.telephony.ServiceState;
+
 import com.android.TelephonyTestBase;
+import com.android.internal.telephony.CarrierPrivilegesTracker;
 import com.android.internal.telephony.ExponentialBackoff;
+import com.android.internal.telephony.HalVersion;
+import com.android.internal.telephony.IccCard;
 import com.android.internal.telephony.IIntegerConsumer;
 import com.android.internal.telephony.LocaleTracker;
 import com.android.internal.telephony.ServiceStateTracker;
@@ -85,15 +90,23 @@ import com.android.internal.telephony.satellite.SatelliteConfig;
 import com.android.internal.telephony.satellite.SatelliteConstants;
 import com.android.internal.telephony.satellite.SatelliteController;
 import com.android.internal.telephony.subscription.SubscriptionManagerService;
+import com.android.internal.telephony.IccCardConstants;
+import com.android.internal.telephony.Phone;
+import com.android.internal.telephony.PhoneFactory;
 import com.android.libraries.entitlement.ServiceEntitlementException;
+
+import org.mockito.Mockito;
+
+import java.util.Collections;
+import com.android.internal.telephony.util.WorkerThread;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.Mock;
-import org.mockito.invocation.InvocationOnMock;
-import org.mockito.stubbing.Answer;
 
 import java.lang.reflect.Field;
 import java.util.ArrayList;
@@ -106,7 +119,7 @@ import java.util.concurrent.Executor;
 import java.util.concurrent.TimeUnit;
 
 @RunWith(AndroidTestingRunner.class)
-@TestableLooper.RunWithLooper
+@TestableLooper.RunWithLooper(setAsMainLooper = true)
 public class SatelliteEntitlementControllerTest extends TelephonyTestBase {
     private static final String TAG = "SatelliteEntitlementControllerTest";
     private static final int SUB_ID = 0;
@@ -166,6 +179,19 @@ public class SatelliteEntitlementControllerTest extends TelephonyTestBase {
     @Before
     public void setUp() throws Exception {
         super.setUp();
+
+        // Safe defaults for mPhone to prevent background thread crashes
+        doReturn(new HalVersion(2, 1)).when(mPhone).getHalVersion(anyInt());
+        IccCard mockIccCard = Mockito.mock(IccCard.class);
+        doReturn(IccCardConstants.State.READY).when(mockIccCard).getState();
+        doReturn(mockIccCard).when(mPhone).getIccCard();
+        doReturn(Mockito.mock(CarrierPrivilegesTracker.class)).when(mPhone)
+                .getCarrierPrivilegesTracker();
+        doReturn(Collections.emptyList()).when(mPhone).getAllCellInfo();
+
+        // Safe defaults for mMockSST
+        doReturn(Mockito.mock(ServiceState.class)).when(mMockSST).getServiceState();
+
         // 1. Explicitly reset mocks to ensure no interactions persist from previous tests
         // (Even if JUnit creates new instances, this is a safety net for spied objects)
         reset(mMockSubscriptionManagerService, mSatelliteController, mSatelliteEntitlementApi,
@@ -244,14 +270,16 @@ public class SatelliteEntitlementControllerTest extends TelephonyTestBase {
 
     @After
     public void tearDown() throws Exception {
-        // CRITICAL: Restore static instances to null to prevent pollution between tests
-        replaceInstance(SubscriptionManagerService.class, "sInstance", null, null);
-        replaceInstance(SatelliteController.class, "sInstance", null, null);
-        replaceInstance(DomainSelectionResolver.class, "sInstance", null, null);
+        flushLooper(WorkerThread.get().getLooper());
 
         if (mTestableLooper != null) {
             mTestableLooper.processAllMessages();
         }
+
+        if (mSatelliteEntitlementController != null) {
+            mSatelliteEntitlementController.removeCallbacksAndMessages(null);
+        }
+
         super.tearDown();
     }
 
@@ -629,12 +657,10 @@ public class SatelliteEntitlementControllerTest extends TelephonyTestBase {
         setIsQueryAvailableTrue();
 
         // 1. Mock 503 Failure (Persistent)
-        when(mSatelliteEntitlementApi.checkEntitlementStatus()).thenAnswer(
-                invocation -> {
-                    throw new ServiceEntitlementException(
-                            ERROR_HTTP_STATUS_NOT_SUCCESS, 503, "Service Unavailable", "");
-                }
-        );
+        doAnswer(invocation -> {
+            throw new ServiceEntitlementException(
+                    ERROR_HTTP_STATUS_NOT_SUCCESS, 503, "Service Unavailable", "");
+        }).when(mSatelliteEntitlementApi).checkEntitlementStatus();
 
         // 2. Trigger Initial Query
         mSatelliteEntitlementController.handleMessage(
@@ -1480,28 +1506,17 @@ public class SatelliteEntitlementControllerTest extends TelephonyTestBase {
     }
 
     private void set503RetryAfterResponse() throws Exception {
-        when(mSatelliteEntitlementApi.checkEntitlementStatus()).thenAnswer(
-                new Answer() {
-                    @Override
-                    public Object answer(InvocationOnMock invocation) throws Throwable {
-                        throw new ServiceEntitlementException(
-                                ERROR_HTTP_STATUS_NOT_SUCCESS, 503, "1", "503 occurred");
-                    }
-                }
-        );
+        doAnswer(invocation -> {
+            throw new ServiceEntitlementException(
+                    ERROR_HTTP_STATUS_NOT_SUCCESS, 503, "1", "503 occurred");
+        }).when(mSatelliteEntitlementApi).checkEntitlementStatus();
     }
 
     private void setErrorResponse(int errorCode) throws Exception {
-        when(mSatelliteEntitlementApi.checkEntitlementStatus()).thenAnswer(
-                new Answer() {
-                    @Override
-                    public Object answer(InvocationOnMock invocation) throws Throwable {
-                        throw new ServiceEntitlementException(
-                                ERROR_HTTP_STATUS_NOT_SUCCESS, errorCode, "",
-                                errorCode + " occurred");
-                    }
-                }
-        );
+        doAnswer(invocation -> {
+            throw new ServiceEntitlementException(
+                    ERROR_HTTP_STATUS_NOT_SUCCESS, errorCode, "", errorCode + " occurred");
+        }).when(mSatelliteEntitlementApi).checkEntitlementStatus();
     }
 
     private void sendMessage(int what, int subId, int triggerEvent) {
@@ -1513,6 +1528,17 @@ public class SatelliteEntitlementControllerTest extends TelephonyTestBase {
         Field field = SatelliteEntitlementController.class.getDeclaredField(originalObjectName);
         field.setAccessible(true);
         return field.get(mSatelliteEntitlementController);
+    }
+
+    private void flushLooper(Looper looper) {
+        Handler handler = new Handler(looper);
+        CountDownLatch latch = new CountDownLatch(1);
+        handler.post(latch::countDown);
+        try {
+            latch.await(5, TimeUnit.SECONDS);
+        } catch (InterruptedException e) {
+            // ignore
+        }
     }
 
     public static class TestSatelliteEntitlementController extends SatelliteEntitlementController {
