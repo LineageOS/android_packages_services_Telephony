@@ -128,6 +128,7 @@ import com.android.internal.telephony.Phone;
 import com.android.internal.telephony.PhoneConstants;
 import com.android.internal.telephony.PhoneFactory;
 import com.android.internal.telephony.RILConstants;
+import com.android.internal.telephony.ServiceStateTracker;
 import com.android.internal.telephony.TelephonyStatsLog;
 import com.android.internal.telephony.flags.FeatureFlags;
 import com.android.internal.telephony.flags.Flags;
@@ -155,6 +156,7 @@ import org.mockito.stubbing.Answer;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
@@ -258,6 +260,20 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
         // as the default phone.
         doReturn(new HalVersion(2, 1)).when(mPhone).getHalVersion(anyInt());
         doReturn(mPhoneGlobals).when(mPhone).getContext();
+        try {
+            for (Phone phone : PhoneFactory.getPhones()) {
+                if (phone != null) {
+                    ServiceStateTracker sst = phone.getServiceStateTracker();
+                    if (sst == null) {
+                        sst = mock(ServiceStateTracker.class);
+                        doReturn(sst).when(phone).getServiceStateTracker();
+                    }
+                    doReturn(new android.telephony.ServiceState()).when(sst).getServiceState();
+                }
+            }
+        } catch (Exception e) {
+            Rlog.w(TAG, "PhoneFactory not initialized", e);
+        }
         doReturn(mDataNetworkController).when(mPhone).getDataNetworkController();
         doReturn(mPhone).when(mPhoneInterfaceManager).getDefaultPhone();
 
@@ -3334,6 +3350,148 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
     public void testTransmitLogical_nonSelect_defaultAidEmpty_noPermission_success()
             throws Throwable {
         runTransmitLogicalDefaultAidTest(0x80, "");
+    }
+
+    @Test
+    public void testGetMergedSubscriberIds_lackingPermissions() throws Exception {
+        ApplicationInfo appInfo = new ApplicationInfo();
+        appInfo.packageName = sDebugPackageName;
+        appInfo.targetSdkVersion = android.os.Build.VERSION_CODES.Q;
+        doReturn(appInfo).when(mPackageManager)
+                .getApplicationInfoAsUser(eq(sDebugPackageName), anyInt(), any(UserHandle.class));
+
+        // Mock AppOpsManager to NOT allow the OPSTR_USE_ICC_AUTH_WITH_DEVICE_IDENTIFIER
+        doReturn(AppOpsManager.MODE_IGNORED).when(mAppOps).noteOpNoThrow(
+                eq(AppOpsManager.OPSTR_USE_ICC_AUTH_WITH_DEVICE_IDENTIFIER), anyInt(),
+                anyString(), any(), any());
+
+        // We cannot mock LegacyPermissionManager directly because it's final.
+        // Instead, we mock its underlying ILegacyPermissionManager binder.
+        android.permission.ILegacyPermissionManager mockILpm =
+                Mockito.mock(android.permission.ILegacyPermissionManager.class);
+        doReturn(PackageManager.PERMISSION_DENIED).when(mockILpm)
+                .checkDeviceIdentifierAccess(any(), any(), any(), anyInt(), anyInt());
+        android.permission.LegacyPermissionManager legacyPermissionManager =
+                new android.permission.LegacyPermissionManager(mockILpm);
+
+        doReturn(legacyPermissionManager).when(mPhoneGlobals).getSystemService(
+                Context.LEGACY_PERMISSION_SERVICE);
+
+        assertThrows(SecurityException.class, () -> mPhoneInterfaceManager.getMergedSubscriberIds(
+                SubscriptionManager.INVALID_SUBSCRIPTION_ID, sDebugPackageName, "feature"));
+    }
+
+    @Test
+    public void testGetMergedSubscriberIds_carrierPrivilegeOnlyOnOneSub() throws Exception {
+        int subId1 = 1;
+        int subId2 = 2;
+        String iccid1 = "iccid1";
+        String iccid2 = "iccid2";
+        String imsi1 = "imsi1";
+        String imsi2 = "imsi2";
+        String mergeNumber = "+16505550100";
+        String prefCarriersSubscriberPrefix = "carrier_subscriber_";
+        String prefCarriersNumberPrefix = "carrier_number_";
+
+        // 1. Mock Package Manager & AppOps for the caller (not privileged)
+        ApplicationInfo appInfo = new ApplicationInfo();
+        appInfo.packageName = sDebugPackageName;
+        appInfo.targetSdkVersion = android.os.Build.VERSION_CODES.Q;
+        doReturn(appInfo).when(mPackageManager)
+                .getApplicationInfoAsUser(eq(sDebugPackageName), anyInt(), any(UserHandle.class));
+
+        doReturn(AppOpsManager.MODE_IGNORED).when(mAppOps).noteOpNoThrow(
+                eq(AppOpsManager.OPSTR_USE_ICC_AUTH_WITH_DEVICE_IDENTIFIER), anyInt(),
+                anyString(), any(), any());
+
+        android.permission.ILegacyPermissionManager mockILpm =
+                Mockito.mock(android.permission.ILegacyPermissionManager.class);
+        doReturn(PackageManager.PERMISSION_DENIED).when(mockILpm)
+                .checkDeviceIdentifierAccess(any(), any(), any(), anyInt(), anyInt());
+        android.permission.LegacyPermissionManager legacyPermissionManager =
+                new android.permission.LegacyPermissionManager(mockILpm);
+        doReturn(legacyPermissionManager).when(mPhoneGlobals).getSystemService(
+                Context.LEGACY_PERMISSION_SERVICE);
+
+        // 2. Mock TelephonyManager system service
+        TelephonyManager mockTelephonyManager = Mockito.mock(TelephonyManager.class);
+        doReturn(mockTelephonyManager).when(mPhoneGlobals).getSystemService(
+                Context.TELEPHONY_SERVICE);
+        doReturn(mockTelephonyManager).when(mockTelephonyManager).createForSubscriptionId(anyInt());
+
+        // Mock getSubscriberId on mockTelephonyManager
+        doReturn(imsi1).when(mockTelephonyManager).getSubscriberId(subId1);
+        doReturn(imsi2).when(mockTelephonyManager).getSubscriberId(subId2);
+
+        // 3. Mock SubscriptionManagerService to resolve SubscriptionInfo
+        SubscriptionInfo si1 = new SubscriptionInfo.Builder()
+                .setId(subId1).setCardString(iccid1).setIccId(iccid1).setSimSlotIndex(0).build();
+        SubscriptionInfo si2 = new SubscriptionInfo.Builder()
+                .setId(subId2).setCardString(iccid2).setIccId(iccid2).setSimSlotIndex(1).build();
+
+        doReturn(Arrays.asList(si1, si2)).when(mSubscriptionManagerService).getAllSubInfoList(
+                any(), any());
+
+        // Mock getPhoneId on mSubscriptionManagerService
+        doReturn(0).when(mSubscriptionManagerService).getPhoneId(subId1);
+        doReturn(1).when(mSubscriptionManagerService).getPhoneId(subId2);
+
+        // Mock isActiveSubId on mSubscriptionManagerService
+        doReturn(true).when(mSubscriptionManagerService).isActiveSubId(eq(subId1), any(), any());
+        doReturn(true).when(mSubscriptionManagerService).isActiveSubId(eq(subId2), any(), any());
+
+        // Clear caches so SubscriptionManager.getPhoneId() queries our mocked service
+        SubscriptionManager.clearCaches();
+
+        // 4. Mock Phones and CarrierPrivilegesTrackers
+        Phone mockPhone1 = mock(Phone.class);
+        Phone mockPhone2 = mock(Phone.class);
+
+        // Mock getServiceStateTracker for both phones to prevent NPEs in background threads
+        // since PhoneFactory.getPhones() is called by ServiceStateTracker's message handlers.
+        ServiceStateTracker mockSst1 = mock(ServiceStateTracker.class);
+        ServiceStateTracker mockSst2 = mock(ServiceStateTracker.class);
+        doReturn(new android.telephony.ServiceState()).when(mockSst1).getServiceState();
+        doReturn(new android.telephony.ServiceState()).when(mockSst2).getServiceState();
+        doReturn(mockSst1).when(mockPhone1).getServiceStateTracker();
+        doReturn(mockSst2).when(mockPhone2).getServiceStateTracker();
+
+        Phone[] originalPhones = PhoneFactory.getPhones();
+        try {
+            replaceInstance(PhoneFactory.class, "sPhones", null,
+                    new Phone[] {mockPhone1, mockPhone2});
+
+            CarrierPrivilegesTracker cpt1 = mock(CarrierPrivilegesTracker.class);
+            CarrierPrivilegesTracker cpt2 = mock(CarrierPrivilegesTracker.class);
+            doReturn(cpt1).when(mockPhone1).getCarrierPrivilegesTracker();
+            doReturn(cpt2).when(mockPhone2).getCarrierPrivilegesTracker();
+
+            // Caller HAS carrier privilege on Sub 1
+            doReturn(TelephonyManager.CARRIER_PRIVILEGE_STATUS_HAS_ACCESS)
+                    .when(cpt1).getCarrierPrivilegeStatusForUid(anyInt());
+            // Caller does NOT have carrier privilege on Sub 2
+            doReturn(TelephonyManager.CARRIER_PRIVILEGE_STATUS_NO_ACCESS)
+                    .when(cpt2).getCarrierPrivilegeStatusForUid(anyInt());
+
+            // 5. Setup Shared Preferences for merging
+            mSharedPreferences.edit()
+                    .putString(prefCarriersSubscriberPrefix + iccid1, imsi1)
+                    .putString(prefCarriersNumberPrefix + iccid1, mergeNumber)
+                    .putString(prefCarriersSubscriberPrefix + iccid2, imsi2)
+                    .putString(prefCarriersNumberPrefix + iccid2, mergeNumber)
+                    .commit();
+
+            // 6. Call getMergedSubscriberIds(subId1) which caller has carrier privileges for
+            String[] mergedIds = mPhoneInterfaceManager.getMergedSubscriberIds(
+                    subId1, sDebugPackageName, "feature");
+
+            // 7. Verify result contains ONLY imsi1, because they lack privileges for subId2
+            assertNotNull(mergedIds);
+            assertEquals(1, mergedIds.length);
+            assertEquals(imsi1, mergedIds[0]);
+        } finally {
+            replaceInstance(PhoneFactory.class, "sPhones", null, originalPhones);
+        }
     }
 }
 
