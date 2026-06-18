@@ -504,9 +504,10 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
      * PinStorage instance.
      * When the value of this field is true, the state of the PinStorage instance should not
      * be modified.
-     *
+     * The mapping is between subscription ID and the atomic boolean indicating the state.
      */
-    private AtomicBoolean mCurrentlyModifyingSimAutoPinManagementState = new AtomicBoolean(false);
+    private Map<Integer, AtomicBoolean> mCurrentlyModifyingSimAutoPinManagementStatePerSub =
+            new HashMap<>();
 
     /**
      * With support for MEP(multiple enabled profile) in Android T, a SIM card can have more than
@@ -1923,12 +1924,12 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
                     if (ar.exception == null) {
                         Log.d(LOG_TAG,
                                 "In EVENT_CHANGE_ICC_LOCK_PASSWORD_DONE, during modification? "
-                                + mCurrentlyModifyingSimAutoPinManagementState.get());
+                                + getCurrentlyModifyingSimAutoPinForRequest(request).get());
                         request.result = TelephonyManager.CHANGE_ICC_LOCK_SUCCESS;
                         // If the operation is successful, update the PIN storage
                         Pair<String, String> passwords = (Pair<String, String>) request.argument;
                         int phoneId = getPhoneFromRequest(request).getPhoneId();
-                        if (!mCurrentlyModifyingSimAutoPinManagementState.get()) {
+                        if (!getCurrentlyModifyingSimAutoPinForRequest(request).get()) {
                             UiccController.getInstance().getPinStorage()
                                     .storePin(passwords.second, phoneId);
                         }
@@ -1951,12 +1952,12 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
                     request = (MainThreadRequest) ar.userObj;
                     if (ar.exception == null) {
                         Log.d(LOG_TAG, "In EVENT_SET_ICC_LOCK_ENABLED_DONE, during modification? "
-                                + mCurrentlyModifyingSimAutoPinManagementState.get());
+                                + getCurrentlyModifyingSimAutoPinForRequest(request).get());
                         request.result = TelephonyManager.CHANGE_ICC_LOCK_SUCCESS;
                         // If the operation is successful, update the PIN storage
                         Pair<Boolean, String> enabled = (Pair<Boolean, String>) request.argument;
                         int phoneId = getPhoneFromRequest(request).getPhoneId();
-                        if (!mCurrentlyModifyingSimAutoPinManagementState.get()) {
+                        if (!getCurrentlyModifyingSimAutoPinForRequest(request).get()) {
                             if (enabled.first) {
                                 UiccController.getInstance().getPinStorage()
                                         .storePin(enabled.second, phoneId);
@@ -15348,6 +15349,26 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
         return bundle;
     }
 
+    private AtomicBoolean getCurrentlyModifyingSimAutoPinForSubscription(int subId) {
+        synchronized (mCurrentlyModifyingSimAutoPinManagementStatePerSub) {
+            if (!mCurrentlyModifyingSimAutoPinManagementStatePerSub.containsKey(subId)) {
+                mCurrentlyModifyingSimAutoPinManagementStatePerSub.put(
+                        subId, new AtomicBoolean(false));
+            }
+            return mCurrentlyModifyingSimAutoPinManagementStatePerSub.get(subId);
+        }
+    }
+
+    private AtomicBoolean getCurrentlyModifyingSimAutoPinForRequest(MainThreadRequest request) {
+        int subId;
+        if (request.subId != SubscriptionManager.INVALID_SUBSCRIPTION_ID) {
+            subId = request.subId;
+        } else {
+            subId = request.phone.getSubId();
+        }
+
+        return getCurrentlyModifyingSimAutoPinForSubscription(subId);
+    }
 
     /**
      * Enrolls the SIM card identified by the subscription ID into automatic PIN management.
@@ -15389,7 +15410,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
         try {
             // Indicate we're in the enrollment process so its state should not be modified in
             // the PinStorage instance.
-            mCurrentlyModifyingSimAutoPinManagementState.set(true);
+            getCurrentlyModifyingSimAutoPinForSubscription(subscriptionId).set(true);
 
             // The lock must be enabled so that we can change the PIN, so do it first.
             int lockEnableRes = setIccLockEnabled(subscriptionId, true, currentPin);
@@ -15437,15 +15458,15 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
             resultReceiver.send(resultToSend, bundleToSend);
         } finally {
             // Clear the state.
-            mCurrentlyModifyingSimAutoPinManagementState.set(false);
+            getCurrentlyModifyingSimAutoPinForSubscription(subscriptionId).set(false);
         }
     }
 
     /**
      * Unenrolls the SIM card identified by the subscription ID from automatic PIN management.
-     * The PIN provided for {@link #mCurrentlyModifyingSimAutoPinManagementState} will be set as
-     * PIN1 for the SIM card and the requirement to supply a PIN for the SIM card will be turned
-     * off.
+     * The PIN provided for {@link #enrollSimInAutoPinManagement(int, String, ResultReceiver)} will
+     * be set as PIN1 for the SIM card and the requirement to supply a PIN for the SIM card will be
+     * turned off.
      *
      * @param subscriptionId  Subscription identifier of the SIM card.
      * @param resultReceiver Receiver for the
@@ -15497,7 +15518,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
         }
 
         try {
-            mCurrentlyModifyingSimAutoPinManagementState.set(true);
+            getCurrentlyModifyingSimAutoPinForSubscription(subscriptionId).set(true);
 
             // Revert to the original PIN.
             int res = changeIccLockPassword(subscriptionId, currentPin, originalPin);
@@ -15524,7 +15545,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
             resultReceiver.send(TelephonyManager.SIM_PIN_UNENROLLMENT_RESULT_SUCCESSFUL,
                     new Bundle());
         } finally {
-            mCurrentlyModifyingSimAutoPinManagementState.set(false);
+            getCurrentlyModifyingSimAutoPinForSubscription(subscriptionId).set(false);
         }
     }
 
