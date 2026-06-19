@@ -15599,6 +15599,10 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
             resultToSend = TelephonyManager.GET_AUTO_MANAGED_PIN_RESULT_USER_AUTH_REQUIRED;
         } else {
             resultToSend = TelephonyManager.GET_AUTO_MANAGED_PIN_RESULT_SUCCESSFUL;
+            SubscriptionManagerService sms = getSubscriptionManagerService();
+            if (sms != null) {
+                sms.cancelSimProtectionNotification(slotIndex);
+            }
         }
         resultReceiver.send(resultToSend, bundleToSend);
     }
