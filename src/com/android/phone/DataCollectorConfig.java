@@ -20,9 +20,9 @@ import android.provider.DeviceConfig;
 
 public final class DataCollectorConfig {
     public static final long LOGCAT_READ_TIMEOUT_MILLIS_VALUE = 500L;
-    public static final long DUMPSYS_READ_TIMEOUT_MILLIS_VALUE = 100L;
+    public static final long DUMPSYS_READ_TIMEOUT_MILLIS_VALUE = 200L;
     public static final long LOGCAT_PROC_TIMEOUT_MILLIS_VALUE = 500L;
-    public static final long DUMPSYS_PROC_TIMEOUT_MILLIS_VALUE = 100L;
+    public static final long DUMPSYS_PROC_TIMEOUT_MILLIS_VALUE = 200L;
     public static final int MAX_LOGCAT_LINES_LOW_MEM_DEVICE_VALUE = 2000;
     public static final int MAX_LOGCAT_LINES_VALUE = 8000;
     private static String LOGCAT_READ_TIMEOUT_MILLIS = "logcat_read_timeout_millis";
