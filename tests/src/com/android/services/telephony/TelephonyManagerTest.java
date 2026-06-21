@@ -716,18 +716,18 @@ public class TelephonyManagerTest {
         AtomicReference<R> mResult = new AtomicReference<>();
         AtomicReference<E> mError = new AtomicReference<>();
 
-        public R getResult() throws InterruptedException {
+        R getResult() throws InterruptedException {
             assertTrue(mLatch.await(mTimeoutSeconds, TimeUnit.SECONDS));
             assertNotNull(mResult.get());
             return mResult.get();
         }
 
-        public boolean hasNullResult() throws InterruptedException {
+        boolean hasNullResult() throws InterruptedException {
             assertTrue(mLatch.await(mTimeoutSeconds, TimeUnit.SECONDS));
             return mResult.get() == null;
         }
 
-        public E getError() throws InterruptedException {
+        E getError() throws InterruptedException {
             assertTrue(mLatch.await(mTimeoutSeconds, TimeUnit.SECONDS));
             assertNotNull(mError.get());
             return mError.get();
@@ -744,6 +744,51 @@ public class TelephonyManagerTest {
             mError.set(error);
             mLatch.countDown();
         }
+    }
+
+    @Test
+    public void testSetSimOperatorNameForPhone_truncation() {
+        // This test verifies that setSimOperatorNameForPhone safely handles
+        // oversized carrier names by truncating them instead of throwing
+        // IllegalArgumentException.
+
+        // 1. Test with a normal name (should succeed and not truncate)
+        String normalName = "T-Mobile";
+        mTelephonyManager.setSimOperatorNameForPhone(0, normalName);
+        assertEquals(normalName, mTelephonyManager.getSimOperatorNameForPhone(0));
+
+        // 2. Test with a very long name (exceeding 91 bytes)
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < 100; i++) {
+            sb.append("A");
+        }
+        String longName = sb.toString();
+
+        // Without the fix, this call would throw IllegalArgumentException and crash the
+        // process. With the fix, it should succeed.
+        try {
+            mTelephonyManager.setSimOperatorNameForPhone(0, longName);
+        } catch (IllegalArgumentException e) {
+            fail("setSimOperatorNameForPhone threw IllegalArgumentException for long name: "
+                    + e.getMessage());
+        }
+
+        // Verify that the name was truncated to fit the SystemProperties limit.
+        // The limit is dynamically calculated based on the number of SIM slots
+        // (entries in the property).
+        // We use split(",", -1) to preserve empty entries (e.g. "," for 2 empty slots).
+        String currentProp = android.os.SystemProperties.get("gsm.sim.operator.alpha");
+        int numberOfEntries = 1;
+        if (currentProp != null && !currentProp.isEmpty()) {
+            numberOfEntries = currentProp.split(",", -1).length;
+        }
+        numberOfEntries = Math.max(numberOfEntries, 1);
+
+        int maxOperatorLength = (android.os.SystemProperties.PROP_VALUE_MAX
+                - numberOfEntries) / numberOfEntries;
+        String expectedTruncatedName = longName.substring(0, maxOperatorLength);
+        assertEquals(expectedTruncatedName,
+                mTelephonyManager.getSimOperatorNameForPhone(0));
     }
 
     private static byte[] hexStringToBytes(String s) {
