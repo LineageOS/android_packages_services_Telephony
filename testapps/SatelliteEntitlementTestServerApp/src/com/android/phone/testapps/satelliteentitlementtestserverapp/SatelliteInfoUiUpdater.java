@@ -1,4 +1,3 @@
-package com.android.phone.testapps.satelliteentitlementtestserverapp;
 /*
  * Copyright (C) 2025 The Android Open Source Project
  *
@@ -14,6 +13,8 @@ package com.android.phone.testapps.satelliteentitlementtestserverapp;
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+
+package com.android.phone.testapps.satelliteentitlementtestserverapp;
 
 import static android.telephony.CarrierConfigManager.ImsServiceEntitlement.KEY_ENTITLEMENT_SERVER_URL_STRING;
 import static android.telephony.CarrierConfigManager.KEY_SATELLITE_ATTACH_SUPPORTED_BOOL;
@@ -127,6 +128,23 @@ public class SatelliteInfoUiUpdater {
         }
     }
 
+    /**
+     * Disables the satellite entitlement configuration by restoring original configurations.
+     */
+    public void disableSatelliteEntitlementConfig() {
+        if (mOriginalBundle == null) {
+            logd("disableSatelliteEntitlementConfig: original config is null, nothing to restore.");
+            return;
+        }
+        logd("Restoring originalConfig = " + mOriginalBundle);
+        try {
+            getCarrierConfig().overrideConfig(getActiveSubId(), mOriginalBundle, false);
+            mOriginalBundle = null;
+        } catch (NoSuchMethodError exp) {
+            loge("CarrierConfig restore exp = " + exp.getMessage());
+        }
+    }
+
     public int getActiveSubId() {
         int subId;
         List<SubscriptionInfo> subscriptionInfoList =
@@ -141,17 +159,33 @@ public class SatelliteInfoUiUpdater {
         return subId;
     }
 
-    public void updateCurrentPlmnTextView(TextView currentPlmnView) {
-        String displayPlmn = "Not Supported";
+    /**
+     * Helper to get the current PLMN of the active subscription.
+     */
+    public String getCurrentPlmn() {
         try {
             int subId = getActiveSubId();
             TelephonyManager telephonyManager = mContext.getSystemService(
                     TelephonyManager.class).createForSubscriptionId(subId);
-            String plmn = telephonyManager.getNetworkOperator();
+            return telephonyManager.getNetworkOperator();
+        } catch (Exception exp) {
+            loge("getCurrentPlmn exception = " + exp.getMessage());
+            return "";
+        }
+    }
+
+    /**
+     * Updates the TextView with the current PLMN of the active subscription.
+     *
+     * @param currentPlmnView The TextView to update.
+     */
+    public void updateCurrentPlmnTextView(TextView currentPlmnView) {
+        String displayPlmn = "Not Supported";
+        try {
+            String plmn = getCurrentPlmn();
             logd("displayCurrentPlmn PLMN = " + plmn);
-            displayPlmn = mContext.getResources().getString(R.string.current_plmn);
             if (!TextUtils.isEmpty(plmn)) {
-                displayPlmn = displayPlmn + plmn;
+                displayPlmn = mContext.getResources().getString(R.string.current_plmn) + plmn;
             }
         } catch (Exception exp) {
             loge("displayCurrentPlmn exception = " + exp.getMessage());
