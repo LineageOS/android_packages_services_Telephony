@@ -17,6 +17,7 @@
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <!-- DO NOT TRANSLATE. Internal key for a telephony attribution tag. -->
     <string name="telephony_attribution_tag">Telephony</string>
+    <string name="satellite_config_divider" translatable="false">-------------------------------------</string>
 
     <!-- Official label of the phone app, as seen in "Manage Applications"
          and other settings UIs.  This is the version of the label for
@@ -2346,5 +2347,25 @@
     <string name="voice_over_wifi_value">Voice Over Wi-Fi: </string>
     <string name="video_calling_value">Video Calling: </string>
     <string name="ut_interface_value">UT interface: </string>
+
+    <!-- Labels for Satellite Config Viewer (New Fields) -->
+    <string name="satellite_config_plmn_connect_handover_type_label"
+        translatable="false">plmn/ntnConnectType/handoverType: </string>
+    <string name="satellite_config_attach_supported_label"
+        translatable="false">Attach Supported: </string>
+    <string name="satellite_config_data_support_mode_label"
+        translatable="false">Data Support Mode: </string>
+    <string name="satellite_config_ntn_connect_type_label"
+        translatable="false">NTN Connect Type: </string>
+    <string name="satellite_config_emergency_messaging_supported_label"
+        translatable="false">Emergency Messaging Supported: </string>
+    <string name="satellite_config_entitlement_supported_label"
+        translatable="false">Entitlement Supported: </string>
+    <string name="satellite_config_entitlement_server_url_label"
+        translatable="false">Entitlement Server URL: </string>
+    <string name="satellite_config_connection_hysteresis_sec_label"
+        translatable="false">Connection Hysteresis (sec): </string>
+    <string name="satellite_config_fplmn_fallback_supported_label"
+        translatable="false">FPLMN Fallback Enabled: </string>
 
 </resources>
