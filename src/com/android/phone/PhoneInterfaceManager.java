@@ -9236,6 +9236,13 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
     @Override
     public void setDataEnabledForReason(int subId, @TelephonyManager.DataEnabledReason int reason,
             boolean enabled, String callingPackage) {
+        if (android.app.admin.flags.Flags.policyStreamliningCellularDataUsage()
+                && reason == TelephonyManager.DATA_ENABLED_REASON_DEVICE_POLICY) {
+            mApp.enforceCallingOrSelfPermission(
+                    android.Manifest.permission.MANAGE_DEVICE_POLICY_DATA_STATE,
+                    "setDataEnabledForReason DATA_ENABLED_REASON_DEVICE_POLICY");
+        }
+
         if (reason == TelephonyManager.DATA_ENABLED_REASON_USER
                 || reason == TelephonyManager.DATA_ENABLED_REASON_CARRIER) {
             try {
