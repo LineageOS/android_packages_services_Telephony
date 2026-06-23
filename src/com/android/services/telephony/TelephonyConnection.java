@@ -420,6 +420,14 @@ abstract class TelephonyConnection extends Connection implements Holdable, Commu
                 && ssn.code == SuppServiceNotification.CODE_1_CALL_FORWARDED) {
             sendTelephonyConnectionEvent(TelephonyManager.EVENT_CALL_FORWARDED, null);
         }
+        if (Flags.mapCsRemoteHoldEvents()
+                && ssn.notificationType == SuppServiceNotification.NOTIFICATION_TYPE_CODE_2) {
+            if (ssn.code == SuppServiceNotification.CODE_2_CALL_ON_HOLD) {
+                sendConnectionEvent(Connection.EVENT_CALL_REMOTELY_HELD, null);
+            } else if (ssn.code == SuppServiceNotification.CODE_2_CALL_RETRIEVED) {
+                sendConnectionEvent(Connection.EVENT_CALL_REMOTELY_UNHELD, null);
+            }
+        }
         sendSuppServiceNotificationEvent(ssn.notificationType, ssn.code);
     }
 
