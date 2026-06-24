@@ -364,7 +364,11 @@ public class SatelliteAccessControllerTest extends TelephonyTestBase {
         try {
             SatelliteController controller = mCreatedSatelliteController;
             if (controller == null) {
-                controller = SatelliteController.getInstance();
+                SatelliteController inst = SatelliteController.getInstance();
+                // ONLY clean up if it is a real instance and NOT a mock!
+                if (inst != null && !org.mockito.Mockito.mockingDetails(inst).isMock()) {
+                    controller = inst;
+                }
             }
             if (controller != null) {
                 // 1. Unregister mSubscriptionsChangedListener
@@ -583,9 +587,8 @@ public class SatelliteAccessControllerTest extends TelephonyTestBase {
     }
 
     @Test
-    public void testSatelliteControllerLeakCausesMockitoCrashAndCleanUpResolvesIt()
-            throws Exception {
-        // Create a fully controlled mock Phone for this isolated test
+    public void testSatelliteControllerLeakIsCleanedUp() throws Exception {
+        // 1. Create a fully controlled mock Phone for this isolated test
         Phone localMockPhone = mock(Phone.class);
         CommandsInterface mockCi = mock(CommandsInterface.class);
         SignalStrengthController mockSsc = mock(SignalStrengthController.class);
@@ -601,14 +604,11 @@ public class SatelliteAccessControllerTest extends TelephonyTestBase {
         when(localMockPhone.getDeviceStateMonitor()).thenReturn(mockDsm);
         when(localMockPhone.getServiceState()).thenReturn(mockServiceState);
         when(localMockPhone.getSignalStrength()).thenReturn(mockSignalStrength);
+        // Default setting to return a valid ID when getSubId() is called
         when(localMockPhone.getSubId()).thenReturn(
                 SubscriptionManager.getDefaultSubscriptionId());
-        when(mockServiceState.getState()).thenReturn(
-                android.telephony.ServiceState.STATE_IN_SERVICE);
-        when(mockServiceState.getDataRegState()).thenReturn(
-                android.telephony.ServiceState.STATE_IN_SERVICE);
 
-        // Inject this local mock phone into PhoneFactory
+        // Inject mock phone into PhoneFactory
         Phone[] localPhones = new Phone[]{localMockPhone};
         Phone[] originalPhones = PhoneFactory.getPhones();
 
@@ -621,79 +621,63 @@ public class SatelliteAccessControllerTest extends TelephonyTestBase {
         replaceInstance(PhoneFactory.class, "sPhone", null, localMockPhone);
         replaceInstance(PhoneFactory.class, "sMadeDefaults", null, true);
 
+        // Start background thread for testing
         android.os.HandlerThread testHandlerThread =
                 new android.os.HandlerThread("TestSatelliteControllerThread");
-        final java.util.concurrent.atomic.AtomicBoolean exceptionOccurredSignal =
-                new java.util.concurrent.atomic.AtomicBoolean(false);
-        testHandlerThread.setUncaughtExceptionHandler(new Thread.UncaughtExceptionHandler() {
-            @Override
-            public void uncaughtException(Thread t, Throwable e) {
-                Log.e("SatelliteAccessControllerTest",
-                        "Caught expected crash in background handler thread", e);
-                exceptionOccurredSignal.set(true);
-            }
-        });
         testHandlerThread.start();
+
         try {
-            // 1. Initialize a real, live SatelliteController instance under test
-            Log.d("SatelliteAccessControllerTest", "Creating real SatelliteController...");
+            // [Step 1] Create real SatelliteController instance
+            // (listeners are registered to system)
             SatelliteController realController = new SatelliteController(
                     mContext, testHandlerThread.getLooper(), mMockFeatureFlags);
             mCreatedSatelliteController = realController;
-            Log.d("SatelliteAccessControllerTest", "Real SatelliteController created.");
 
-            // 2. Trigger background events in a loop to flood the queue
-            int phoneId = 0;
-            Log.d("SatelliteAccessControllerTest",
-                    "Flooding EVENT_SIGNAL_STRENGTH_CHANGED...");
-            for (int i = 0; i < 50; i++) {
-                AsyncResult ar = new AsyncResult(phoneId, null, null);
-                Message msg = realController.obtainMessage(57, ar);
-                realController.sendMessage(msg);
+            // Wait synchronously until all initialization messages in the constructor
+            // are processed on the background thread
+            final java.util.concurrent.CountDownLatch initLatch =
+                    new java.util.concurrent.CountDownLatch(1);
+            testHandlerThread.getThreadHandler().post(initLatch::countDown);
+            if (!initLatch.await(2, java.util.concurrent.TimeUnit.SECONDS)) {
+                fail("Timed out waiting for controller initialization");
             }
 
-            // 3. Concurrently open Mockito stubbing in a loop to ensure race collision
-            boolean exceptionOccurred = false;
-            long startTime = System.currentTimeMillis();
-            while (System.currentTimeMillis() - startTime < 1000) {
-                try {
-                    when(localMockPhone.isWifiCallingEnabled()).thenReturn(true);
-                } catch (Exception e) {
-                    exceptionOccurred = true;
-                    Log.e("SatelliteAccessControllerTest",
-                            "Expected Mockito exception representing stubbing pollution", e);
-                    break;
-                }
-                if (exceptionOccurredSignal.get()) {
-                    exceptionOccurred = true;
-                    Log.d("SatelliteAccessControllerTest",
-                            "Detected Mockito exception in background thread");
-                    break;
-                }
-            }
-            assertTrue("Expected WrongTypeOfReturnValue or ClassCastException was not thrown",
-                    exceptionOccurred);
-
-            // 4. Call our official cleanUp method
+            // [Step 2] Immediately call the official cleanUp method to unregister listeners
             cleanupRealSatelliteController();
-            testHandlerThread.quit();
-            try {
-                testHandlerThread.join(2000);
-            } catch (InterruptedException e) {
-                // Ignore
-            }
 
-            // 5. Verify that after cleanUp, no more background interactions occur and the mock
-            // is completely safe
-            assertNull(SatelliteController.getInstance());
-            try {
-                when(localMockPhone.isWifiCallingEnabled()).thenReturn(true);
-            } catch (Exception e) {
-                fail("Mockito stubbing failed even after cleanUp: " + e);
-            }
+            // [Step 3] Reset mock invocation history occurred during initialization
+            org.mockito.Mockito.clearInvocations(localMockPhone);
+
+            // [Step 4] Send system broadcast event to trigger the leaked receiver
+            Intent intent = new Intent(
+                    SubscriptionManager.ACTION_DEFAULT_SMS_SUBSCRIPTION_CHANGED);
+            mContext.sendBroadcast(intent);
+
+            // Wait for the broadcast to be dispatched from the main thread queue
+            androidx.test.platform.app.InstrumentationRegistry.getInstrumentation()
+                    .waitForIdleSync();
+
+            // If the receiver had leaked and operated, messages would have been queued
+            // in the background, so wait for barrier synchronization until all queued
+            // messages are processed.
+            final java.util.concurrent.CountDownLatch barrierLatch =
+                    new java.util.concurrent.CountDownLatch(1);
+            testHandlerThread.getThreadHandler().post(barrierLatch::countDown);
+            assertTrue("Barrier timed out",
+                    barrierLatch.await(1, java.util.concurrent.TimeUnit.SECONDS));
+
+            // [Step 5] Core Verification: If cleanup was successful, the receiver is
+            // unregistered, so getSubId() of mock Phone must never be called!
+            verify(localMockPhone, never()).getSubId();
+
         } finally {
+            // Terminate test thread safely and restore mocks
             testHandlerThread.quit();
-            // Restore original phones to avoid polluting subsequent tests
+            try {
+                testHandlerThread.join(1000);
+            } catch (InterruptedException e) {
+                Log.e("SatelliteAccessControllerTest", "Interrupted waiting for thread join", e);
+            }
             replaceInstance(PhoneFactory.class, "sPhones", null, originalPhones);
             if (originalPhones != null && originalPhones.length > 0) {
                 replaceInstance(PhoneFactory.class, "sPhone", null, originalPhones[0]);

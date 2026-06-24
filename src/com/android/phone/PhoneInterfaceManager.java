@@ -124,6 +124,7 @@ import android.telephony.NeighboringCellInfo;
 import android.telephony.NetworkScanRequest;
 import android.telephony.PhoneCapability;
 import android.telephony.PhoneNumberRange;
+import android.telephony.PhoneNumberUtils;
 import android.telephony.RadioAccessFamily;
 import android.telephony.RadioAccessSpecifier;
 import android.telephony.ServiceState;
@@ -283,6 +284,7 @@ import com.android.phone.vvm.RemoteVvmTaskManager;
 import com.android.phone.vvm.VisualVoicemailSettingsUtil;
 import com.android.phone.vvm.VisualVoicemailSmsFilterConfig;
 import com.android.server.feature.flags.Flags;
+import com.android.services.telephony.MmiCodeUtil;
 import com.android.services.telephony.TelecomAccountRegistry;
 import com.android.services.telephony.TelephonyConnectionService;
 import com.android.services.telephony.domainselection.TelephonyDomainSelectionService;
@@ -449,6 +451,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
     private final RadioInterfaceCapabilityController mRadioInterfaceCapabilities;
     private AppOpsManager mAppOps;
     private PackageManager mPackageManager;
+    private RoleManagerAdapter mRoleManagerAdapter;
     private final int mVendorApiLevel;
     private final TelephonyShellCommand mTelephonyShellCommand;
 
@@ -505,9 +508,10 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
      * PinStorage instance.
      * When the value of this field is true, the state of the PinStorage instance should not
      * be modified.
-     *
+     * The mapping is between subscription ID and the atomic boolean indicating the state.
      */
-    private AtomicBoolean mCurrentlyModifyingSimAutoPinManagementState = new AtomicBoolean(false);
+    private Map<Integer, AtomicBoolean> mCurrentlyModifyingSimAutoPinManagementStatePerSub =
+            new HashMap<>();
 
     /**
      * With support for MEP(multiple enabled profile) in Android T, a SIM card can have more than
@@ -1937,12 +1941,12 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
                     if (ar.exception == null) {
                         Log.d(LOG_TAG,
                                 "In EVENT_CHANGE_ICC_LOCK_PASSWORD_DONE, during modification? "
-                                + mCurrentlyModifyingSimAutoPinManagementState.get());
+                                + getCurrentlyModifyingSimAutoPinForRequest(request).get());
                         request.result = TelephonyManager.CHANGE_ICC_LOCK_SUCCESS;
                         // If the operation is successful, update the PIN storage
                         Pair<String, String> passwords = (Pair<String, String>) request.argument;
                         int phoneId = getPhoneFromRequest(request).getPhoneId();
-                        if (!mCurrentlyModifyingSimAutoPinManagementState.get()) {
+                        if (!getCurrentlyModifyingSimAutoPinForRequest(request).get()) {
                             UiccController.getInstance().getPinStorage()
                                     .storePin(passwords.second, phoneId);
                         }
@@ -1965,12 +1969,12 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
                     request = (MainThreadRequest) ar.userObj;
                     if (ar.exception == null) {
                         Log.d(LOG_TAG, "In EVENT_SET_ICC_LOCK_ENABLED_DONE, during modification? "
-                                + mCurrentlyModifyingSimAutoPinManagementState.get());
+                                + getCurrentlyModifyingSimAutoPinForRequest(request).get());
                         request.result = TelephonyManager.CHANGE_ICC_LOCK_SUCCESS;
                         // If the operation is successful, update the PIN storage
                         Pair<Boolean, String> enabled = (Pair<Boolean, String>) request.argument;
                         int phoneId = getPhoneFromRequest(request).getPhoneId();
-                        if (!mCurrentlyModifyingSimAutoPinManagementState.get()) {
+                        if (!getCurrentlyModifyingSimAutoPinForRequest(request).get()) {
                             if (enabled.first) {
                                 UiccController.getInstance().getPinStorage()
                                         .storePin(enabled.second, phoneId);
@@ -2462,6 +2466,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
         mRadioInterfaceCapabilities = RadioInterfaceCapabilityController.getInstance();
         mNotifyUserActivity = new AtomicBoolean(false);
         mPackageManager = app.getPackageManager();
+        mRoleManagerAdapter = new RoleManagerAdapter(app.getSystemService(RoleManager.class));
         mSatelliteAccessController = SatelliteAccessController.getOrCreateInstance(
                 getDefaultPhone().getContext(), featureFlags);
         mVendorApiLevel = SystemProperties.getInt(
@@ -3269,28 +3274,89 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
         return handlePinMmiForSubscriber(getDefaultSubscription(), dialString);
     }
 
-    public void handleUssdRequest(int subId, String ussdRequest, ResultReceiver wrappedCallback) {
+    public void handleUssdRequest(int subId, String ussdRequest, ResultReceiver wrappedCallback,
+            String callingPackage) {
         enforceCallPermission();
 
-        enforceTelephonyFeatureWithException(getCurrentPackageName(),
-                PackageManager.FEATURE_TELEPHONY_RADIO_ACCESS, "handleUssdRequest");
+        if (mFeatureFlags.restrictSendUssdRequest()) {
+            enforceCallingPackage(callingPackage, Binder.getCallingUid(), "handleUssdRequest");
+            enforceTelephonyFeatureWithException(callingPackage,
+                    PackageManager.FEATURE_TELEPHONY_RADIO_ACCESS, "handleUssdRequest");
+        } else {
+            enforceTelephonyFeatureWithException(getCurrentPackageName(),
+                    PackageManager.FEATURE_TELEPHONY_RADIO_ACCESS, "handleUssdRequest");
+        }
 
-        if (!TelephonyPermissions.checkSubscriptionAssociatedWithUser(
-                mApp, subId, Binder.getCallingUserHandle())) {
+        UserHandle userHandle = Binder.getCallingUserHandle();
+        if (!TelephonyPermissions.checkSubscriptionAssociatedWithUser(mApp, subId, userHandle)) {
             throw new SecurityException(
                     "The subscription " + subId + " is not associated " + "with the calling user");
         }
+
+        // Restrict the ability to send call forwarding USSD requests only to:
+        // * Carrier privilege apps
+        // * System apps
+        // * Role holders: call screening and device management apps
+        // Note: intentionally not checking for dialer role here because dialer apps are supposed to
+        //       call TelecomManager.placeCall() instead of TelephonyManager.sendUssdRequest()
+        if (mFeatureFlags.restrictSendUssdRequest()) {
+            String sanitizedUssdRequest = PhoneNumberUtils.stripSeparators(ussdRequest);
+            sanitizedUssdRequest = PhoneNumberUtils.extractNetworkPortion(sanitizedUssdRequest);
+            if (sanitizedUssdRequest != null && MmiCodeUtil.CALL_FORWARDING_KEY.equals(
+                    MmiCodeUtil.getSuppServiceKey(sanitizedUssdRequest))) {
+                if (!(isCarrierPrivilege(subId)
+                        || isSystemApp(userHandle, callingPackage)
+                        || isCallScreening(userHandle, callingPackage)
+                        || isDevicePolicyManagement(userHandle, callingPackage))) {
+                    Rlog.w(LOG_TAG, "handleUssdRequest: not allowed to send USSD request.");
+                    UssdResponse response = new UssdResponse(ussdRequest, null);
+                    Bundle returnData = new Bundle();
+                    returnData.putParcelable(TelephonyManager.USSD_RESPONSE, response);
+                    wrappedCallback.send(TelephonyManager.USSD_ERROR_NOT_ALLOWED, returnData);
+                    return;
+                }
+            }
+        }
+
         final long identity = Binder.clearCallingIdentity();
         try {
             if (!SubscriptionManager.isValidSubscriptionId(subId)) {
                 return;
             }
-            Pair<String, ResultReceiver> ussdObject = new Pair(ussdRequest, wrappedCallback);
+            Pair<String, ResultReceiver> ussdObject = new Pair<>(ussdRequest, wrappedCallback);
             sendRequest(CMD_HANDLE_USSD_REQUEST, ussdObject, subId);
         } finally {
             Binder.restoreCallingIdentity(identity);
         }
-    };
+    }
+
+    private boolean isCarrierPrivilege(int subId) {
+        return getCarrierPrivilegeStatusForUidWithPermission(subId, Binder.getCallingUid())
+                == TelephonyManager.CARRIER_PRIVILEGE_STATUS_HAS_ACCESS;
+    }
+
+    private boolean isSystemApp(UserHandle userHandle, String packageName) {
+        try {
+            return mPackageManager
+                    .getApplicationInfoAsUser(packageName, 0, userHandle)
+                    .isSystemApp();
+        } catch (PackageManager.NameNotFoundException e) {
+            if (DBG) log("Failed to get application info");
+            return false;
+        }
+    }
+
+    private boolean isCallScreening(UserHandle userHandle, String packageName) {
+        return mRoleManagerAdapter
+                .getRoleHoldersAsUser(RoleManager.ROLE_CALL_SCREENING, userHandle)
+                .contains(packageName);
+    }
+
+    private boolean isDevicePolicyManagement(UserHandle userHandle, String packageName) {
+        return mRoleManagerAdapter
+                .getRoleHoldersAsUser(RoleManager.ROLE_DEVICE_POLICY_MANAGEMENT, userHandle)
+                .contains(packageName);
+    }
 
     public boolean handlePinMmiForSubscriber(int subId, String dialString) {
         enforceModifyPermission();
@@ -6767,7 +6833,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
                         CarrierXmlParser.SsEntry.SSAction.QUERY);
                 final String ussdCommand = newUssdCommand;
                 Executors.newSingleThreadExecutor().execute(() -> {
-                    handleUssdRequest(subId, ussdCommand, wrappedCallback);
+                    handleUssdRequest(subId, ussdCommand, wrappedCallback, PHONE_PACKAGE);
                 });
             } else {
                 Consumer<Integer> argument = FunctionalUtils.ignoreRemoteException(
@@ -6827,7 +6893,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
                         mMainThreadHandler, callback, carrierXmlParser, ssAction);
                 final String ussdCommand = newUssdCommand;
                 Executors.newSingleThreadExecutor().execute(() -> {
-                    handleUssdRequest(subId, ussdCommand, wrappedCallback);
+                    handleUssdRequest(subId, ussdCommand, wrappedCallback, PHONE_PACKAGE);
                 });
             } else {
                 Pair<Boolean, Consumer<Integer>> arguments = Pair.create(enable,
@@ -7907,9 +7973,8 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
         enforceTelephonyFeatureWithException(callingPackage,
                 PackageManager.FEATURE_TELEPHONY_CALLING, "uploadCallComposerPicture");
 
-        RoleManager rm = mApp.getSystemService(RoleManager.class);
         List<String> dialerRoleHolders;
-        dialerRoleHolders = rm.getRoleHoldersAsUser(RoleManager.ROLE_DIALER,
+        dialerRoleHolders = mRoleManagerAdapter.getRoleHoldersAsUser(RoleManager.ROLE_DIALER,
                 UserHandle.of(ActivityManager.getCurrentUser()));
         if (!dialerRoleHolders.contains(callingPackage)) {
             throw new SecurityException("App must be the dialer role holder to"
@@ -9236,6 +9301,13 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
     @Override
     public void setDataEnabledForReason(int subId, @TelephonyManager.DataEnabledReason int reason,
             boolean enabled, String callingPackage) {
+        if (android.app.admin.flags.Flags.policyStreamliningCellularDataUsage()
+                && reason == TelephonyManager.DATA_ENABLED_REASON_DEVICE_POLICY) {
+            mApp.enforceCallingOrSelfPermission(
+                    android.Manifest.permission.MANAGE_DEVICE_POLICY_DATA_STATE,
+                    "setDataEnabledForReason DATA_ENABLED_REASON_DEVICE_POLICY");
+        }
+
         if (reason == TelephonyManager.DATA_ENABLED_REASON_USER
                 || reason == TelephonyManager.DATA_ENABLED_REASON_CARRIER) {
             try {
@@ -14813,34 +14885,42 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
         }
     }
 
-    /*
-    * PhoneInterfaceManager is a singleton. Unit test calls the init() with context.
-    * But the context that is passed in is unused if the phone app is already alive.
-    * In this case PackageManager object is different in PhoneInterfaceManager and Unit test.
-    */
+    /**
+     * PhoneInterfaceManager is a singleton. Unit test calls the init() with context.
+     * But the context that is passed in is unused if the phone app is already alive.
+     * In this case, the PackageManager object is different in PhoneInterfaceManager and unit test.
+     */
     @VisibleForTesting
     public void setPackageManager(PackageManager packageManager) {
         mPackageManager = packageManager;
     }
 
-    /*
+    /**
      * PhoneInterfaceManager is a singleton. Unit test calls the init() with context.
      * But the context that is passed in is unused if the phone app is already alive.
-     * In this case PackageManager object is different in PhoneInterfaceManager and Unit test.
+     * In this case, the AppOpsManager object is different in PhoneInterfaceManager and unit test.
      */
     @VisibleForTesting
     public void setAppOpsManager(AppOpsManager appOps) {
         mAppOps = appOps;
     }
 
-    /*
+    /**
      * PhoneInterfaceManager is a singleton. Unit test calls the init() with FeatureFlags.
      * But the FeatureFlags that is passed in is unused if the phone app is already alive.
-     * In this case FeatureFlags object is different in PhoneInterfaceManager and Unit test.
+     * In this case, the FeatureFlags object is different in PhoneInterfaceManager and unit test.
      */
     @VisibleForTesting
     public void setFeatureFlags(FeatureFlags featureFlags) {
         mFeatureFlags = featureFlags;
+    }
+
+    /**
+     * Overrides {@link RoleManager} in unit tests.
+     */
+    @VisibleForTesting
+    public void setRoleManagerAdapter(RoleManagerAdapter roleManagerAdapter) {
+        mRoleManagerAdapter = roleManagerAdapter;
     }
 
     /**
@@ -15415,6 +15495,26 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
         return bundle;
     }
 
+    private AtomicBoolean getCurrentlyModifyingSimAutoPinForSubscription(int subId) {
+        synchronized (mCurrentlyModifyingSimAutoPinManagementStatePerSub) {
+            if (!mCurrentlyModifyingSimAutoPinManagementStatePerSub.containsKey(subId)) {
+                mCurrentlyModifyingSimAutoPinManagementStatePerSub.put(
+                        subId, new AtomicBoolean(false));
+            }
+            return mCurrentlyModifyingSimAutoPinManagementStatePerSub.get(subId);
+        }
+    }
+
+    private AtomicBoolean getCurrentlyModifyingSimAutoPinForRequest(MainThreadRequest request) {
+        int subId;
+        if (request.subId != SubscriptionManager.INVALID_SUBSCRIPTION_ID) {
+            subId = request.subId;
+        } else {
+            subId = request.phone.getSubId();
+        }
+
+        return getCurrentlyModifyingSimAutoPinForSubscription(subId);
+    }
 
     /**
      * Enrolls the SIM card identified by the subscription ID into automatic PIN management.
@@ -15456,7 +15556,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
         try {
             // Indicate we're in the enrollment process so its state should not be modified in
             // the PinStorage instance.
-            mCurrentlyModifyingSimAutoPinManagementState.set(true);
+            getCurrentlyModifyingSimAutoPinForSubscription(subscriptionId).set(true);
 
             // The lock must be enabled so that we can change the PIN, so do it first.
             int lockEnableRes = setIccLockEnabled(subscriptionId, true, currentPin);
@@ -15504,15 +15604,15 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
             resultReceiver.send(resultToSend, bundleToSend);
         } finally {
             // Clear the state.
-            mCurrentlyModifyingSimAutoPinManagementState.set(false);
+            getCurrentlyModifyingSimAutoPinForSubscription(subscriptionId).set(false);
         }
     }
 
     /**
      * Unenrolls the SIM card identified by the subscription ID from automatic PIN management.
-     * The PIN provided for {@link #mCurrentlyModifyingSimAutoPinManagementState} will be set as
-     * PIN1 for the SIM card and the requirement to supply a PIN for the SIM card will be turned
-     * off.
+     * The PIN provided for {@link #enrollSimInAutoPinManagement(int, String, ResultReceiver)} will
+     * be set as PIN1 for the SIM card and the requirement to supply a PIN for the SIM card will be
+     * turned off.
      *
      * @param subscriptionId  Subscription identifier of the SIM card.
      * @param resultReceiver Receiver for the
@@ -15564,7 +15664,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
         }
 
         try {
-            mCurrentlyModifyingSimAutoPinManagementState.set(true);
+            getCurrentlyModifyingSimAutoPinForSubscription(subscriptionId).set(true);
 
             // Revert to the original PIN.
             int res = changeIccLockPassword(subscriptionId, currentPin, originalPin);
@@ -15591,7 +15691,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
             resultReceiver.send(TelephonyManager.SIM_PIN_UNENROLLMENT_RESULT_SUCCESSFUL,
                     new Bundle());
         } finally {
-            mCurrentlyModifyingSimAutoPinManagementState.set(false);
+            getCurrentlyModifyingSimAutoPinForSubscription(subscriptionId).set(false);
         }
     }
 
@@ -15704,6 +15804,24 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
             return mSatelliteController.getCarrierRoamingNtnConnectType(subId);
         } finally {
             Binder.restoreCallingIdentity(identity);
+        }
+    }
+
+    @VisibleForTesting
+    public static class RoleManagerAdapter {
+        private final RoleManager mRoleManager;
+
+        private RoleManagerAdapter(RoleManager roleManager) {
+            mRoleManager = roleManager;
+        }
+
+        @VisibleForTesting
+        protected List<String> getRoleHoldersAsUser(String roleName, UserHandle userHandle) {
+            if (mRoleManager == null) {
+                if (DBG) log("Failed to check role holders");
+                return List.of();
+            }
+            return mRoleManager.getRoleHoldersAsUser(roleName, userHandle);
         }
     }
 }

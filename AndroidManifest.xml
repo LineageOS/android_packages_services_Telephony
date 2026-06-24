@@ -202,6 +202,11 @@
     <!-- Needed to send SMS/MMS over different transport by the Default Messaging App. -->
     <uses-permission android:name="android.permission.BIND_ALTERNATIVE_MESSAGE_TRANSPORT_SERVICE"/>
 
+    <!-- Needed for removing automatic SIM PIN on LSKF removal. -->
+    <uses-permission android:name="android.permission.CONFIGURE_FACTORY_RESET_PROTECTION"/>
+    <uses-permission android:name="android.permission.ACCESS_KEYGUARD_SECURE_STORAGE"/>
+    <uses-permission android:name="android.permission.CONTROL_SIM_AUTO_PIN_MANAGEMENT"/>
+
     <application android:name="PhoneApp"
             android:persistent="true"
             android:label="@string/phoneAppLabel"
@@ -619,6 +624,17 @@
             androidprv:systemUserOnly="true">
             <intent-filter>
                 <action android:name="android.safetycenter.action.REFRESH_SAFETY_SOURCES"/>
+            </intent-filter>
+        </receiver>
+
+        <receiver
+            android:name=".security.LockscreenRemovalReceiver"
+            android:exported="true"
+            androidprv:systemUserOnly="true"
+            android:permission="android.permission.ACCESS_KEYGUARD_SECURE_STORAGE">
+            <intent-filter>
+                <action android:name="android.intent.action.USER_LOCKSCREEN_KNOWLEDGE_FACTOR_CHANGED"/>
+                <action android:name="android.intent.action.MAIN_USER_LOCKSCREEN_KNOWLEDGE_FACTOR_CHANGED"/>
             </intent-filter>
         </receiver>
 
