@@ -26,6 +26,7 @@ import static java.util.Map.entry;
 import android.Manifest;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.app.ActivityManager;
 import android.content.ComponentName;
 import android.content.Context;
 import android.net.Uri;
@@ -871,11 +872,13 @@ public class TelephonyShellCommand extends BasicShellCommandHandler {
     private void onHelpRadio() {
         PrintWriter pw = getOutPrintWriter();
         pw.println("Radio Commands:");
-        pw.println("  radio set-modem-service [-s SERVICE_NAME]");
+        pw.println("  radio set-modem-service [-s SERVICE_NAME] [--user USER_ID]");
         pw.println("    Sets the class name of modem service defined in SERVICE_NAME");
         pw.println("    to be the bound. Options are:");
         pw.println("      -s: the service name that the modem service should be bound for.");
         pw.println("          If no option is specified, it will bind to the default.");
+        pw.println("      --user: target user ID (if omitted or 'current', defaults to");
+        pw.println("              current user).");
         pw.println("  radio get-modem-service");
         pw.println("    Gets the service name of the currently defined modem service.");
         pw.println("    If it is binding to default, 'default' returns.");
@@ -3316,6 +3319,7 @@ public class TelephonyShellCommand extends BasicShellCommandHandler {
     private int handleRadioSetModemServiceCommand() {
         PrintWriter errPw = getErrPrintWriter();
         String serviceName = null;
+        int userId = UserHandle.USER_CURRENT;
 
         String opt;
         while ((opt = getNextOption()) != null) {
@@ -3324,19 +3328,34 @@ public class TelephonyShellCommand extends BasicShellCommandHandler {
                     serviceName = getNextArgRequired();
                     break;
                 }
+                case "--user": {
+                    try {
+                        userId = UserHandle.parseUserArg(getNextArgRequired());
+                    } catch (IllegalArgumentException e) {
+                        errPw.println("Invalid user ID");
+                        return -1;
+                    }
+                    break;
+                }
             }
         }
 
+        if (userId == UserHandle.USER_CURRENT) {
+            userId = ActivityManager.getCurrentUser();
+        }
+
         try {
-            boolean result = mInterface.setModemService(serviceName);
+            boolean result = mInterface.setModemService(serviceName, userId);
             if (VDBG) {
                 Log.v(LOG_TAG,
-                        "RadioSetModemService " + serviceName + ", result = " + result);
+                        "RadioSetModemService " + serviceName + " for user " + userId
+                                + ", result = " + result);
             }
             getOutPrintWriter().println(result);
         } catch (RemoteException e) {
             Log.w(LOG_TAG,
-                    "RadioSetModemService: " + serviceName + ", error = " + e.getMessage());
+                    "RadioSetModemService: " + serviceName + " for user " + userId
+                            + ", error = " + e.getMessage());
             errPw.println("Exception: " + e.getMessage());
             return -1;
         }
