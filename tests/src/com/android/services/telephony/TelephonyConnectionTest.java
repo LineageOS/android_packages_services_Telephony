@@ -13,6 +13,7 @@ import static junit.framework.Assert.fail;
 import static junit.framework.TestCase.assertFalse;
 
 import static org.junit.Assert.assertNotEquals;
+import static org.junit.Assume.assumeTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -33,6 +34,7 @@ import android.telephony.ims.ImsReasonInfo;
 import androidx.test.runner.AndroidJUnit4;
 
 import com.android.TelephonyTestBase;
+import com.android.internal.telephony.flags.Flags;
 import com.android.internal.telephony.Call;
 import com.android.internal.telephony.PhoneConstants;
 import com.android.internal.telephony.d2d.DtmfTransport;
@@ -48,9 +50,12 @@ import android.platform.test.flag.junit.SetFlagsRule;
 import com.android.internal.telephony.flags.Flags;
 import org.junit.Rule;
 
+import static org.junit.Assume.assumeFalse;
+
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 
 import java.util.ArrayList;
@@ -503,10 +508,82 @@ public class TelephonyConnectionTest extends TelephonyTestBase {
                 android.telecom.Connection.EVENT_CALL_REMOTELY_UNHELD));
     }
 
+    /**
+     * Tests that when RTT is terminated, the connection properties and capabilities are updated
+     * correctly to reflect the new state.
+     */
+    @Test
+    public void testRttTerminatedStateUpdate_Async() {
+        assumeTrue(Flags.rttTerminationAsync());
+        TestTelephonyConnection c = new TestTelephonyConnection();
+        c.setIsImsConnection(true);
+        c.getCarrierConfigBundle().putBoolean(
+                CarrierConfigManager.KEY_ALLOW_HOLD_IN_IMS_CALL_BOOL, true);
+        c.getCarrierConfigBundle().putBoolean(
+                CarrierConfigManager.KEY_ALLOW_HOLD_IN_RTT_CALL_BOOL, false);
+        when(mImsPhoneConnection.isRttEnabledForCall()).thenReturn(true);
+
+        ArgumentCaptor<com.android.internal.telephony.Connection.Listener> listenerCaptor =
+                ArgumentCaptor.forClass(com.android.internal.telephony.Connection.Listener.class);
+        c.setOriginalConnection(mImsPhoneConnection);
+        verify(mImsPhoneConnection).addListener(listenerCaptor.capture());
+
+        // Verify initial state has RTT property and hold is not allowed
+        assertEquals(Connection.PROPERTY_IS_RTT,
+                c.getConnectionProperties() & Connection.PROPERTY_IS_RTT);
+        assertEquals(0,
+                c.getConnectionCapabilities() & Connection.CAPABILITY_SUPPORT_HOLD);
+
+        // Simulate RTT termination
+        when(mImsPhoneConnection.isRttEnabledForCall()).thenReturn(false);
+        listenerCaptor.getValue().onRttTerminated();
+        waitForHandlerAction(c.getHandler(), 1000);
+
+        // Verify final state does not have RTT property and hold is allowed
+        assertEquals(0,
+                c.getConnectionProperties() & Connection.PROPERTY_IS_RTT);
+        assertEquals(Connection.CAPABILITY_SUPPORT_HOLD,
+                c.getConnectionCapabilities() & Connection.CAPABILITY_SUPPORT_HOLD);
+    }
+
     private EmergencyNumber getEmergencyNumber(int eccCategory) {
         return new EmergencyNumber("", "", "", eccCategory,
             new ArrayList<String>(),
             EmergencyNumber.EMERGENCY_NUMBER_SOURCE_NETWORK_SIGNALING,
             EmergencyNumber.EMERGENCY_CALL_ROUTING_UNKNOWN);
+    }
+
+    /**
+     * Tests that when RTT is terminated, the connection properties and capabilities are updated
+     * correctly to reflect the new state.
+     */
+    @Test
+    public void testRttTerminatedStateUpdate_Sync() {
+        assumeFalse(Flags.rttTerminationAsync());
+        TestTelephonyConnection c = new TestTelephonyConnection();
+        c.setIsImsConnection(true);
+        c.getCarrierConfigBundle().putBoolean(
+                CarrierConfigManager.KEY_ALLOW_HOLD_IN_IMS_CALL_BOOL, true);
+        c.getCarrierConfigBundle().putBoolean(
+                CarrierConfigManager.KEY_ALLOW_HOLD_IN_RTT_CALL_BOOL, false);
+        when(mImsPhoneConnection.isRttEnabledForCall()).thenReturn(true);
+        c.setOriginalConnection(mImsPhoneConnection);
+
+        // Verify initial state has RTT property and hold is not allowed
+        assertEquals(Connection.PROPERTY_IS_RTT,
+                c.getConnectionProperties() & Connection.PROPERTY_IS_RTT);
+        assertEquals(0,
+                c.getConnectionCapabilities() & Connection.CAPABILITY_SUPPORT_HOLD);
+
+        // Simulate RTT termination
+        when(mImsPhoneConnection.isRttEnabledForCall()).thenReturn(false);
+        c.updateConnectionCapabilities();
+        c.updateConnectionProperties();
+
+        // Verify final state does not have RTT property and hold is allowed
+        assertEquals(0,
+                c.getConnectionProperties() & Connection.PROPERTY_IS_RTT);
+        assertEquals(Connection.CAPABILITY_SUPPORT_HOLD,
+                c.getConnectionCapabilities() & Connection.CAPABILITY_SUPPORT_HOLD);
     }
 }
