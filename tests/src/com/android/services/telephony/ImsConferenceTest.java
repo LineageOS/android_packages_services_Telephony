@@ -689,6 +689,56 @@ public class ImsConferenceTest extends TelephonyTestBase {
 
     @Test
     @SmallTest
+    public void testConferenceWithUnknownDirectionParticipant() throws Exception {
+        when(mMockTelecomAccountRegistry.isUsingSimCallManager(any(PhoneAccountHandle.class)))
+                .thenReturn(false);
+
+        ImsConference imsConference = new ImsConference(mMockTelecomAccountRegistry,
+                mMockTelephonyConnectionServiceProxy, mConferenceHost,
+                null /* phoneAccountHandle */, () -> false /* featureFlagProxy */,
+                new ImsConference.CarrierConfiguration.Builder().build());
+
+        // Participant with unknown direction (simulating fake/network-asserted participant)
+        ConferenceParticipant participant1 = new ConferenceParticipant(
+                Uri.parse("tel:6505551212"),
+                "A",
+                Uri.parse("sip:6505551212@testims.com"),
+                Connection.STATE_ACTIVE,
+                Call.Details.DIRECTION_UNKNOWN); // Unknown direction!
+
+        // Participant with known direction (simulating genuine participant)
+        ConferenceParticipant participant2 = new ConferenceParticipant(
+                Uri.parse("tel:6505551213"),
+                "B",
+                Uri.parse("sip:6505551213@testims.com"),
+                Connection.STATE_ACTIVE,
+                Call.Details.DIRECTION_INCOMING); // Known direction!
+
+        imsConference.handleConferenceParticipantsUpdate(mConferenceHost,
+                Arrays.asList(participant1, participant2));
+        assertEquals(2, imsConference.getNumberOfParticipants());
+
+        // Verify that participant1 (unknown direction) has EXTRA_DO_NOT_LOG_CALL set to true
+        // and participant2 (known direction) does NOT have it set (or it is false).
+        Connection conn1 = null;
+        Connection conn2 = null;
+        for (Connection conn : imsConference.getConnections()) {
+            if (participant1.getHandle().equals(conn.getAddress())) {
+                conn1 = conn;
+            } else if (participant2.getHandle().equals(conn.getAddress())) {
+                conn2 = conn;
+            }
+        }
+
+        assertNotNull(conn1);
+        assertNotNull(conn2);
+
+        assertTrue(conn1.getExtras().getBoolean(TelecomManager.EXTRA_DO_NOT_LOG_CALL, false));
+        assertFalse(conn2.getExtras().getBoolean(TelecomManager.EXTRA_DO_NOT_LOG_CALL, false));
+    }
+
+    @Test
+    @SmallTest
     public void testLocalDisconnectOnEmptyConference() throws Exception {
         when(mMockTelecomAccountRegistry.isUsingSimCallManager(any(PhoneAccountHandle.class)))
                 .thenReturn(false);
