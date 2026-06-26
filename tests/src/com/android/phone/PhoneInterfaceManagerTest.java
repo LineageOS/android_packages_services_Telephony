@@ -1348,11 +1348,11 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
     }
 
     @Test
-    public void testRequestEnableSatellite_Auto() {
+    public void testRequestEnableSatellite_UserReason() {
         final int subId = 1;
 
-        // Setup attributes for automatic mode
-        EnableRequestAttributes attributes = new EnableRequestAttributes.Builder(true)
+        // Test with automatic connect type
+        EnableRequestAttributes attributesAuto = new EnableRequestAttributes.Builder(true)
                 .setConnectType(CarrierConfigManager.CARRIER_ROAMING_NTN_CONNECT_AUTOMATIC)
                 .setSatelliteEnablementRequestReason(
                         SatelliteManager.SATELLITE_ENABLEMENT_REQUEST_REASON_USER
@@ -1364,7 +1364,7 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
                 eq(Manifest.permission.SATELLITE_COMMUNICATION), anyString());
 
         // Call requestEnableSatellite
-        mPhoneInterfaceManager.requestEnableSatellite(subId, attributes, mIIntegerConsumer);
+        mPhoneInterfaceManager.requestEnableSatellite(subId, attributesAuto, mIIntegerConsumer);
 
         // Verify mSatelliteController.requestEnableSatelliteForCarrier is called
         verify(mSatelliteController).requestEnableSatelliteForCarrier(eq(subId),
@@ -1374,10 +1374,52 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
         // Verify mSatelliteController.requestSatelliteEnabled is NOT called
         verify(mSatelliteController, never())
                 .requestSatelliteEnabled(anyBoolean(), anyBoolean(), anyBoolean(), any());
+
+        clearInvocations(mSatelliteController);
+
+        // Test with hybrid connect type
+        EnableRequestAttributes attributesHybrid = new EnableRequestAttributes.Builder(true)
+                .setConnectType(CarrierConfigManager.CARRIER_ROAMING_NTN_CONNECT_HYBRID)
+                .setSatelliteEnablementRequestReason(
+                        SatelliteManager.SATELLITE_ENABLEMENT_REQUEST_REASON_USER
+                )
+                .build();
+
+        // Call requestEnableSatellite
+        mPhoneInterfaceManager.requestEnableSatellite(subId, attributesHybrid, mIIntegerConsumer);
+
+        // Verify mSatelliteController.requestEnableSatelliteForCarrier is called
+        verify(mSatelliteController).requestEnableSatelliteForCarrier(eq(subId),
+                eq(true),
+                eq(SatelliteManager.SATELLITE_COMMUNICATION_RESTRICTION_REASON_USER),
+                eq(mIIntegerConsumer));
+        // Verify mSatelliteController.requestSatelliteEnabled is NOT called
+        verify(mSatelliteController, never())
+                .requestSatelliteEnabled(anyBoolean(), anyBoolean(), anyBoolean(), any());
+
+        clearInvocations(mSatelliteController);
+
+        // Test with manual connect type
+        EnableRequestAttributes attributesManual = new EnableRequestAttributes.Builder(true)
+                .setConnectType(CarrierConfigManager.CARRIER_ROAMING_NTN_CONNECT_MANUAL)
+                .setSatelliteEnablementRequestReason(
+                        SatelliteManager.SATELLITE_ENABLEMENT_REQUEST_REASON_USER
+                )
+                .build();
+
+        // Call requestEnableSatellite
+        mPhoneInterfaceManager.requestEnableSatellite(subId, attributesManual, mIIntegerConsumer);
+
+        // Verify mSatelliteController.requestSatelliteEnabled is called (fallback)
+        verify(mSatelliteController).requestSatelliteEnabled(eq(true), anyBoolean(), anyBoolean(),
+                eq(mIIntegerConsumer));
+        // Verify mSatelliteController.requestEnableSatelliteForCarrier is NOT called
+        verify(mSatelliteController, never()).requestEnableSatelliteForCarrier(anyInt(),
+                anyBoolean(), anyInt(), any());
     }
 
     @Test
-    public void testRequestEnableSatellite_Auto_NotUser() throws Exception {
+    public void testRequestEnableSatellite_NotUserReason() throws Exception {
         final int subId = 1;
         int[] nonUserReasons = {
                 SatelliteManager.SATELLITE_ENABLEMENT_REQUEST_REASON_UNKNOWN,
@@ -1387,21 +1429,32 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
                 SatelliteManager.SATELLITE_ENABLEMENT_REQUEST_REASON_ENTITLEMENT
         };
 
+        // Mock permission check
+        doNothing().when(mPhoneGlobals).enforceCallingOrSelfPermission(
+                eq(Manifest.permission.SATELLITE_COMMUNICATION), anyString());
+
         for (int reason : nonUserReasons) {
-            // Setup attributes for automatic mode but reason not user
-            EnableRequestAttributes attributes = new EnableRequestAttributes.Builder(true)
+            // Test with automatic connect type
+            EnableRequestAttributes attributesAuto = new EnableRequestAttributes.Builder(true)
                     .setConnectType(CarrierConfigManager.CARRIER_ROAMING_NTN_CONNECT_AUTOMATIC)
                     .setSatelliteEnablementRequestReason(reason)
                     .build();
 
-            // Mock permission check
-            doNothing().when(mPhoneGlobals).enforceCallingOrSelfPermission(
-                    eq(Manifest.permission.SATELLITE_COMMUNICATION), anyString());
+            mPhoneInterfaceManager.requestEnableSatellite(subId, attributesAuto, mIIntegerConsumer);
 
-            // Call requestEnableSatellite
-            mPhoneInterfaceManager.requestEnableSatellite(subId, attributes, mIIntegerConsumer);
+            verify(mIIntegerConsumer).accept(
+                    eq(SatelliteManager.SATELLITE_RESULT_REQUEST_NOT_SUPPORTED));
 
-            // Verify mIIntegerConsumer.accept is called with SATELLITE_RESULT_REQUEST_NOT_SUPPORTED
+            clearInvocations(mIIntegerConsumer);
+
+            // Test with hybrid connect type
+            EnableRequestAttributes attributesHybrid = new EnableRequestAttributes.Builder(true)
+                    .setConnectType(CarrierConfigManager.CARRIER_ROAMING_NTN_CONNECT_HYBRID)
+                    .setSatelliteEnablementRequestReason(reason)
+                    .build();
+
+            mPhoneInterfaceManager.requestEnableSatellite(subId, attributesHybrid, mIIntegerConsumer);
+
             verify(mIIntegerConsumer).accept(
                     eq(SatelliteManager.SATELLITE_RESULT_REQUEST_NOT_SUPPORTED));
 
@@ -2526,3 +2579,5 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
                 false, TelephonyManager.RADIO_POWER_REASON_THERMAL);
     }
 }
+
+

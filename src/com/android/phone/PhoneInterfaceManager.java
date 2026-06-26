@@ -13106,22 +13106,22 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
                 }
                 return;
             }
-            final boolean isAutomatic = attributes.getConnectType()
-                    == CarrierConfigManager.CARRIER_ROAMING_NTN_CONNECT_AUTOMATIC;
-            if (isAutomatic) {
+            final int connectType = attributes.getConnectType();
+            if (connectType == CarrierConfigManager.CARRIER_ROAMING_NTN_CONNECT_HYBRID
+                    || connectType == CarrierConfigManager.CARRIER_ROAMING_NTN_CONNECT_AUTOMATIC) {
                 if (attributes.getSatelliteEnablementRequestReason()
                         == SatelliteManager.SATELLITE_ENABLEMENT_REQUEST_REASON_USER) {
-                    Log.d(LOG_TAG, "requestEnableSatellite: isAutomaticAndUser, calling"
-                            + " requestEnableSatelliteForCarrier with enable="
-                            + attributes.isEnabled());
+                    Log.d(LOG_TAG, "requestEnableSatellite: connectType=" + connectType
+                            + ", reason=USER, isEnabled=" + attributes.isEnabled()
+                            + " proceeding to call requestEnableSatelliteForCarrier");
                     mSatelliteController.requestEnableSatelliteForCarrier(subId,
                             attributes.isEnabled(),
                             SatelliteManager.SATELLITE_COMMUNICATION_RESTRICTION_REASON_USER,
                             callback);
                 } else {
-                    Log.d(LOG_TAG, "requestEnableSatellite: isAutomatic but reason is "
-                            + attributes.getSatelliteEnablementRequestReason()
-                            + ", returning SATELLITE_RESULT_REQUEST_NOT_SUPPORTED");
+                    Log.d(LOG_TAG, "requestEnableSatellite: connectType=" + connectType
+                            + ", reason=" + attributes.getSatelliteEnablementRequestReason()
+                            + ", isEnabled=" + attributes.isEnabled() + ", request not supported");
                     try {
                         callback.accept(SatelliteManager.SATELLITE_RESULT_REQUEST_NOT_SUPPORTED);
                     } catch (RemoteException e) {
@@ -13197,7 +13197,8 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
                 }
                 return;
             }
-            if (connectType == CarrierConfigManager.CARRIER_ROAMING_NTN_CONNECT_AUTOMATIC) {
+            if (connectType == CarrierConfigManager.CARRIER_ROAMING_NTN_CONNECT_HYBRID
+                    || connectType == CarrierConfigManager.CARRIER_ROAMING_NTN_CONNECT_AUTOMATIC) {
                 // TODO(b/323046234): Migrate to use Auto Satellite Enablement.
                 final Set<Integer> restrictions = mSatelliteController
                         .getAttachRestrictionReasonsForCarrier(subId);
