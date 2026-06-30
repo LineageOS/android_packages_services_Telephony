@@ -27,6 +27,7 @@ import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.Looper;
 import android.os.TestLooperManager;
+import android.telephony.SubscriptionManager;
 import android.util.Log;
 
 import androidx.test.InstrumentationRegistry;
@@ -81,6 +82,7 @@ public class TelephonyTestBase {
 
     @Before
     public void setUp() throws Exception {
+        SubscriptionManager.clearCaches();
         if (Looper.myLooper() == null) {
             Looper.prepare();
         }
@@ -125,6 +127,7 @@ public class TelephonyTestBase {
 
     @After
     public void tearDown() throws Exception {
+        SubscriptionManager.clearCaches();
         // Ensure there are no static references to handlers after test completes.
         PhoneConfigurationManager.unregisterAllMultiSimConfigChangeRegistrants();
         cleanupTestLooper();
