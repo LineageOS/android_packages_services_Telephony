@@ -52,7 +52,8 @@ public class SideChannelReceiver extends BroadcastReceiver {
                 downloadService.requestCleanup();
                 break;
             case ACTION_REQUEST_SPURIOUS_TEMP_FILES:
-                FileServiceInfo serviceInfo = intent.getParcelableExtra(EXTRA_SERVICE_INFO);
+                FileServiceInfo serviceInfo =
+                        intent.getParcelableExtra(EXTRA_SERVICE_INFO, FileServiceInfo.class);
                 downloadService.requestExtraTempFiles(serviceInfo);
                 break;
             case ACTION_DELAY_DOWNLOAD:
