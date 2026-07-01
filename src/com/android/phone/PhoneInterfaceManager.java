@@ -239,6 +239,7 @@ import com.android.internal.telephony.SmsPermissions;
 import com.android.internal.telephony.TelephonyCountryDetector;
 import com.android.internal.telephony.TelephonyIntents;
 import com.android.internal.telephony.TelephonyPermissions;
+import com.android.internal.telephony.TelephonyStatsLog;
 import com.android.internal.telephony.configupdate.TelephonyConfigUpdateInstallReceiver;
 import com.android.internal.telephony.data.DataNetworkController;
 import com.android.internal.telephony.data.DataProfileManager;
@@ -3332,8 +3333,9 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
             String callingPackage) {
         enforceCallPermission();
 
+        final int callingUid = Binder.getCallingUid();
         if (mFeatureFlags.restrictSendUssdRequest()) {
-            enforceCallingPackage(callingPackage, Binder.getCallingUid(), "handleUssdRequest");
+            enforceCallingPackage(callingPackage, callingUid, "handleUssdRequest");
             enforceTelephonyFeatureWithException(callingPackage,
                     PackageManager.FEATURE_TELEPHONY_RADIO_ACCESS, "handleUssdRequest");
         } else {
@@ -3367,6 +3369,9 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
                     Bundle returnData = new Bundle();
                     returnData.putParcelable(TelephonyManager.USSD_RESPONSE, response);
                     wrappedCallback.send(TelephonyManager.USSD_ERROR_NOT_ALLOWED, returnData);
+                    logUssdRequestOutcome(callingUid,
+                            TelephonyStatsLog
+                                    .USSD_REQUEST_REPORTED__OUTCOME__OUTCOME_ERROR_NOT_ALLOWED);
                     return;
                 }
             }
@@ -3377,11 +3382,20 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
             if (!SubscriptionManager.isValidSubscriptionId(subId)) {
                 return;
             }
+            if (mFeatureFlags.restrictSendUssdRequest()) {
+                logUssdRequestOutcome(callingUid,
+                        TelephonyStatsLog.USSD_REQUEST_REPORTED__OUTCOME__OUTCOME_ALLOWED);
+            }
             Pair<String, ResultReceiver> ussdObject = new Pair<>(ussdRequest, wrappedCallback);
             sendRequest(CMD_HANDLE_USSD_REQUEST, ussdObject, subId);
         } finally {
             Binder.restoreCallingIdentity(identity);
         }
+    }
+
+    @VisibleForTesting
+    protected void logUssdRequestOutcome(int callingUid, int outcome) {
+        TelephonyStatsLog.write(TelephonyStatsLog.USSD_REQUEST_REPORTED, callingUid, outcome);
     }
 
     private boolean isCarrierPrivilege(int subId) {

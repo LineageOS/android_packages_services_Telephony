@@ -119,6 +119,7 @@ import com.android.internal.telephony.Phone;
 import com.android.internal.telephony.PhoneConstants;
 import com.android.internal.telephony.PhoneFactory;
 import com.android.internal.telephony.RILConstants;
+import com.android.internal.telephony.TelephonyStatsLog;
 import com.android.internal.telephony.flags.FeatureFlags;
 import com.android.internal.telephony.flags.Flags;
 import com.android.internal.telephony.satellite.SatelliteController;
@@ -1587,6 +1588,8 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
                 throw e;
             }
         }
+
+        verify(mPhoneInterfaceManager, never()).logUssdRequestOutcome(anyInt(), anyInt());
     }
 
     @Test
@@ -1637,6 +1640,10 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
                 throw e;
             }
         }
+
+        verify(mPhoneInterfaceManager).logUssdRequestOutcome(
+                anyInt(),
+                eq(TelephonyStatsLog.USSD_REQUEST_REPORTED__OUTCOME__OUTCOME_ALLOWED));
     }
 
     @Test
@@ -1685,6 +1692,10 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
                 throw e;
             }
         }
+
+        verify(mPhoneInterfaceManager).logUssdRequestOutcome(
+                anyInt(),
+                eq(TelephonyStatsLog.USSD_REQUEST_REPORTED__OUTCOME__OUTCOME_ALLOWED));
     }
 
     @Test
@@ -1740,6 +1751,10 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
                 throw e;
             }
         }
+
+        verify(mPhoneInterfaceManager).logUssdRequestOutcome(
+                anyInt(),
+                eq(TelephonyStatsLog.USSD_REQUEST_REPORTED__OUTCOME__OUTCOME_ALLOWED));
     }
 
     @Test
@@ -1796,6 +1811,10 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
                 throw e;
             }
         }
+
+        verify(mPhoneInterfaceManager).logUssdRequestOutcome(
+                anyInt(),
+                eq(TelephonyStatsLog.USSD_REQUEST_REPORTED__OUTCOME__OUTCOME_ALLOWED));
     }
 
     @Test
@@ -1848,6 +1867,10 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
         UssdResponse response = bundle.getParcelable(TelephonyManager.USSD_RESPONSE);
         assertNotNull(response);
         assertEquals(ussdRequest, response.getUssdRequest());
+
+        verify(mPhoneInterfaceManager).logUssdRequestOutcome(
+                anyInt(),
+                eq(TelephonyStatsLog.USSD_REQUEST_REPORTED__OUTCOME__OUTCOME_ERROR_NOT_ALLOWED));
     }
 
     @Test
@@ -1899,6 +1922,10 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
                 throw e;
             }
         }
+
+        verify(mPhoneInterfaceManager).logUssdRequestOutcome(
+                anyInt(),
+                eq(TelephonyStatsLog.USSD_REQUEST_REPORTED__OUTCOME__OUTCOME_ALLOWED));
     }
 
     @Test
