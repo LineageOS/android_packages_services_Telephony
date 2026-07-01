@@ -9547,7 +9547,31 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
                     + "requestSignalStrengthUpdate before the flag ramp!");
         }
 
-        enforceReadPrivilegedPermission("requestSignalStrengthUpdate");
+        boolean hasPrivilegedPermission = mApp.checkCallingOrSelfPermission(
+                android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE)
+                == PackageManager.PERMISSION_GRANTED;
+
+        if (!hasPrivilegedPermission) {
+            if (!TelephonyPermissions.checkCarrierPrivilegeForSubId(mApp, subId)) {
+                throw new SecurityException("requestSignalStrengthUpdate requires "
+                        + "READ_PRIVILEGED_PHONE_STATE or carrier privileges.");
+            }
+            SubscriptionManagerService subManagerService = getSubscriptionManagerService();
+            boolean isGrouped = false;
+            if (subManagerService != null) {
+                final long identity = Binder.clearCallingIdentity();
+                try {
+                    isGrouped = subManagerService.hasGroupedOpportunisticSubscriptions(subId);
+                } finally {
+                    Binder.restoreCallingIdentity(identity);
+                }
+            }
+            if (!isGrouped) {
+                throw new SecurityException(
+                        "requestSignalStrengthUpdate requires carrier privileges "
+                        + "on a grouped subscription with opportunistic subscriptions.");
+            }
+        }
 
         if (!SubscriptionManager.isValidSubscriptionId(subId)
                 && subId != SubscriptionManager.INVALID_SUBSCRIPTION_ID) {
