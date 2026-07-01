@@ -254,7 +254,9 @@ public class EmbmsSampleDownloadService extends Service {
                         if (extras != null) {
                             Log.i(LOG_TAG, "Got "
                                     + extras.getParcelableArrayList(
-                                    VendorUtils.EXTRA_FREE_URI_LIST).size()
+                                            VendorUtils.EXTRA_FREE_URI_LIST,
+                                            UriPathPair.class)
+                                            .size()
                                     + " fds");
                         }
                     }
@@ -304,7 +306,7 @@ public class EmbmsSampleDownloadService extends Service {
     private void performDownload(DownloadRequest request, FrontendAppIdentifier appKey,
             Bundle extras) {
         List<UriPathPair> tempFiles = extras.getParcelableArrayList(
-                VendorUtils.EXTRA_FREE_URI_LIST);
+                VendorUtils.EXTRA_FREE_URI_LIST, UriPathPair.class);
         List<FileInfo> filesToDownload = FileServiceRepository.getInstance(this)
                 .getFileServiceInfoForId(request.getFileServiceId())
                 .getFiles();

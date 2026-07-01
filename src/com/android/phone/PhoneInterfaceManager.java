@@ -9751,9 +9751,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
             // has carrier privileges on an active UICC
             if (checkCarrierPrivilegesForPackageAnyPhoneWithPermission(callingPackage)
                     != TelephonyManager.CARRIER_PRIVILEGE_STATUS_HAS_ACCESS) {
-                if (!mFeatureFlags.macroBasedOpportunisticNetworks()
-                        ||
-                        !TelephonyPermissions.checkCallingOrSelfReadNonDangerousPhoneStateNoThrow(
+                if (!TelephonyPermissions.checkCallingOrSelfReadNonDangerousPhoneStateNoThrow(
                         mApp, "getUiccCardsInfo")) {
                     throw new SecurityException("Caller does not have permission.");
                 } else {
@@ -9784,7 +9782,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
                 //setting the value after compatibility check
                 cardInfo.setIccIdAccessRestricted(isIccIdAccessRestricted);
                 // If caller has only READ_BASIC_PHONE_STATE, return minimum info
-                if (mFeatureFlags.macroBasedOpportunisticNetworks() && hasOnlyReadBasicPermission) {
+                if (hasOnlyReadBasicPermission) {
                     filteredInfos.add(cardInfo.createSensitiveInfoSanitizedCopy(
                             false /* hasCarrierPrivileges */));
                     continue;
@@ -10426,8 +10424,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
         Phone phone = PhoneFactory.getPhone(slotIndex);
         if (phone == null) return false;
 
-        if (!mFeatureFlags.macroBasedOpportunisticNetworks()
-                || !TelephonyPermissions.checkCallingOrSelfReadNonDangerousPhoneStateNoThrow(
+        if (!TelephonyPermissions.checkCallingOrSelfReadNonDangerousPhoneStateNoThrow(
                 mApp, "isModemEnabledForSlot")) {
             if (!TelephonyPermissions.checkCallingOrSelfReadPhoneState(
                     mApp, phone.getSubId(), callingPackage, callingFeatureId,
@@ -10471,20 +10468,12 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
     @Override
     @TelephonyManager.IsMultiSimSupportedResult
     public int isMultiSimSupported(String callingPackage, String callingFeatureId) {
-        if (mFeatureFlags.macroBasedOpportunisticNetworks()) {
-            if (!TelephonyPermissions.checkCallingOrSelfReadNonDangerousPhoneStateNoThrow(mApp,
-                    "isMultiSimSupported")
-                    && !TelephonyPermissions.checkCallingOrSelfReadPhoneState(mApp,
-                    getDefaultPhone().getSubId(), callingPackage, callingFeatureId,
-                    "isMultiSimSupported")) {
-                throw new SecurityException("Caller does not have permission.");
-            }
-        } else {
-            if (!TelephonyPermissions.checkCallingOrSelfReadPhoneState(mApp,
-                    getDefaultPhone().getSubId(), callingPackage, callingFeatureId,
-                    "isMultiSimSupported")) {
-                return TelephonyManager.MULTISIM_NOT_SUPPORTED_BY_HARDWARE;
-            }
+        if (!TelephonyPermissions.checkCallingOrSelfReadNonDangerousPhoneStateNoThrow(mApp,
+                "isMultiSimSupported")
+                && !TelephonyPermissions.checkCallingOrSelfReadPhoneState(mApp,
+                getDefaultPhone().getSubId(), callingPackage, callingFeatureId,
+                "isMultiSimSupported")) {
+            throw new SecurityException("Caller does not have permission.");
         }
 
         enforceTelephonyFeatureWithException(callingPackage,
