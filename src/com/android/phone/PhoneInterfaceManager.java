@@ -12590,6 +12590,22 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
         }
     }
 
+    /**
+     * Get all known satellite PLMNs.
+     *
+     * @return List of all known satellite PLMNs.
+     */
+    @Override
+    @NonNull public List<String> getAllSatellitePlmns() {
+        enforceSatelliteCommunicationPermission("getAllSatellitePlmns");
+        final long identity = Binder.clearCallingIdentity();
+        try {
+            return mSatelliteController.getAllSatellitePlmns();
+        } finally {
+            Binder.restoreCallingIdentity(identity);
+        }
+    }
+
     @Override
     public void setVoiceServiceStateOverride(int subId, boolean hasService, String callingPackage) {
         // Only telecom (and shell, for CTS purposes) is allowed to call this method.
