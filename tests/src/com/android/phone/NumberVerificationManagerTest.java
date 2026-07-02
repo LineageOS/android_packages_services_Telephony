@@ -36,7 +36,6 @@ import android.telephony.ServiceState;
 import com.android.internal.telephony.Call;
 import com.android.internal.telephony.INumberVerificationCallback;
 import com.android.internal.telephony.Phone;
-import com.android.internal.telephony.flags.Flags;
 
 import org.junit.Before;
 import org.junit.Rule;
@@ -163,7 +162,6 @@ public class NumberVerificationManagerTest {
      * @throws Exception
      */
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ROBUST_NUMBER_VERIFICATION)
     public void testVerificationOfUkNumbersWithZeroPrefix() throws Exception {
         NumberVerificationManager manager =
                 new NumberVerificationManager(() -> new Phone[]{mPhone1});
@@ -183,7 +181,6 @@ public class NumberVerificationManagerTest {
      * @throws Exception
      */
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ROBUST_NUMBER_VERIFICATION)
     public void testVerificationOfUkNumbersWithCountryPrefix() throws Exception {
         NumberVerificationManager manager =
                 new NumberVerificationManager(() -> new Phone[]{mPhone1});

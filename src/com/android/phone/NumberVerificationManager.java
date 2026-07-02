@@ -31,7 +31,6 @@ import com.android.internal.telephony.Call;
 import com.android.internal.telephony.INumberVerificationCallback;
 import com.android.internal.telephony.Phone;
 import com.android.internal.telephony.PhoneFactory;
-import com.android.internal.telephony.flags.Flags;
 import com.android.telephony.Rlog;
 
 /**
@@ -79,19 +78,13 @@ public class NumberVerificationManager {
         Log.i(TAG, "checkIncomingCall: number=" + Rlog.piiHandle(number) + ", country="
                 + networkCountryISO);
 
-        String numberInE164Format;
-        if (Flags.robustNumberVerification()) {
-            // Reformat the number in E.164 format prior to performing matching.
-            numberInE164Format = PhoneNumberUtils.formatNumberToE164(number,
-                    networkCountryISO);
-            if (TextUtils.isEmpty(numberInE164Format)) {
-                // Parsing failed, so we will fall back to just passing the number as-is and hope
-                // for the best.  Chances are this number is an unknown number (ie no caller id),
-                // so it is most likely empty.
-                numberInE164Format = number;
-            }
-        } else {
-            // Default behavior.
+        // Reformat the number in E.164 format prior to performing matching.
+        String numberInE164Format = PhoneNumberUtils.formatNumberToE164(number,
+                networkCountryISO);
+        if (TextUtils.isEmpty(numberInE164Format)) {
+            // Parsing failed, so we will fall back to just passing the number as-is and hope
+            // for the best.  Chances are this number is an unknown number (ie no caller id),
+            // so it is most likely empty.
             numberInE164Format = number;
         }
 
