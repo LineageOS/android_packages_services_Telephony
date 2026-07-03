@@ -1323,9 +1323,11 @@ public class ImsConference extends TelephonyConferenceBase implements Holdable {
                 connection.getConnectionProperties(), parent.getConnectionProperties()));
         connection.setStatusHints(parent.getStatusHints());
         Bundle newExtras = getChildExtrasFromHostBundle(parent.getExtras());
-        if (isParticipantHost(mConferenceHostAddress, participant.getHandle())) {
-            Log.i(this,
-                    "createCallForExistingConnection: Adding TelecomManager.EXTRA_DO_NOT_LOG_CALL");
+        if (isParticipantHost(mConferenceHostAddress, participant.getHandle())
+                || participant.getCallDirection()
+                        == android.telecom.Call.Details.DIRECTION_UNKNOWN) {
+            Log.i(this, "createConferenceParticipantConnection: Adding"
+                            + " TelecomManager.EXTRA_DO_NOT_LOG_CALL (host or unknown direction)");
             newExtras.putBoolean(TelecomManager.EXTRA_DO_NOT_LOG_CALL, true);
         }
         connection.setExtras(newExtras);
