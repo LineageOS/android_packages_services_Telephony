@@ -104,7 +104,6 @@ import android.text.TextUtils;
 import android.util.LocalLog;
 
 import com.android.internal.annotations.VisibleForTesting;
-import com.android.internal.telephony.flags.Flags;
 import com.android.internal.telephony.subscription.SubscriptionInfoInternal;
 import com.android.internal.telephony.subscription.SubscriptionManagerService;
 import com.android.phone.R;
@@ -1520,9 +1519,8 @@ public class EmergencyCallDomainSelector extends DomainSelectorBase
             ratList.add(rats[i]);
         }
 
-        if (Flags.emergencyOverNrRequiresVonrEnabled() && ratList.contains(NGRAN)
+        if (ratList.contains(NGRAN)
                 && mRequiresVoNrEnabled && !isNrAdvancedCallingEnabled()) {
-            // Remove NGRAN if VoNR setting is disabled.
             ratList.remove(Integer.valueOf(NGRAN));
         }
 
