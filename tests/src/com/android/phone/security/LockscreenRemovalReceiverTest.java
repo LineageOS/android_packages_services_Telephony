@@ -31,9 +31,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.os.UserHandle;
 import android.os.UserManager;
-import android.platform.test.annotations.RequiresFlagsEnabled;
-import android.platform.test.flag.junit.CheckFlagsRule;
-import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.telephony.SubscriptionInfo;
 import android.telephony.SubscriptionManager;
 import android.telephony.TelephonyManager;
@@ -42,7 +39,6 @@ import android.testing.AndroidTestingRunner;
 import com.android.internal.os.BackgroundThread;
 
 import org.junit.Before;
-import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.Answers;
@@ -55,9 +51,6 @@ import java.util.concurrent.ExecutionException;
 
 @RunWith(AndroidTestingRunner.class)
 public class LockscreenRemovalReceiverTest {
-    @Rule
-    public final CheckFlagsRule mCheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
-
     @Mock(answer = Answers.RETURNS_DEEP_STUBS)
     Context mContext;
 
@@ -116,7 +109,6 @@ public class LockscreenRemovalReceiverTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(android.security.Flags.FLAG_AUTO_SIM_PIN_MANAGEMENT)
     public void testOnReceive_onlyEmbeddedSims() {
         when(mSubscriptionInfo.isEmbedded()).thenReturn(true);
 
@@ -128,7 +120,6 @@ public class LockscreenRemovalReceiverTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(android.security.Flags.FLAG_AUTO_SIM_PIN_MANAGEMENT)
     public void testOnReceive_physicalSim() {
         when(mSubscriptionInfo.isEmbedded()).thenReturn(false);
 
@@ -140,7 +131,6 @@ public class LockscreenRemovalReceiverTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(android.security.Flags.FLAG_AUTO_SIM_PIN_MANAGEMENT)
     public void testOnReceive_incorrectAction() {
         when(mSubscriptionInfo.isEmbedded()).thenReturn(false);
 
@@ -152,7 +142,6 @@ public class LockscreenRemovalReceiverTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(android.security.Flags.FLAG_AUTO_SIM_PIN_MANAGEMENT)
     public void testOnReceive_lockscreenAdded() {
         when(mSubscriptionInfo.isEmbedded()).thenReturn(false);
         when(mKeyguardManager.isDeviceSecure(eq(0))).thenReturn(true);
