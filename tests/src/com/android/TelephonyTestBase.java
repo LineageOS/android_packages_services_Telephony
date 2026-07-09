@@ -41,6 +41,7 @@ import com.android.internal.telephony.data.DataNetworkController;
 import com.android.internal.telephony.metrics.MetricsCollector;
 import com.android.internal.telephony.metrics.PersistAtomsStorage;
 import com.android.internal.telephony.satellite.SatelliteController;
+import com.android.internal.telephony.util.WorkerThread;
 import com.android.phone.PhoneGlobals;
 import com.android.phone.PhoneInterfaceManager;
 
@@ -82,6 +83,7 @@ public class TelephonyTestBase {
 
     @Before
     public void setUp() throws Exception {
+        WorkerThread.reset();
         SubscriptionManager.clearCaches();
         if (Looper.myLooper() == null) {
             Looper.prepare();
@@ -127,6 +129,7 @@ public class TelephonyTestBase {
 
     @After
     public void tearDown() throws Exception {
+        WorkerThread.reset();
         SubscriptionManager.clearCaches();
         // Ensure there are no static references to handlers after test completes.
         PhoneConfigurationManager.unregisterAllMultiSimConfigChangeRegistrants();
