@@ -334,8 +334,8 @@ public class CarrierConfigLoader extends ICarrierConfigLoader.Stub {
                             // Put a stub bundle in place so that the rest of the logic continues
                             // smoothly.
                             mConfigFromDefaultApp[phoneId] = new PersistableBundle();
-                            // Send broadcast if bind fails.
-                            updateSubscriptionDatabase(phoneId);
+                            // Transition to the next step to check for a carrier-privileged app
+                            sendMessage(obtainMessage(EVENT_FETCH_DEFAULT_DONE, phoneId, -1));
                             // TODO: We *must* call unbindService even if bindService returns false.
                             // (And possibly if SecurityException was thrown.)
                             loge("binding to default app: "
@@ -370,7 +370,11 @@ public class CarrierConfigLoader extends ICarrierConfigLoader.Stub {
                                     if (resultCode == RESULT_ERROR || resultData == null) {
                                         // On error, abort config fetching.
                                         loge("Failed to get carrier config");
-                                        updateSubscriptionDatabase(phoneId);
+                                        // Transition to the next step to check for a
+                                        // carrier-privileged app
+                                        mConfigFromDefaultApp[phoneId] = new PersistableBundle();
+                                        sendMessage(obtainMessage(
+                                                EVENT_FETCH_DEFAULT_DONE, phoneId, -1));
                                         return;
                                     }
                                     PersistableBundle config =
@@ -395,6 +399,9 @@ public class CarrierConfigLoader extends ICarrierConfigLoader.Stub {
                         loge("Failed to get carrier config from default app: " +
                                 mPlatformCarrierConfigPackage + " err: " + e);
                         unbindIfBound(mContext, conn, phoneId);
+                        // Transition to the next step to check for a carrier-privileged app
+                        mConfigFromDefaultApp[phoneId] = new PersistableBundle();
+                        sendMessage(obtainMessage(EVENT_FETCH_DEFAULT_DONE, phoneId, -1));
                         break; // So we don't set a timeout.
                     }
                     sendMessageDelayed(
@@ -419,7 +426,8 @@ public class CarrierConfigLoader extends ICarrierConfigLoader.Stub {
                     }
                     // Put a stub bundle in place so that the rest of the logic continues smoothly.
                     mConfigFromDefaultApp[phoneId] = new PersistableBundle();
-                    updateSubscriptionDatabase(phoneId);
+                    // Transition to the next step to check for a carrier-privileged app
+                    sendMessage(obtainMessage(EVENT_FETCH_DEFAULT_DONE, phoneId, -1));
                     break;
                 }
 
@@ -497,6 +505,7 @@ public class CarrierConfigLoader extends ICarrierConfigLoader.Stub {
                                         loge("Failed to get carrier config from carrier app: "
                                                 + getCarrierPackageForPhoneId(phoneId));
                                         broadcastConfigChangedIntent(phoneId);
+                                        mConfigFromCarrierApp[phoneId] = new PersistableBundle();
                                         updateSubscriptionDatabase(phoneId);
                                         return;
                                     }
@@ -530,6 +539,8 @@ public class CarrierConfigLoader extends ICarrierConfigLoader.Stub {
                     } catch (RemoteException e) {
                         loge("Failed to get carrier config: " + e);
                         unbindIfBound(mContext, conn, phoneId);
+                        mConfigFromCarrierApp[phoneId] = new PersistableBundle();
+                        updateSubscriptionDatabase(phoneId);
                         break; // So we don't set a timeout.
                     }
                     sendMessageDelayed(
