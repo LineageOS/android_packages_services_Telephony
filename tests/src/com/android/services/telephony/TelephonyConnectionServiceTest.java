@@ -2690,6 +2690,20 @@ public class TelephonyConnectionServiceTest extends TelephonyTestBase {
         assertTrue(tc1.wasDisconnected);
     }
 
+    @EnableFlags(Flags.FLAG_DYNAMIC_DROPS_FG_CALL_EXTRA)
+    @Test
+    @SmallTest
+    public void testDontDisconnectDifferentSubForVirtualDsdaDevice_ifCallExtraSet_FlagEnabled() {
+        when(mTelephonyManagerProxy.isConcurrentCallsPossible()).thenReturn(true);
+
+        ArrayList<android.telecom.Connection> tcs = new ArrayList<>();
+        SimpleTelephonyConnection tc1 = createTestConnection(SUB1_HANDLE, 0, false);
+        tcs.add(tc1);
+        TelephonyConnectionService.maybeDisconnectCallsOnOtherSubs(
+                tcs, SUB2_HANDLE, true, mTelephonyManagerProxy);
+        assertFalse(tc1.wasDisconnected);
+    }
+
     // For 'Virtual DSDA' devices, if there is an existing call on sub1, an outgoing call on sub2
     // will place the sub1 call on hold.
     @Test

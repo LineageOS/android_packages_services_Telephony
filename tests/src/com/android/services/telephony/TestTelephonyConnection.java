@@ -335,16 +335,19 @@ public class TestTelephonyConnection extends TelephonyConnection {
         return mImsPhoneConnection;
     }
 
-    private boolean mIsWifi;
+    private Boolean mIsWifiOverride = null;
     private boolean mIsCrossSimCall;
 
     public void setIsWifi(boolean isWifi) {
-        mIsWifi = isWifi;
+        mIsWifiOverride = isWifi;
     }
 
     @Override
     boolean isWifi() {
-        return mIsWifi;
+        if (mIsWifiOverride != null) {
+            return mIsWifiOverride;
+        }
+        return super.isWifi();
     }
 
     public void setIsCrossSimCall(boolean isCrossSimCall) {
