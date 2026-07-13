@@ -502,7 +502,8 @@ public class TelecomAccountRegistryTest extends TelephonyTestBase {
         // Trigger registration
         onLocaleChanged();
 
-        PhoneAccount phoneAccount = verifyAndCaptureRegisteredPhoneAccount();
+        PhoneAccount phoneAccount = verifyAndCaptureRegisteredPhoneAccount(
+                String.valueOf(TEST_SUB_ID));
 
         assertThat(phoneAccount.hasCapabilities(
                 PhoneAccount.CAPABILITY_ADHOC_CONFERENCE_CALLING)).isTrue();

@@ -1991,7 +1991,8 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
     public void testRequestSignalStrengthUpdate_phoneNull() throws Exception {
         mPhoneInterfaceManager.setFeatureFlags(mFeatureFlags);
         doReturn(true).when(mFeatureFlags).requestSignalStrength();
-        doReturn(1).when(mSubscriptionManagerService).getPhoneId(anyInt());
+        int invalidPhoneId = PhoneFactory.getPhones().length;
+        doReturn(invalidPhoneId).when(mSubscriptionManagerService).getPhoneId(anyInt());
         ISignalStrengthOutcomeReceiver cb = mock(ISignalStrengthOutcomeReceiver.class);
 
         // passing a subId that has no phone associated in the test environment

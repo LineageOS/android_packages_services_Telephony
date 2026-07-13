@@ -650,6 +650,10 @@ public class PhoneUtils {
      */
     static final void registerIccStatus(Handler handler, int event, int phoneId) {
         Phone[] phones = PhoneFactory.getPhones();
+        if (phoneId < 0 || phoneId >= phones.length) {
+            Log.w(LOG_TAG, "registerIccStatus: invalid phoneId " + phoneId);
+            return;
+        }
         IccCard sim = phones[phoneId].getIccCard();
         if (sim != null) {
             if (VDBG) {
@@ -664,6 +668,10 @@ public class PhoneUtils {
      */
     static final void unregisterIccStatus(Handler handler, int phoneId) {
         Phone[] phones = PhoneFactory.getPhones();
+        if (phoneId < 0 || phoneId >= phones.length) {
+            Log.w(LOG_TAG, "unregisterIccStatus: invalid phoneId " + phoneId);
+            return;
+        }
         IccCard sim = phones[phoneId].getIccCard();
         if (sim != null) {
             if (VDBG) {

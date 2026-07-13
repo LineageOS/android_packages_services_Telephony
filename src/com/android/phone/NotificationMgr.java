@@ -900,6 +900,10 @@ public class NotificationMgr {
         int phoneId = SubscriptionManager.getPhoneId(subId);
         Phone phone = SubscriptionManager.isValidPhoneId(phoneId) ?
                 PhoneFactory.getPhone(phoneId) : PhoneFactory.getDefaultPhone();
+        if (phone == null) {
+            Log.w(LOG_TAG, "updateNetworkSelection: phone is null for subId " + subId);
+            return;
+        }
         if (TelephonyCapabilities.supportsNetworkSelection(phone)) {
             if (SubscriptionManager.isValidSubscriptionId(subId)
                     && mSubscriptionManager.isActiveSubId(subId)) {
