@@ -33,6 +33,7 @@ import android.net.Uri;
 import android.os.Binder;
 import android.os.Bundle;
 import android.os.CancellationSignal;
+import android.os.Handler;
 import android.os.RemoteException;
 import android.provider.SimPhonebookContract;
 import android.provider.SimPhonebookContract.ElementaryFiles;
@@ -50,6 +51,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.android.internal.annotations.VisibleForTesting;
+import com.android.internal.os.BackgroundThread;
 import com.android.internal.telephony.IIccPhoneBook;
 import com.android.internal.telephony.flags.Flags;
 import com.android.internal.telephony.uicc.AdnRecord;
@@ -67,6 +69,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.locks.Lock;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.Supplier;
@@ -106,6 +109,15 @@ public class SimPhonebookProvider extends ContentProvider {
     );
 
     private static final int WRITE_TIMEOUT_SECONDS = 30;
+    /**
+     * Increasing backoff delays (in ms) for registration retries (3s..21s, total 66s window).
+     * Spaces out IPC attempts to give telephony.registry time to initialize while reducing
+     * boot-time thread churn.
+     */
+    private static final long[] RETRY_DELAYS_MS = {
+            3000L, 6000L, 9000L, 12000L, 15000L, 21000L
+    };
+    private static final int MAX_REGISTRATION_RETRIES = RETRY_DELAYS_MS.length;
 
     private static final UriMatcher URI_MATCHER = new UriMatcher(UriMatcher.NO_MATCH);
 
@@ -134,6 +146,10 @@ public class SimPhonebookProvider extends ContentProvider {
     private SubscriptionManager mSubscriptionManager;
     private Supplier<IIccPhoneBook> mIccPhoneBookSupplier;
     private ContentNotifier mContentNotifier;
+    private final Handler mBackgroundHandler = new Handler(
+            BackgroundThread.get().getLooper());
+    private Handler mHandler;
+    private final AtomicInteger mRegisterRetryCount = new AtomicInteger(0);
 
     static int efIdForEfType(@ElementaryFiles.EfType int efType) {
         switch (efType) {
@@ -184,35 +200,82 @@ public class SimPhonebookProvider extends ContentProvider {
         }
         return onCreate(sm,
                 SimPhonebookProvider::getIccPhoneBook,
-                uri -> resolver.notifyChange(uri, null));
+                uri -> resolver.notifyChange(uri, null),
+                null);
     }
 
-    @TestApi
+    @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
     boolean onCreate(@NonNull SubscriptionManager subscriptionManager,
-            Supplier<IIccPhoneBook> iccPhoneBookSupplier, ContentNotifier notifier) {
+            Supplier<IIccPhoneBook> iccPhoneBookSupplier, ContentNotifier notifier,
+            @Nullable Handler handler) {
         mSubscriptionManager = subscriptionManager;
         mIccPhoneBookSupplier = iccPhoneBookSupplier;
         mContentNotifier = notifier;
+        mHandler = handler != null ? handler : mBackgroundHandler;
+        mSubscriptionsChangedListener.prepareForInitialRegistration();
 
-        mSubscriptionManager.addOnSubscriptionsChangedListener(MoreExecutors.directExecutor(),
-                new SubscriptionManager.OnSubscriptionsChangedListener() {
-                    boolean mFirstCallback = true;
-                    private int[] mNotifiedSubIds = {};
-
-                    @Override
-                    public void onSubscriptionsChanged() {
-                        if (mFirstCallback) {
-                            mFirstCallback = false;
-                            return;
-                        }
-                        int[] activeSubIds = mSubscriptionManager.getActiveSubscriptionIdList();
-                        if (!Arrays.equals(mNotifiedSubIds, activeSubIds)) {
-                            notifier.notifyChange(SimPhonebookContract.AUTHORITY_URI);
-                            mNotifiedSubIds = Arrays.copyOf(activeSubIds, activeSubIds.length);
-                        }
-                    }
-                });
+        if (Flags.fixRegistryServiceNullCrash()) {
+            mHandler.post(this::registerSubscriptionListener);
+        } else {
+            registerSubscriptionListener();
+        }
         return true;
+    }
+
+    private final SimSubscriptionsChangedListener mSubscriptionsChangedListener =
+            new SimSubscriptionsChangedListener();
+
+    private final class SimSubscriptionsChangedListener
+            extends SubscriptionManager.OnSubscriptionsChangedListener {
+        private boolean mFirstCallback = true;
+        private int[] mNotifiedSubIds = {};
+
+        void prepareForInitialRegistration() {
+            mFirstCallback = true;
+            mNotifiedSubIds = new int[0];
+        }
+
+        @Override
+        public void onSubscriptionsChanged() {
+            if (Flags.fixRegistryServiceNullCrash()) {
+                mRegisterRetryCount.set(0);
+            }
+            if (mFirstCallback) {
+                mFirstCallback = false;
+                return;
+            }
+            int[] activeSubIds = mSubscriptionManager.getActiveSubscriptionIdList();
+            if (!Arrays.equals(mNotifiedSubIds, activeSubIds)) {
+                mContentNotifier.notifyChange(SimPhonebookContract.AUTHORITY_URI);
+                mNotifiedSubIds = Arrays.copyOf(activeSubIds, activeSubIds.length);
+            }
+        }
+
+        @Override
+        public void onAddListenerFailed() {
+            if (!Flags.fixRegistryServiceNullCrash()) {
+                return;
+            }
+            Rlog.e(TAG, "Failed to add SubscriptionsChangedListener");
+            int retryCount = mRegisterRetryCount.incrementAndGet();
+            if (retryCount <= MAX_REGISTRATION_RETRIES) {
+                long delayMs = RETRY_DELAYS_MS[retryCount - 1];
+                Rlog.i(TAG, "Retrying registration, attempt " + retryCount
+                        + " in " + delayMs + "ms");
+                mHandler.postDelayed(
+                        SimPhonebookProvider.this::registerSubscriptionListener,
+                        delayMs);
+            } else {
+                Rlog.e(TAG, "Max registration retries reached. "
+                        + "Subscription updates disabled.");
+            }
+        }
+    }
+
+    private void registerSubscriptionListener() {
+        mSubscriptionManager.addOnSubscriptionsChangedListener(
+                MoreExecutors.directExecutor(),
+                mSubscriptionsChangedListener);
     }
 
     @Nullable

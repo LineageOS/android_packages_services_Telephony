@@ -27,7 +27,9 @@ import static com.google.common.truth.Truth.assertThat;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
@@ -39,6 +41,11 @@ import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.database.Cursor;
 import android.net.Uri;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.Message;
+import android.platform.test.annotations.EnableFlags;
+import android.platform.test.flag.junit.SetFlagsRule;
 import android.provider.SimPhonebookContract;
 import android.provider.SimPhonebookContract.ElementaryFiles;
 import android.provider.SimPhonebookContract.SimRecords;
@@ -52,6 +59,7 @@ import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.test.rule.provider.ProviderTestRule;
 
 import com.android.internal.telephony.IIccPhoneBook;
+import com.android.internal.telephony.flags.Flags;
 import com.android.internal.telephony.uicc.AdnCapacity;
 import com.android.internal.telephony.uicc.AdnRecord;
 import com.android.internal.telephony.uicc.IccConstants;
@@ -84,6 +92,9 @@ public final class SimPhonebookProviderTest {
     private static final String EMOJI = new String(Character.toChars(0x1F642));
     private static final Correspondence<AdnRecord, AdnRecord> ADN_RECORD_IS_EQUAL =
             Correspondence.from(AdnRecord::isEqual, "isEqual");
+
+    @Rule
+    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     @Rule
     public final ProviderTestRule mProviderRule = new ProviderTestRule.Builder(
@@ -1572,6 +1583,48 @@ public final class SimPhonebookProviderTest {
     }
 
     /**
+     * Verifies that when adding the subscription listener fails, SimPhonebookProvider retries
+     * registration by scheduling a delayed retry on the handler.
+     */
+    @Test
+    @EnableFlags(Flags.FLAG_FIX_REGISTRY_SERVICE_NULL_CRASH)
+    public void registerSubscriptionListener_retryOnFailure() {
+        SimPhonebookProvider.ContentNotifier mockNotifier = mock(
+                SimPhonebookProvider.ContentNotifier.class);
+        SimPhonebookProvider provider = new SimPhonebookProvider();
+        Handler testHandler = spy(new Handler(Looper.getMainLooper()));
+
+        doAnswer(invocation -> {
+            Message msg = invocation.getArgument(0);
+            Runnable r = msg.getCallback();
+            if (r != null) {
+                r.run();
+            }
+            return true;
+        }).when(testHandler).sendMessageAtTime(any(Message.class), anyLong());
+
+        ArgumentCaptor<SubscriptionManager.OnSubscriptionsChangedListener> listenerCaptor =
+                ArgumentCaptor.forClass(SubscriptionManager.OnSubscriptionsChangedListener.class);
+
+        Mockito.clearInvocations(mMockSubscriptionManager);
+
+        provider.onCreate(mMockSubscriptionManager, () -> mIccPhoneBook, mockNotifier, testHandler);
+
+        verify(mMockSubscriptionManager).addOnSubscriptionsChangedListener(
+                any(), listenerCaptor.capture());
+        SubscriptionManager.OnSubscriptionsChangedListener listener = listenerCaptor.getValue();
+
+        // Clear mock invocations to isolate retry verification
+        Mockito.clearInvocations(mMockSubscriptionManager, testHandler);
+
+        // Trigger failure callback
+        listener.onAddListenerFailed();
+
+        // Verify retry is scheduled on the handler via sendMessageAtTime
+        verify(testHandler).sendMessageAtTime(any(Message.class), anyLong());
+    }
+
+    /**
      * Implementation of SimPhonebookProvider that allows test-doubles to be injected.
      *
      * <p>The ProviderTestRule doesn't seem to allow a better way to do this since it just
@@ -1579,26 +1632,47 @@ public final class SimPhonebookProviderTest {
      */
     public static class TestableSimPhonebookProvider extends SimPhonebookProvider {
 
+        /**
+         * Sets up the provider test double with default content notification handling.
+         */
         public static void setup(
                 ContentResolver resolver,
                 SubscriptionManager subscriptionManager,
                 IIccPhoneBook iccPhoneBook) {
             setup(resolver, subscriptionManager, iccPhoneBook, uri -> {
+                resolver.notifyChange(uri, null);
             });
         }
 
+        /**
+         * Sets up the provider test double with a custom ContentNotifier to test notification
+         * callbacks when subscription states change.
+         */
         public static void setup(
                 ContentResolver resolver,
                 SubscriptionManager subscriptionManager,
                 IIccPhoneBook iccPhoneBook,
                 ContentNotifier notifier) {
+            setup(resolver, subscriptionManager, iccPhoneBook, notifier, null);
+        }
+
+        /**
+         * Sets up the provider test double with a custom ContentNotifier and custom Handler
+         * to test notification callbacks and handler retry behavior.
+         */
+        public static void setup(
+                ContentResolver resolver,
+                SubscriptionManager subscriptionManager,
+                IIccPhoneBook iccPhoneBook,
+                ContentNotifier notifier,
+                Handler handler) {
             TestableSimPhonebookProvider provider =
                     (TestableSimPhonebookProvider) Objects.requireNonNull(
                             resolver.acquireContentProviderClient(
                                     SimPhonebookContract.AUTHORITY))
                             .getLocalContentProvider();
             InstrumentationRegistry.getInstrumentation().runOnMainSync(() ->
-                    provider.onCreate(subscriptionManager, () -> iccPhoneBook, notifier));
+                    provider.onCreate(subscriptionManager, () -> iccPhoneBook, notifier, handler));
         }
 
         @Override
