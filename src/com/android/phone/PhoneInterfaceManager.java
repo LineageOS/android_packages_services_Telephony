@@ -15678,16 +15678,19 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
     /**
      * Unenrolls the SIM card identified by the subscription ID from automatic PIN management.
      * The PIN provided for {@link #enrollSimInAutoPinManagement(int, String, ResultReceiver)} will
-     * be set as PIN1 for the SIM card and the requirement to supply a PIN for the SIM card will be
-     * turned off.
+     * be set as PIN1 for the SIM card, unless a different PIN has been specified in {@code newPin}.
+     *
+     * The requirement to supply a PIN for the SIM card will be turned off.
      *
      * @param subscriptionId  Subscription identifier of the SIM card.
+     * @param newPin the new PIN to set, if not null or empty.
      * @param resultReceiver Receiver for the
      * {@link android.telephony.TelephonyManager.SimPinUnenrollmentResult}.
      */
     @Override
     @RequiresPermission(permission.CONTROL_SIM_AUTO_PIN_MANAGEMENT)
     public void unenrollSimFromAutoPinManagement(int subscriptionId,
+            @Nullable String newPin,
             @NonNull ResultReceiver resultReceiver) {
         TelephonyPermissions.enforceControlSimAutoPinManagementPermission(mApp,
                 "Missing permission to unenroll SIM from automatic PIN management.");
@@ -15723,8 +15726,8 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
         }
 
         String originalPin = pinStorage.getOldPin(iccId);
-        if (originalPin.equals("")) {
-            Log.d(LOG_TAG, "Failed getting old pin.");
+        if (TextUtils.isEmpty(originalPin) && TextUtils.isEmpty(newPin)) {
+            Log.d(LOG_TAG, "Failed getting old pin and no new pin.");
             resultReceiver.send(TelephonyManager.SIM_PIN_UNENROLLMENT_RESULT_FAILED_PIN_UNAVAILABLE,
                     new Bundle());
             return;
@@ -15733,8 +15736,9 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
         try {
             getCurrentlyModifyingSimAutoPinForSubscription(subscriptionId).set(true);
 
+            String pinToSet = TextUtils.isEmpty(newPin) ? originalPin : newPin;
             // Revert to the original PIN.
-            int res = changeIccLockPassword(subscriptionId, currentPin, originalPin);
+            int res = changeIccLockPassword(subscriptionId, currentPin, pinToSet);
             if (res != CHANGE_ICC_LOCK_SUCCESS) {
                 Log.d(LOG_TAG, "Failed changing pin for " + iccId);
                 resultReceiver.send(
@@ -15747,7 +15751,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
             pinStorage.clearPlatformManagedPin(slotIndex);
 
             // Disable lock.
-            int lockDisableRes = setIccLockEnabled(subscriptionId, false, originalPin);
+            int lockDisableRes = setIccLockEnabled(subscriptionId, false, pinToSet);
             if (lockDisableRes != CHANGE_ICC_LOCK_SUCCESS) {
                 resultReceiver.send(
                         TelephonyManager.SIM_PIN_UNENROLLMENT_RESULT_FAILED_CANNOT_DISABLE_PIN,
