@@ -3353,6 +3353,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
         // * Carrier privilege apps
         // * System apps
         // * Role holders: call screening and device management apps
+        // Note: deactivation, interrogation, and erasure actions are allowed.
         // Note: intentionally not checking for dialer role here because dialer apps are supposed to
         //       call TelecomManager.placeCall() instead of TelephonyManager.sendUssdRequest()
         if (mFeatureFlags.restrictSendUssdRequest()) {
@@ -3360,19 +3361,24 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
             sanitizedUssdRequest = PhoneNumberUtils.extractNetworkPortion(sanitizedUssdRequest);
             if (sanitizedUssdRequest != null && MmiCodeUtil.CALL_FORWARDING_KEY.equals(
                     MmiCodeUtil.getSuppServiceKey(sanitizedUssdRequest))) {
-                if (!(isCarrierPrivilege(subId)
-                        || isSystemApp(userHandle, callingPackage)
-                        || isCallScreening(userHandle, callingPackage)
-                        || isDevicePolicyManagement(userHandle, callingPackage))) {
-                    Rlog.w(LOG_TAG, "handleUssdRequest: not allowed to send USSD request.");
-                    UssdResponse response = new UssdResponse(ussdRequest, null);
-                    Bundle returnData = new Bundle();
-                    returnData.putParcelable(TelephonyManager.USSD_RESPONSE, response);
-                    wrappedCallback.send(TelephonyManager.USSD_ERROR_NOT_ALLOWED, returnData);
-                    logUssdRequestOutcome(callingUid,
-                            TelephonyStatsLog
-                                    .USSD_REQUEST_REPORTED__OUTCOME__OUTCOME_ERROR_NOT_ALLOWED);
-                    return;
+                String mmiAction = MmiCodeUtil.getMmiCodeAction(sanitizedUssdRequest);
+                if (!MmiCodeUtil.ACTION_DEACTIVATE.equals(mmiAction)
+                        && !MmiCodeUtil.ACTION_INTERROGATE.equals(mmiAction)
+                        && !MmiCodeUtil.ACTION_ERASURE.equals(mmiAction)) {
+                    if (!(isCarrierPrivilege(subId)
+                            || isSystemApp(userHandle, callingPackage)
+                            || isCallScreening(userHandle, callingPackage)
+                            || isDevicePolicyManagement(userHandle, callingPackage))) {
+                        Rlog.w(LOG_TAG, "handleUssdRequest: not allowed to send USSD request.");
+                        UssdResponse response = new UssdResponse(ussdRequest, null);
+                        Bundle returnData = new Bundle();
+                        returnData.putParcelable(TelephonyManager.USSD_RESPONSE, response);
+                        wrappedCallback.send(TelephonyManager.USSD_ERROR_NOT_ALLOWED, returnData);
+                        logUssdRequestOutcome(callingUid,
+                                TelephonyStatsLog
+                                        .USSD_REQUEST_REPORTED__OUTCOME__OUTCOME_ERROR_NOT_ALLOWED);
+                        return;
+                    }
                 }
             }
         }

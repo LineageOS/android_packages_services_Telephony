@@ -22,6 +22,13 @@ import java.util.regex.Pattern;
 public final class MmiCodeUtil {
     //***** Constants
 
+    // From TS 22.030 6.5.2
+    public static final String ACTION_ACTIVATE = "*";
+    public static final String ACTION_DEACTIVATE = "#";
+    public static final String ACTION_INTERROGATE = "*#";
+    public static final String ACTION_REGISTER = "**";
+    public static final String ACTION_ERASURE = "##";
+
     // Supp Service codes from TS 22.030 Annex B
 
     //Called line presentation
@@ -75,6 +82,7 @@ public final class MmiCodeUtil {
          10 = dialing number
 */
 
+    static final int MATCH_GROUP_ACTION = 2;
     static final int MATCH_GROUP_SERVICE_CODE = 3;
 
     public static final String BUTTON_CLIR_KEY  = "button_clir_key";
@@ -94,6 +102,26 @@ public final class MmiCodeUtil {
         }
 
         return ret;
+    }
+
+    /**
+     * Extracts the MMI action from the given dial string.
+     *
+     * @param dialString The dial string to parse.
+     * @return The MMI action string, or {@code null} if the dial string does not represent a valid
+     *         MMI code.
+     */
+    public static String getMmiCodeAction(String dialString) {
+        if (dialString == null) {
+            return null;
+        }
+        dialString = dialString.trim();
+
+        Matcher m = sPatternSuppService.matcher(dialString);
+        if (m.matches()) {
+            return m.group(MATCH_GROUP_ACTION);
+        }
+        return null;
     }
 
     private static String makeEmptyNull(String s) {
