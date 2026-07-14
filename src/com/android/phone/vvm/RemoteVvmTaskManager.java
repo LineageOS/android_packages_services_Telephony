@@ -240,7 +240,8 @@ public class RemoteVvmTaskManager extends Service {
             return START_NOT_STICKY;
         }
         PhoneAccountHandle phoneAccountHandle = intent.getExtras()
-                .getParcelable(VisualVoicemailService.DATA_PHONE_ACCOUNT_HANDLE);
+                .getParcelable(VisualVoicemailService.DATA_PHONE_ACCOUNT_HANDLE,
+                        PhoneAccountHandle.class);
         int subId = PhoneAccountHandleConverter.toSubId(phoneAccountHandle);
         UserHandle userHandle = phoneAccountHandle.getUserHandle();
         ComponentName remotePackage = getRemotePackage(this, subId,

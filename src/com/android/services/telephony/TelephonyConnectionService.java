@@ -133,6 +133,7 @@ import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 import javax.annotation.Nullable;
+
 /**
  * Service for making GSM and CDMA connections.
  */
@@ -1927,7 +1928,8 @@ public class TelephonyConnectionService extends ConnectionService {
                 connection.setConnectTimeMillis(time);
             }
 
-            Uri address = extras.getParcelable(TelecomManager.EXTRA_INCOMING_CALL_ADDRESS);
+            Uri address = extras.getParcelable(
+                    TelecomManager.EXTRA_INCOMING_CALL_ADDRESS, Uri.class);
             if (address != null) {
                 Log.i(this, "onCreateIncomingConnection. Set caller id info.");
                 connection.setAddress(address, TelecomManager.PRESENTATION_ALLOWED);
@@ -2456,7 +2458,8 @@ public class TelephonyConnectionService extends ConnectionService {
         }
 
         if (extras != null && extras.containsKey(TelecomManager.EXTRA_OUTGOING_PICTURE)) {
-            ParcelUuid uuid = extras.getParcelable(TelecomManager.EXTRA_OUTGOING_PICTURE);
+            ParcelUuid uuid = extras.getParcelable(
+                    TelecomManager.EXTRA_OUTGOING_PICTURE, ParcelUuid.class);
             CallComposerPictureManager.getInstance(phone.getContext(), phone.getSubId())
                     .storeUploadedPictureToCallLog(uuid.getUuid(), (uri) -> {
                         if (uri != null) {
