@@ -566,7 +566,8 @@ public class PhoneInformationV2FragmentSatellite extends Fragment {
         (new Thread(() -> {
             try {
                 // Reset to original configuration
-                SatelliteController.getInstance().setSatelliteIgnorePlmnListFromStorage(false);
+                PhoneInformationUtil
+                        .clearIgnorePlmnsOnConfigChange(mContext, subId);
                 tm.setSystemSelectionChannels(Collections.emptyList());
                 log("Force satellite channel successfully cleared channels");
                 tm.setAllowedNetworkTypesForReason(
@@ -954,9 +955,6 @@ public class PhoneInformationV2FragmentSatellite extends Fragment {
                                 .setSatelliteIgnorePlmnListFromStorage(true);
                         log("mMockSatelliteListener: old " + originalBundle);
                         log("mMockSatelliteListener: new " + overrideBundle);
-                        // Do not store current plmn as satellite plmn in allPlmnList during testing
-                        SatelliteController.getInstance()
-                            .setSatelliteIgnorePlmnListFromStorage(true);
                         PhoneInformationUtil.getCarrierConfig(mContext).overrideConfig(subId,
                                 overrideBundle, false);
                     } else {
@@ -971,14 +969,11 @@ public class PhoneInformationV2FragmentSatellite extends Fragment {
                             mCarrierSatelliteOriginalBundle[phoneId] = null;
                             mViewModel.setSatelliteEnabledBundle(null, phoneId);
                             // Reset to original configuration
-                            SatelliteController.getInstance()
-                                .setSatelliteIgnorePlmnListFromStorage(false);
+                            PhoneInformationUtil
+                                    .clearIgnorePlmnsOnConfigChange(mContext, subId);
                             log(
                                     "mMockSatelliteListener: Successfully cleared mock for phone "
                                             + phoneId);
-                            // Reset to original configuration
-                            SatelliteController.getInstance()
-                                    .setSatelliteIgnorePlmnListFromStorage(false);
                         } catch (Exception e) {
                             loge(
                                     "mMockSatelliteListener: Can't clear mock because invalid sub"

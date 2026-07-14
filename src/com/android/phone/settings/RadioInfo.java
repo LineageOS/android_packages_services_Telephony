@@ -1841,8 +1841,8 @@ public class RadioInfo extends AppCompatActivity {
                             () -> {
                                 try {
                                     // Reset to original configuration
-                                    SatelliteController.getInstance()
-                                            .setSatelliteIgnorePlmnListFromStorage(false);
+                                    PhoneInformationUtil
+                                            .clearIgnorePlmnsOnConfigChange(mContext, subId);
                                     tm.setSystemSelectionChannels(
                                             Collections.emptyList() /* isSpecifyChannels false */);
                                     log("Force satellite channel successfully cleared channels ");
@@ -2183,8 +2183,8 @@ public class RadioInfo extends AppCompatActivity {
                             log("mMockSatelliteListener: Successfully cleared mock for phone "
                                     + phoneId);
                             // Reset to original configuration
-                            SatelliteController.getInstance()
-                                    .setSatelliteIgnorePlmnListFromStorage(false);
+                            PhoneInformationUtil
+                                    .clearIgnorePlmnsOnConfigChange(mContext, subId);
                         } catch (Exception e) {
                             loge("mMockSatelliteListener: Can't clear mock because invalid sub Id "
                                     + subId
