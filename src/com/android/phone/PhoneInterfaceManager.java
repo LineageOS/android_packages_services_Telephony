@@ -239,6 +239,7 @@ import com.android.internal.telephony.SmsPermissions;
 import com.android.internal.telephony.TelephonyCountryDetector;
 import com.android.internal.telephony.TelephonyIntents;
 import com.android.internal.telephony.TelephonyPermissions;
+import com.android.internal.telephony.TelephonyStatsLog;
 import com.android.internal.telephony.configupdate.TelephonyConfigUpdateInstallReceiver;
 import com.android.internal.telephony.data.DataNetworkController;
 import com.android.internal.telephony.data.DataProfileManager;
@@ -2571,6 +2572,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
         return pm.hasSystemFeature(PackageManager.FEATURE_TELEPHONY_IMS, 0);
     }
 
+    @Override
     public void dial(String number) {
         enforceTelephonyFeatureWithException(getCurrentPackageName(),
                 PackageManager.FEATURE_TELEPHONY_CALLING, "dial");
@@ -2603,6 +2605,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
         }
     }
 
+    @Override
     public void call(String callingPackage, String number) {
         callForSubscriber(getPreferredVoiceSubscription(), callingPackage, number);
     }
@@ -2653,16 +2656,19 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
         }
     }
 
+    @Override
     public boolean supplyPinForSubscriber(int subId, String pin) {
         int [] resultArray = supplyPinReportResultForSubscriber(subId, pin);
         return (resultArray[0] == PhoneConstants.PIN_RESULT_SUCCESS) ? true : false;
     }
 
+    @Override
     public boolean supplyPukForSubscriber(int subId, String puk, String pin) {
         int [] resultArray = supplyPukReportResultForSubscriber(subId, puk, pin);
         return (resultArray[0] == PhoneConstants.PIN_RESULT_SUCCESS) ? true : false;
     }
 
+    @Override
     public int[] supplyPinReportResultForSubscriber(int subId, String pin) {
         enforceModifyPermission();
 
@@ -2681,6 +2687,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
         }
     }
 
+    @Override
     public int[] supplyPukReportResultForSubscriber(int subId, String puk, String pin) {
         enforceModifyPermission();
 
@@ -2994,10 +3001,12 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
         }
     }
 
+    @Override
     public void toggleRadioOnOff() {
         toggleRadioOnOffForSubscriber(getDefaultSubscription());
     }
 
+    @Override
     public void toggleRadioOnOffForSubscriber(int subId) {
         enforceModifyPermission();
 
@@ -3015,10 +3024,12 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
         }
     }
 
+    @Override
     public boolean setRadio(boolean turnOn) {
         return setRadioForSubscriber(getDefaultSubscription(), turnOn);
     }
 
+    @Override
     public boolean setRadioForSubscriber(int subId, boolean turnOn) {
         enforceModifyPermission();
 
@@ -3037,6 +3048,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
         }
     }
 
+    @Override
     public boolean needMobileRadioShutdown() {
         enforceReadPrivilegedPermission("needMobileRadioShutdown");
 
@@ -3088,6 +3100,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
         }
     }
 
+    @Override
     public boolean setRadioPower(boolean turnOn) {
         enforceModifyPermission();
 
@@ -3126,6 +3139,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
      * @param reason The reason for powering off radio.
      * @return true on success and false on failure.
      */
+    @Override
     public boolean requestRadioPowerOffForReason(int subId,
             @TelephonyManager.RadioPowerReason int reason) {
         enforceModifyPermission();
@@ -3187,6 +3201,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
      * @param reason The reason for powering off radio.
      * @return true on success and false on failure.
      */
+    @Override
     public boolean clearRadioPowerOffForReason(int subId,
             @TelephonyManager.RadioPowerReason int reason) {
         enforceModifyPermission();
@@ -3215,6 +3230,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
      * @param callingFeatureId The feature in the package.
      * @return List of reasons for powering off radio.
      */
+    @Override
     public List getRadioPowerOffReasons(int subId, String callingPackage, String callingFeatureId) {
         enforceReadPrivilegedPermission("getRadioPowerOffReasons");
 
@@ -3307,16 +3323,19 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
         }
     }
 
+    @Override
     public boolean handlePinMmi(String dialString) {
         return handlePinMmiForSubscriber(getDefaultSubscription(), dialString);
     }
 
+    @Override
     public void handleUssdRequest(int subId, String ussdRequest, ResultReceiver wrappedCallback,
             String callingPackage) {
         enforceCallPermission();
 
+        final int callingUid = Binder.getCallingUid();
         if (mFeatureFlags.restrictSendUssdRequest()) {
-            enforceCallingPackage(callingPackage, Binder.getCallingUid(), "handleUssdRequest");
+            enforceCallingPackage(callingPackage, callingUid, "handleUssdRequest");
             enforceTelephonyFeatureWithException(callingPackage,
                     PackageManager.FEATURE_TELEPHONY_RADIO_ACCESS, "handleUssdRequest");
         } else {
@@ -3350,6 +3369,9 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
                     Bundle returnData = new Bundle();
                     returnData.putParcelable(TelephonyManager.USSD_RESPONSE, response);
                     wrappedCallback.send(TelephonyManager.USSD_ERROR_NOT_ALLOWED, returnData);
+                    logUssdRequestOutcome(callingUid,
+                            TelephonyStatsLog
+                                    .USSD_REQUEST_REPORTED__OUTCOME__OUTCOME_ERROR_NOT_ALLOWED);
                     return;
                 }
             }
@@ -3360,11 +3382,20 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
             if (!SubscriptionManager.isValidSubscriptionId(subId)) {
                 return;
             }
+            if (mFeatureFlags.restrictSendUssdRequest()) {
+                logUssdRequestOutcome(callingUid,
+                        TelephonyStatsLog.USSD_REQUEST_REPORTED__OUTCOME__OUTCOME_ALLOWED);
+            }
             Pair<String, ResultReceiver> ussdObject = new Pair<>(ussdRequest, wrappedCallback);
             sendRequest(CMD_HANDLE_USSD_REQUEST, ussdObject, subId);
         } finally {
             Binder.restoreCallingIdentity(identity);
         }
+    }
+
+    @VisibleForTesting
+    protected void logUssdRequestOutcome(int callingUid, int outcome) {
+        TelephonyStatsLog.write(TelephonyStatsLog.USSD_REQUEST_REPORTED, callingUid, outcome);
     }
 
     private boolean isCarrierPrivilege(int subId) {
@@ -3395,6 +3426,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
                 .contains(packageName);
     }
 
+    @Override
     public boolean handlePinMmiForSubscriber(int subId, String dialString) {
         enforceModifyPermission();
 
@@ -5751,6 +5783,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
     /**
      * @return true if a ICC card is present
      */
+    @Override
     public boolean hasIccCard() {
         // FIXME Make changes to pass defaultSimId of type int
         return hasIccCardUsingSlotIndex(SubscriptionManager.getSlotIndex(
@@ -6159,6 +6192,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
      * Get the forbidden PLMN List from the given app type (ex APPTYPE_USIM)
      * on a particular subscription
      */
+    @Override
     public String[] getForbiddenPlmns(int subId, int appType, String callingPackage,
             String callingFeatureId) {
         if (!TelephonyPermissions.checkCallingOrSelfReadPhoneState(
@@ -6200,6 +6234,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
      * @param callingFeatureId the feature in the package.
      * @return number of fplmns that is successfully written to the SIM.
      */
+    @Override
     public int setForbiddenPlmns(int subId, int appType, List<String> fplmns, String callingPackage,
             String callingFeatureId) {
         TelephonyPermissions.enforceCallingOrSelfModifyPermissionOrCarrierPrivilege(
@@ -6326,6 +6361,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
      * {@link #disableIms(int)}.
      * @param slotIndex device slot.
      */
+    @Override
     public void resetIms(int slotIndex) {
         enforceModifyPermission();
 
@@ -6348,6 +6384,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
      * Enables IMS for the framework. This will trigger IMS registration and ImsFeature capability
      * status updates, if not already enabled.
      */
+    @Override
     public void enableIms(int slotId) {
         enforceModifyPermission();
 
@@ -6367,6 +6404,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
      * Disables IMS for the framework. This will trigger IMS de-registration and trigger ImsFeature
      * status updates to disabled.
      */
+    @Override
     public void disableIms(int slotId) {
         enforceModifyPermission();
 
@@ -6421,6 +6459,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
      * Returns the {@link IImsRegistration} structure associated with the slotId and feature
      * specified or null if IMS is not supported on the slot specified.
      */
+    @Override
     public IImsRegistration getImsRegistration(int slotId, int feature) throws RemoteException {
         enforceModifyPermission();
 
@@ -6440,6 +6479,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
      * Returns the {@link IImsConfig} structure associated with the slotId and feature
      * specified or null if IMS is not supported on the slot specified.
      */
+    @Override
     public IImsConfig getImsConfig(int slotId, int feature) throws RemoteException {
         enforceModifyPermission();
 
@@ -6468,6 +6508,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
      *                    with.
      * @return true if setting the ImsService to bind to succeeded, false if it did not.
      */
+    @Override
     public boolean setBoundImsServiceOverride(int slotIndex, int userId, boolean isCarrierService,
             int[] featureTypes, String packageName) {
         TelephonyPermissions.enforceShellOnly(Binder.getCallingUid(), "setBoundImsServiceOverride");
@@ -6524,6 +6565,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
      * @param featureType The feature associated with the queried configuration.
      * @return the package name of the ImsService configuration.
      */
+    @Override
     public String getBoundImsServicePackage(int slotId, boolean isCarrierImsService,
             @ImsFeature.FeatureType int featureType) {
         TelephonyPermissions
@@ -6584,6 +6626,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
     /**
      * Sets the ims registration state on all valid {@link Phone}s.
      */
+    @Override
     public void setImsRegistrationState(final boolean registered) {
         enforceModifyPermission();
 
@@ -8297,6 +8340,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
      *
      * @param subId
      */
+    @Override
     public boolean isImsRegistered(int subId) {
         Phone phone = getPhone(subId);
         if (phone != null) {
@@ -8348,6 +8392,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
     /**
      * @return the VoWiFi calling availability.
      */
+    @Override
     public boolean isWifiCallingAvailable(int subId) {
         final long identity = Binder.clearCallingIdentity();
         try {
@@ -8365,6 +8410,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
     /**
      * @return the VT calling availability.
      */
+    @Override
     public boolean isVideoTelephonyAvailable(int subId) {
         final long identity = Binder.clearCallingIdentity();
         try {
@@ -8383,6 +8429,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
      * @return the IMS registration technology for the MMTEL feature. Valid return values are
      * defined in {@link ImsRegistrationImplBase}.
      */
+    @Override
     public @ImsRegistrationImplBase.ImsRegistrationTech int getImsRegTechnologyForMmTel(int subId) {
         final long identity = Binder.clearCallingIdentity();
         try {
@@ -11734,6 +11781,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
     /**
      * trigger RCS reconfiguration.
      */
+    @Override
     public void triggerRcsReconfiguration(int subId) {
         TelephonyPermissions.enforceAnyPermissionGranted(mApp, Binder.getCallingUid(),
                 "triggerRcsReconfiguration",
@@ -11765,6 +11813,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
     /**
      * Provide the client configuration parameters of the RCS application.
      */
+    @Override
     public void setRcsClientConfiguration(int subId, RcsClientConfiguration rcc) {
         TelephonyPermissions.enforceAnyPermissionGranted(mApp, Binder.getCallingUid(),
                 "setRcsClientConfiguration",
@@ -12604,6 +12653,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
      * @param serviceName The class name of the modem service.
      * @return true if the operation is succeed, otherwise false.
      */
+    @Override
     public boolean setModemService(String serviceName) {
         Log.d(LOG_TAG, "setModemService - " + serviceName);
         TelephonyPermissions.enforceShellOnly(Binder.getCallingUid(), "setModemService");
@@ -12618,6 +12668,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
      *
      * @return the class name of the modem service.
      */
+    @Override
     public String getModemService() {
         String result;
         Log.d(LOG_TAG, "getModemService");
@@ -12641,6 +12692,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
      *
      * @throws SecurityException if the caller doesn't have the required permission.
      */
+    @Override
     @NonNull public List<String> getSatellitePlmnsForCarrier(int subId) {
         enforceSatelliteCommunicationPermission("getSatellitePlmnsForCarrier");
         final long identity = Binder.clearCallingIdentity();
@@ -13629,6 +13681,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
      *
      * @throws SecurityException if the caller doesn't have required permission.
      */
+    @Override
     public void pollPendingDatagrams(IIntegerConsumer callback) {
         enforceSatelliteCommunicationPermission("pollPendingDatagrams");
         if (shouldIgnoreSatelliteRequestInCtsMode("pollPendingDatagrams", callback)) {
@@ -13685,6 +13738,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
      *
      * @throws SecurityException if the caller doesn't have the required permission.
      */
+    @Override
     @NonNull public int[] getSatelliteDisallowedReasons() {
         enforceSatelliteCommunicationPermission("getSatelliteDisallowedReasons");
         final long identity = Binder.clearCallingIdentity();
@@ -13935,6 +13989,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
      */
     @RequiresPermission(Manifest.permission.SATELLITE_COMMUNICATION)
 
+    @Override
     public void setDeviceAlignedWithSatellite(@NonNull boolean isAligned) {
         enforceSatelliteCommunicationPermission("setDeviceAlignedWithSatellite");
         if (shouldIgnoreSatelliteRequestInCtsMode("setDeviceAlignedWithSatellite", null)) {
@@ -13960,6 +14015,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
      *
      * @throws SecurityException if the caller doesn't have required permission.
      */
+    @Override
     public void addAttachRestrictionForCarrier(int subId,
             @SatelliteManager.SatelliteCommunicationRestrictionReason int reason,
             @NonNull IIntegerConsumer callback) {
@@ -13987,6 +14043,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
      *
      * @throws SecurityException if the caller doesn't have required permission.
      */
+    @Override
     public void removeAttachRestrictionForCarrier(int subId,
             @SatelliteManager.SatelliteCommunicationRestrictionReason int reason,
             @NonNull IIntegerConsumer callback) {
@@ -14013,6 +14070,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
      *
      * @throws SecurityException if the caller doesn't have the required permission.
      */
+    @Override
     public @NonNull int[] getAttachRestrictionReasonsForCarrier(
             int subId) {
         enforceSatelliteCommunicationPermission("getAttachRestrictionReasonsForCarrier");
@@ -14186,6 +14244,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
      * @return {@code true} if the satellite vendor service is set successfully,
      * {@code false} otherwise.
      */
+    @Override
     public boolean setSatelliteServicePackageName(String servicePackageName,
             String provisioned) {
         Log.d(LOG_TAG, "setSatelliteServicePackageName - " + servicePackageName
@@ -14215,6 +14274,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
      * @return {@code true} if the satellite access allowed state is set successfully,
      * {@code false} otherwise.
      */
+    @Override
     public boolean setSatelliteAccessAllowedForSubscriptions(boolean reset,
             @Nullable String subIdListStr) {
         Log.d(LOG_TAG, "setSatelliteAccessAllowedForSubscriptions - " + subIdListStr
@@ -14240,6 +14300,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
      * @return {@code true} if the satellite gateway service is set successfully,
      * {@code false} otherwise.
      */
+    @Override
     public boolean setSatelliteGatewayServicePackageName(@Nullable String servicePackageName) {
         Log.d(LOG_TAG, "setSatelliteGatewayServicePackageName - " + servicePackageName);
         TelephonyPermissions.enforceShellOnly(
@@ -14263,6 +14324,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
      * @return {@code true} if the satellite pointing UI app package and class is set successfully,
      * {@code false} otherwise.
      */
+    @Override
     public boolean setSatellitePointingUiClassName(
             @Nullable String packageName, @Nullable String className) {
         Log.d(LOG_TAG, "setSatellitePointingUiClassName: packageName=" + packageName
@@ -14288,6 +14350,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
      * @param timeoutMillis The timeout duration in millisecond.
      * @return {@code true} if the timeout duration is set successfully, {@code false} otherwise.
      */
+    @Override
     public boolean setSatelliteListeningTimeoutDuration(long timeoutMillis) {
         Log.d(LOG_TAG, "setSatelliteListeningTimeoutDuration - " + timeoutMillis);
         TelephonyPermissions.enforceShellOnly(
@@ -14314,6 +14377,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
      * @return {@code true} if the TN scanning support is set successfully,
      * {@code false} otherwise.
      */
+    @Override
     public boolean setTnScanningSupport(boolean reset, boolean concurrentTnScanningSupported,
         boolean tnScanningDuringSatelliteSessionAllowed) {
         Log.d(LOG_TAG, "setTnScanningSupport: reset= " + reset
@@ -14340,6 +14404,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
      * @param enabled Whether to enable boolean config.
      * @return {@code true} if the value is set successfully, {@code false} otherwise.
      */
+    @Override
     public boolean setSatelliteIgnoreCellularServiceState(boolean enabled) {
         Log.d(LOG_TAG, "setSatelliteIgnoreCellularServiceState - " + enabled);
         TelephonyPermissions.enforceShellOnly(
@@ -14363,6 +14428,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
      * @param supported Whether to support the feature.
      * @return {@code true} if the value is set successfully, {@code false} otherwise.
      */
+    @Override
     public boolean setSupportDisableSatelliteWhileEnableInProgress(
         boolean reset, boolean supported) {
         Log.d(LOG_TAG, "setSupportDisableSatelliteWhileEnableInProgress - reset=" + reset
@@ -14388,6 +14454,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
      * @param timeoutMillis The timeout duration in millisecond.
      * @return {@code true} if the timeout duration is set successfully, {@code false} otherwise.
      */
+    @Override
     public boolean setDatagramControllerTimeoutDuration(
             boolean reset, int timeoutType, long timeoutMillis) {
         Log.d(LOG_TAG, "setDatagramControllerTimeoutDuration - " + timeoutMillis + ", reset="
@@ -14413,6 +14480,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
      * @param enable Whether to enable or disable boolean config.
      * @return {@code true} if the boolean config is set successfully, {@code false} otherwise.
      */
+    @Override
     public boolean setDatagramControllerBooleanConfig(
             boolean reset, int booleanType, boolean enable) {
         Log.d(LOG_TAG, "setDatagramControllerBooleanConfig: booleanType=" + booleanType
@@ -14439,6 +14507,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
      * @param timeoutMillis The timeout duration in millisecond.
      * @return {@code true} if the timeout duration is set successfully, {@code false} otherwise.
      */
+    @Override
     public boolean setSatelliteControllerTimeoutDuration(
             boolean reset, int timeoutType, long timeoutMillis) {
         Log.d(LOG_TAG, "setSatelliteControllerTimeoutDuration - " + timeoutMillis + ", reset="
@@ -14471,6 +14540,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
      * @param simSlotId The SIM slot ID to use for loading T911 conversation thread.
      * @return {@code true} if the handover type is set successfully, {@code false} otherwise.
      */
+    @Override
     public boolean setEmergencyCallToSatelliteHandoverType(
         int handoverType, int delaySeconds, int simSlotId) {
         Log.d(LOG_TAG, "setEmergencyCallToSatelliteHandoverType - " + handoverType
@@ -14497,6 +14567,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
      * @param isProvisioned The overriding provision status.
      * @return {@code true} if the provision status is set successfully, {@code false} otherwise.
      */
+    @Override
     public boolean setOemEnabledSatelliteProvisionStatus(boolean reset, boolean isProvisioned) {
         Log.d(LOG_TAG, "setOemEnabledSatelliteProvisionStatus - reset=" + reset
                 + ", isProvisioned=" + isProvisioned);
@@ -14518,6 +14589,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
      *
      * @return {@code true} if the country code is set successfully, {@code false} otherwise.
      */
+    @Override
     public boolean setCountryCodes(boolean reset, List<String> currentNetworkCountryCodes,
             Map cachedNetworkCountryCodes, String locationCountryCode,
             long locationCountryCodeTimestampNanos) {
@@ -14548,6 +14620,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
      * @param version The overriding version
      * @return {@code true} if successful, {@code false} otherwise
      */
+    @Override
     public boolean overrideConfigDataVersion(boolean reset, int version) {
         Log.d(LOG_TAG, "overrideVersion - reset=" + reset + ", version=" + version);
         TelephonyPermissions.enforceShellOnly(
@@ -14565,6 +14638,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
      *              otherwise.
      * @return {@code true} if the overlay configs are set successfully, {@code false} otherwise.
      */
+    @Override
     public boolean setSatelliteAccessControlOverlayConfigs(boolean reset, boolean isAllowed,
             String s2CellFile, long locationFreshDurationNanos,
             List<String> satelliteCountryCodes, String satelliteAccessConfigurationFile) {
@@ -14599,6 +14673,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
      *
      * @return {@code true} if the operation is successful, {@code false} otherwise.
      */
+    @Override
     public boolean setShouldSendDatagramToModemInDemoMode(boolean shouldSendToModemInDemoMode) {
         Log.d(LOG_TAG, "setShouldSendDatagramToModemInDemoMode");
         TelephonyPermissions.enforceShellOnly(
@@ -14622,6 +14697,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
      * the allowed state.
      * @return {@code true} if the setting is successful, {@code false} otherwise.
      */
+    @Override
     public boolean setIsSatelliteCommunicationAllowedForCurrentLocationCache(String state) {
         Log.d(LOG_TAG, "setIsSatelliteCommunicationAllowedForCurrentLocationCache: "
                 + "state=" + state);
@@ -14648,6 +14724,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
      *                       status.
      * @return {@code true} if the setting is successful, {@code false} otherwise.
      */
+    @Override
     public boolean overrideSatelliteEntilementStatusResponseForCtsTest(
             String overriddenEntilementStatusResponse, boolean throwException) {
         Log.d(LOG_TAG, "overrideSatelliteEntilementStatusResponseForCtsTest: "
@@ -14674,6 +14751,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
      * @param ignoreRefreshCondition whether to ignore the refresh condition.
      * @return {@code true} if the setting is successful, {@code false} otherwise.
      */
+    @Override
     public boolean overrideSatelliteEntilementQueryConditions(
             boolean ignoreInternetConnection, boolean ignoreRefreshCondition) {
         Log.d(LOG_TAG, "overrideSatelliteEntilementQueryConditions: "
@@ -14700,6 +14778,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
      * @param maxAllowedDataMode The max allowed data mode.
      * @return {@code true} if the value is set successfully, {@code false} otherwise.
      */
+    @Override
     public boolean setMaxAllowedSatelliteDataModeForCtsTest(int maxAllowedDataMode) {
         Log.d(LOG_TAG, "setMaxAllowedSatelliteDataModeForCtsTest: maxAllowedDataMode="
                 + maxAllowedDataMode);
@@ -14724,6 +14803,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
      * @return {@code true} if the max allowed data mode is uncapped successfully,
      * {@code false} otherwise.
      */
+    @Override
     public boolean uncapMaxAllowedSatelliteDataMode() {
         Log.d(LOG_TAG, "uncapMaxAllowedSatelliteDataMode");
         TelephonyPermissions.enforceDebugBuildsOnly("uncapMaxAllowedSatelliteDataMode");
@@ -14808,6 +14888,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
      * @throws SecurityException             if the caller does not have the required privileges
      * @throws UnsupportedOperationException if the modem does not support this feature.
      */
+    @Override
     @RequiresPermission(Manifest.permission.MODIFY_PHONE_STATE)
     public void setEnableCellularIdentifierDisclosureNotifications(boolean enable) {
         enforceModifyPermission();
@@ -14830,6 +14911,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
      * @throws SecurityException             if the caller does not have the required privileges
      * @throws UnsupportedOperationException if the modem does not support this feature.
      */
+    @Override
     @RequiresPermission(Manifest.permission.READ_PRIVILEGED_PHONE_STATE)
     public boolean isCellularIdentifierDisclosureNotificationsEnabled() {
         enforceReadPrivilegedPermission("isCellularIdentifierDisclosureNotificationEnabled");
@@ -14842,6 +14924,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
      *
      * @throws SecurityException if the caller does not have the required privileges
      */
+    @Override
     @RequiresPermission(Manifest.permission.READ_PRIVILEGED_PHONE_STATE)
     public @NonNull int[] getSupportedNetworkAlertCategories() {
         enforceReadPrivilegedPermission("getSupportedNetworkAlertCategories");
@@ -14867,6 +14950,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
      * and integrity algorithms in use
      * @hide
      */
+    @Override
     @RequiresPermission(Manifest.permission.MODIFY_PHONE_STATE)
     public void setNullCipherNotificationsEnabled(boolean enable) {
         enforceModifyPermission();
@@ -14893,6 +14977,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
      * and integrity algorithms in use
      * @hide
      */
+    @Override
     @RequiresPermission(Manifest.permission.READ_PRIVILEGED_PHONE_STATE)
     public boolean isNullCipherNotificationsEnabled() {
         enforceReadPrivilegedPermission("isNullCipherNotificationsEnabled");
@@ -15261,6 +15346,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
      * @return carrier id from passing {@link CarrierIdentifier}. If parent carrier id is available,
      * it will be returned. Or UNKNOWN_CARRIER_ID if the carrier cannot be identified
      */
+    @Override
     public int getCarrierIdFromIdentifier(@NonNull CarrierIdentifier carrierIdentifier) {
         enforceReadPrivilegedPermission("getCarrierIdFromIdentifier");
         enforceTelephonyFeatureWithException(getCurrentPackageName(),
@@ -15452,6 +15538,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
      * @return {@code true} if the CTS mode is set successfully,
      * {@code false} otherwise.
      */
+    @Override
     public boolean setCtsMode(boolean ctsMode) {
         Rlog.d(LOG_TAG, "setCtsMode - " + ctsMode);
         TelephonyPermissions.enforceShellOnly(
@@ -15469,6 +15556,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
      * @param enabled Whether to enable boolean config.
      * @return {@code true} if the value is set successfully, {@code false} otherwise.
      */
+    @Override
     public boolean setSatelliteIgnorePlmnListFromStorage(boolean enabled) {
         Log.d(LOG_TAG, "setSatelliteIgnorePlmnListFromStorage - " + enabled);
         TelephonyPermissions.enforceShellOnly(
@@ -15536,6 +15624,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
      * @param subscriptionId Subscription identifier of the SIM card.
      * @return One of {@link android.telephony.TelephonyManager.SimPinEnrollmentStatus}.
      */
+    @Override
     public int getSimAutoPinManagementEnrollmentStatus(int subscriptionId) {
         SubscriptionInfo subInfo = getSubscriptionManagerService().getSubscriptionInfo(
                 subscriptionId);

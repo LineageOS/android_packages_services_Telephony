@@ -103,6 +103,7 @@ import com.android.internal.telephony.RILConstants;
 import com.android.internal.telephony.configupdate.TelephonyConfigUpdateInstallReceiver;
 import com.android.internal.telephony.satellite.SatelliteConfig;
 import com.android.internal.telephony.satellite.SatelliteConfigParser;
+import com.android.internal.telephony.satellite.SatelliteController;
 import com.android.phone.R;
 
 import java.util.ArrayList;
@@ -1493,5 +1494,31 @@ public class PhoneInformationUtil {
         }
 
         item.setVisible(visible);
+    }
+
+    /**
+     * Resets satellite ignore PLMN list from storage after carrier config changed.
+     *
+     * @param context Context of the caller.
+     * @param subId Subscription ID.
+     */
+    public static void clearIgnorePlmnsOnConfigChange(
+            Context context, int subId) {
+        CarrierConfigManager ccm = context.getSystemService(CarrierConfigManager.class);
+        if (ccm != null) {
+            CarrierConfigManager.CarrierConfigChangeListener[] listener =
+                    new CarrierConfigManager.CarrierConfigChangeListener[1];
+            listener[0] = (slotIndex, subIdParam, carrierId, specificCarrierId) -> {
+                if (subIdParam == subId) {
+                    SatelliteController.getInstance()
+                            .setSatelliteIgnorePlmnListFromStorage(false);
+                    ccm.unregisterCarrierConfigChangeListener(listener[0]);
+                }
+            };
+            ccm.registerCarrierConfigChangeListener(context.getMainExecutor(), listener[0]);
+        } else {
+            SatelliteController.getInstance()
+                    .setSatelliteIgnorePlmnListFromStorage(false);
+        }
     }
 }

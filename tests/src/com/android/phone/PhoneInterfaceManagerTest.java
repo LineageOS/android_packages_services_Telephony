@@ -76,6 +76,7 @@ import android.os.Bundle;
 import android.os.Message;
 import android.os.ParcelableException;
 import android.os.Process;
+import android.os.RemoteException;
 import android.os.ResultReceiver;
 import android.os.SystemClock;
 import android.os.UserHandle;
@@ -118,6 +119,7 @@ import com.android.internal.telephony.Phone;
 import com.android.internal.telephony.PhoneConstants;
 import com.android.internal.telephony.PhoneFactory;
 import com.android.internal.telephony.RILConstants;
+import com.android.internal.telephony.TelephonyStatsLog;
 import com.android.internal.telephony.flags.FeatureFlags;
 import com.android.internal.telephony.flags.Flags;
 import com.android.internal.telephony.satellite.SatelliteController;
@@ -734,7 +736,7 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
 
     @Test
     @EnableCompatChanges({TelephonyManager.ENABLE_FEATURE_MAPPING})
-    public void testWithTelephonyFeatureAndCompatChanges() throws Exception {
+    public void testWithTelephonyFeatureAndCompatChanges() {
         mPhoneInterfaceManager.setFeatureFlags(mFeatureFlags);
         doNothing().when(mPhoneInterfaceManager).enforceModifyPermission();
 
@@ -784,7 +786,7 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
     }
 
     @Test
-    public void testGetSatelliteDataOptimizedApps() throws Exception {
+    public void testGetSatelliteDataOptimizedApps() {
         mPhoneInterfaceManager.setFeatureFlags(mFeatureFlags);
         loge("FeatureFlagApi is set to return true");
         boolean containsCtsApp = false;
@@ -803,7 +805,7 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
     }
 
     @Test
-    public void testGetSlotsMapping() throws Exception {
+    public void testGetSlotsMapping() {
         doNothing().when(mPhoneInterfaceManager).enforceReadPrivilegedPermission(anyString());
         doReturn(true).when(mPackageManager).hasSystemFeature(anyString());
 
@@ -833,7 +835,7 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
     }
 
     @Test
-    public void testGetUiccSlotsInfo() throws Exception {
+    public void testGetUiccSlotsInfo() {
         doNothing().when(mPhoneInterfaceManager).enforceReadPrivilegedPermission(anyString());
         doReturn(true).when(mPackageManager).hasSystemFeature(anyString());
 
@@ -872,7 +874,7 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
 
     @Test
     @EnableFlags(Flags.FLAG_SUPPORT_SLOT_SWITCHING_2PSIM_1ESIM_CONFIG)
-    public void testGetSlotsMapping_enableFlag() throws Exception {
+    public void testGetSlotsMapping_enableFlag() {
         doNothing().when(mPhoneInterfaceManager).enforceReadPrivilegedPermission(anyString());
         doReturn(true).when(mPackageManager).hasSystemFeature(anyString());
         doReturn(true).when(mFeatureFlags).supportSlotSwitching2psim1esimConfig();
@@ -906,7 +908,7 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
 
     @Test
     @EnableFlags(Flags.FLAG_SUPPORT_SLOT_SWITCHING_2PSIM_1ESIM_CONFIG)
-    public void testGetUiccSlotsInfo_enableFlag() throws Exception {
+    public void testGetUiccSlotsInfo_enableFlag() {
         doNothing().when(mPhoneInterfaceManager).enforceReadPrivilegedPermission(anyString());
         doReturn(true).when(mPackageManager).hasSystemFeature(anyString());
         doReturn(true).when(mFeatureFlags).supportSlotSwitching2psim1esimConfig();
@@ -1061,7 +1063,7 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
     }
 
     @Test
-    public void testGetSimAutoPinManagementEnrollmentStatus_notEnrolled() throws Exception {
+    public void testGetSimAutoPinManagementEnrollmentStatus_notEnrolled() {
         addSubscriptionInfo(1, CARD_STRING);
 
         doReturn(false).when(mPinStorage).isPinPlatformManaged(CARD_STRING);
@@ -1071,7 +1073,7 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
     }
 
     @Test
-    public void testGetSimAutoPinManagementEnrollmentStatus_isPlatformManaged() throws Exception {
+    public void testGetSimAutoPinManagementEnrollmentStatus_isPlatformManaged() {
         addSubscriptionInfo(1, CARD_STRING);
 
         doReturn(true).when(mPinStorage).isPinPlatformManaged(CARD_STRING);
@@ -1419,7 +1421,7 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
     }
 
     @Test
-    public void testRequestEnableSatellite_NotUserReason() throws Exception {
+    public void testRequestEnableSatellite_NotUserReason() throws RemoteException {
         final int subId = 1;
         int[] nonUserReasons = {
                 SatelliteManager.SATELLITE_ENABLEMENT_REQUEST_REASON_UNKNOWN,
@@ -1469,20 +1471,19 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
     }
 
     private void setupMockApp() throws Exception {
-        java.lang.reflect.Field field = PhoneInterfaceManager.class.getDeclaredField("mApp");
+        Field field = PhoneInterfaceManager.class.getDeclaredField("mApp");
         field.setAccessible(true);
         try {
-            java.lang.reflect.Field modifiersField =
-                    java.lang.reflect.Field.class.getDeclaredField("accessFlags");
+            Field modifiersField = Field.class.getDeclaredField("accessFlags");
             modifiersField.setAccessible(true);
-            modifiersField.setInt(field, field.getModifiers() & ~java.lang.reflect.Modifier.FINAL);
+            modifiersField.setInt(field, field.getModifiers() & ~Modifier.FINAL);
         } catch (NoSuchFieldException e) {
             // accessFlags field might not exist on some JVM implementations
             // but exists on Android/Dalvik.
         }
         field.set(mPhoneInterfaceManager, mPhoneGlobals);
 
-        java.lang.reflect.Field sInstanceField =
+        Field sInstanceField =
                 PhoneInterfaceManager.class.getDeclaredField("sInstance");
         sInstanceField.setAccessible(true);
         PhoneInterfaceManager sInstance = (PhoneInterfaceManager) sInstanceField.get(null);
@@ -1587,12 +1588,14 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
                 throw e;
             }
         }
+
+        verify(mPhoneInterfaceManager, never()).logUssdRequestOutcome(anyInt(), anyInt());
     }
 
     @Test
     @EnableFlags(Flags.FLAG_RESTRICT_SEND_USSD_REQUEST)
     public void testHandleUssdRequest_CallForwarding_CarrierPrivilegedApp_Success()
-            throws Exception {
+            throws PackageManager.NameNotFoundException {
         doReturn(true).when(mFeatureFlags).restrictSendUssdRequest();
 
         int subId = 1;
@@ -1637,11 +1640,16 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
                 throw e;
             }
         }
+
+        verify(mPhoneInterfaceManager).logUssdRequestOutcome(
+                anyInt(),
+                eq(TelephonyStatsLog.USSD_REQUEST_REPORTED__OUTCOME__OUTCOME_ALLOWED));
     }
 
     @Test
     @EnableFlags(Flags.FLAG_RESTRICT_SEND_USSD_REQUEST)
-    public void testHandleUssdRequest_CallForwarding_SystemApp_Success() throws Exception {
+    public void testHandleUssdRequest_CallForwarding_SystemApp_Success()
+            throws PackageManager.NameNotFoundException {
         doReturn(true).when(mFeatureFlags).restrictSendUssdRequest();
 
         int subId = 1;
@@ -1684,11 +1692,16 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
                 throw e;
             }
         }
+
+        verify(mPhoneInterfaceManager).logUssdRequestOutcome(
+                anyInt(),
+                eq(TelephonyStatsLog.USSD_REQUEST_REPORTED__OUTCOME__OUTCOME_ALLOWED));
     }
 
     @Test
     @EnableFlags(Flags.FLAG_RESTRICT_SEND_USSD_REQUEST)
-    public void testHandleUssdRequest_CallForwarding_CallScreeningApp_Success() throws Exception {
+    public void testHandleUssdRequest_CallForwarding_CallScreeningApp_Success()
+            throws PackageManager.NameNotFoundException {
         doReturn(true).when(mFeatureFlags).restrictSendUssdRequest();
 
         int subId = 1;
@@ -1738,12 +1751,16 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
                 throw e;
             }
         }
+
+        verify(mPhoneInterfaceManager).logUssdRequestOutcome(
+                anyInt(),
+                eq(TelephonyStatsLog.USSD_REQUEST_REPORTED__OUTCOME__OUTCOME_ALLOWED));
     }
 
     @Test
     @EnableFlags(Flags.FLAG_RESTRICT_SEND_USSD_REQUEST)
     public void testHandleUssdRequest_CallForwarding_DevicePolicyManagementApp_Success()
-            throws Exception {
+            throws PackageManager.NameNotFoundException {
         doReturn(true).when(mFeatureFlags).restrictSendUssdRequest();
 
         int subId = 1;
@@ -1794,12 +1811,16 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
                 throw e;
             }
         }
+
+        verify(mPhoneInterfaceManager).logUssdRequestOutcome(
+                anyInt(),
+                eq(TelephonyStatsLog.USSD_REQUEST_REPORTED__OUTCOME__OUTCOME_ALLOWED));
     }
 
     @Test
     @EnableFlags(Flags.FLAG_RESTRICT_SEND_USSD_REQUEST)
     public void testHandleUssdRequest_CallForwarding_NonPrivilegedApp_ReturnsUssdErrorNotAllowed()
-            throws Exception {
+            throws PackageManager.NameNotFoundException {
         // When the caller of handleUssdRequest is none of the following: carrier privilege app,
         // system app, call screening app, device policy management app, return
         // USSD_ERROR_NOT_ALLOWED via callback as they are not allowed to send call forwarding USSD
@@ -1846,12 +1867,16 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
         UssdResponse response = bundle.getParcelable(TelephonyManager.USSD_RESPONSE);
         assertNotNull(response);
         assertEquals(ussdRequest, response.getUssdRequest());
+
+        verify(mPhoneInterfaceManager).logUssdRequestOutcome(
+                anyInt(),
+                eq(TelephonyStatsLog.USSD_REQUEST_REPORTED__OUTCOME__OUTCOME_ERROR_NOT_ALLOWED));
     }
 
     @Test
     @EnableFlags(Flags.FLAG_RESTRICT_SEND_USSD_REQUEST)
     public void testHandleUssdRequest_NonCallForwarding_NonPrivilegedApp_Success()
-            throws Exception {
+           throws PackageManager.NameNotFoundException {
         // When the caller of handleUssdRequest is none of the privileged apps, but the request
         // is NOT a call forwarding USSD code, the request should go through.
         doReturn(true).when(mFeatureFlags).restrictSendUssdRequest();
@@ -1897,6 +1922,10 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
                 throw e;
             }
         }
+
+        verify(mPhoneInterfaceManager).logUssdRequestOutcome(
+                anyInt(),
+                eq(TelephonyStatsLog.USSD_REQUEST_REPORTED__OUTCOME__OUTCOME_ALLOWED));
     }
 
     @Test
@@ -1988,7 +2017,7 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
 
     @Test
     @EnableFlags(Flags.FLAG_REQUEST_SIGNAL_STRENGTH)
-    public void testRequestSignalStrengthUpdate_phoneNull() throws Exception {
+    public void testRequestSignalStrengthUpdate_phoneNull() throws RemoteException {
         mPhoneInterfaceManager.setFeatureFlags(mFeatureFlags);
         doReturn(true).when(mFeatureFlags).requestSignalStrength();
         int invalidPhoneId = PhoneFactory.getPhones().length;
@@ -2004,7 +2033,7 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
 
     @Test
     @EnableFlags(Flags.FLAG_REQUEST_SIGNAL_STRENGTH)
-    public void testRequestSignalStrengthUpdate_success() throws Exception {
+    public void testRequestSignalStrengthUpdate_success() {
         mPhoneInterfaceManager.setFeatureFlags(mFeatureFlags);
         doReturn(true).when(mFeatureFlags).requestSignalStrength();
         ISignalStrengthOutcomeReceiver cb = mock(ISignalStrengthOutcomeReceiver.class);
@@ -2019,7 +2048,7 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
 
     @Test
     @EnableFlags(Flags.FLAG_REQUEST_SIGNAL_STRENGTH)
-    public void testRequestSignalStrengthUpdate_done_success() throws Exception {
+    public void testRequestSignalStrengthUpdate_done_success() throws RemoteException {
         mPhoneInterfaceManager.setFeatureFlags(mFeatureFlags);
         doReturn(true).when(mFeatureFlags).requestSignalStrength();
         ISignalStrengthOutcomeReceiver cb = mock(ISignalStrengthOutcomeReceiver.class);
@@ -2043,7 +2072,7 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
 
     @Test
     @EnableFlags(Flags.FLAG_REQUEST_SIGNAL_STRENGTH)
-    public void testRequestSignalStrengthUpdate_done_exception() throws Exception {
+    public void testRequestSignalStrengthUpdate_done_exception() throws RemoteException {
         mPhoneInterfaceManager.setFeatureFlags(mFeatureFlags);
         doReturn(true).when(mFeatureFlags).requestSignalStrength();
         ISignalStrengthOutcomeReceiver cb = mock(ISignalStrengthOutcomeReceiver.class);
@@ -2067,7 +2096,7 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
 
     @Test
     @EnableFlags(Flags.FLAG_REQUEST_SIGNAL_STRENGTH)
-    public void testRequestSignalStrengthUpdate_done_null() throws Exception {
+    public void testRequestSignalStrengthUpdate_done_null() throws RemoteException {
         mPhoneInterfaceManager.setFeatureFlags(mFeatureFlags);
         doReturn(true).when(mFeatureFlags).requestSignalStrength();
         ISignalStrengthOutcomeReceiver cb = mock(ISignalStrengthOutcomeReceiver.class);
@@ -2542,7 +2571,7 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
 
     @Test
     @EnableFlags(com.android.internal.telephony.flags.Flags.FLAG_RADIO_POWER_RACE_FIX)
-    public void testSetRadioPowerForReason_bridgesToMainThreadHandler() throws Exception {
+    public void testSetRadioPowerForReason_bridgesToMainThreadHandler() {
         mPhoneInterfaceManager.setFeatureFlags(mFeatureFlags);
         doReturn(true).when(mFeatureFlags).radioPowerRaceFix();
         doNothing().when(mPhoneInterfaceManager).enforceModifyPermission();
@@ -2582,7 +2611,7 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
 
     @Test
     @EnableFlags(Flags.FLAG_CAT_SERVICE_COARSE_LOCK_DEADLOCK_FIX)
-    public void testSupplyPin_modemHang_timesOut() throws Exception {
+    public void testSupplyPin_modemHang_timesOut() {
         // 1. Mock IccCard
         IccCard mockIccCard = mock(IccCard.class);
         doReturn(mockIccCard).when(mPhone).getIccCard();
@@ -2612,7 +2641,7 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
 
     @Test
     @EnableFlags(Flags.FLAG_CAT_SERVICE_COARSE_LOCK_DEADLOCK_FIX)
-    public void testSupplyPuk_modemHang_timesOut() throws Exception {
+    public void testSupplyPuk_modemHang_timesOut() {
         // 1. Mock IccCard
         IccCard mockIccCard = mock(IccCard.class);
         doReturn(mockIccCard).when(mPhone).getIccCard();
