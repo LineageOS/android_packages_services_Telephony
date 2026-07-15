@@ -180,6 +180,10 @@ import java.util.stream.IntStream;
 @RunWith(AndroidTestingRunner.class)
 @TestableLooper.RunWithLooper
 public class SatelliteAccessControllerTest extends TelephonyTestBase {
+    private static final java.util.concurrent.atomic.AtomicBoolean sCacheCleared =
+            new java.util.concurrent.atomic.AtomicBoolean(false);
+    private static java.io.File sDexcacheDir;
+    private String mOriginalDexcache;
     @Rule
     public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
@@ -422,6 +426,7 @@ public class SatelliteAccessControllerTest extends TelephonyTestBase {
     @Before
     public void setUp() throws Exception {
         logd("SatelliteAccessControllerTest setUp");
+        setupDexmakerCache();
         cleanupRealSatelliteController();
         super.setUp();
         Resources spyResources = spy(mContext.getResources());
@@ -575,6 +580,13 @@ public class SatelliteAccessControllerTest extends TelephonyTestBase {
     public void tearDown() throws Exception {
         cleanupRealSatelliteController();
         super.tearDown();
+        if (mOriginalDexcache != null) {
+            logd("tearDown: Restoring dexmaker.dexcache to " + mOriginalDexcache);
+            System.setProperty("dexmaker.dexcache", mOriginalDexcache);
+        } else {
+            logd("tearDown: Clearing dexmaker.dexcache");
+            System.clearProperty("dexmaker.dexcache");
+        }
     }
 
     @Test
@@ -3665,5 +3677,55 @@ public class SatelliteAccessControllerTest extends TelephonyTestBase {
                 mSatelliteAllowedSemaphore, 1));
         assertEquals(SATELLITE_RESULT_SUCCESS, mQueriedSatelliteAllowedResultCode);
         assertTrue(mQueriedSatelliteAllowed); // Should be true
+    }
+
+    private void setupDexmakerCache() {
+        mOriginalDexcache = System.getProperty("dexmaker.dexcache");
+
+        java.io.File cacheDir = InstrumentationRegistry.getTargetContext().getCacheDir();
+        if (cacheDir == null) {
+            cacheDir = InstrumentationRegistry.getTargetContext().getFilesDir();
+        }
+
+        if (cacheDir != null) {
+            String dexcache = cacheDir.getPath() + "/dxmaker_cache_" + getClass().getSimpleName();
+            sDexcacheDir = new java.io.File(dexcache);
+
+            if (sCacheCleared.compareAndSet(false, true)) {
+                if (sDexcacheDir.exists()) {
+                    logd("setupDexmakerCache: Deleting existing cache dir: " + dexcache);
+                    deleteDirectory(sDexcacheDir);
+                }
+                logd("setupDexmakerCache: Creating cache dir: " + dexcache);
+                sDexcacheDir.mkdirs();
+            }
+            logd("setupDexmakerCache: Setting dexmaker.dexcache to " + dexcache);
+            System.setProperty("dexmaker.dexcache", dexcache);
+        } else {
+            logd("setupDexmakerCache: WARNING: Both getCacheDir() and getFilesDir() are null. "
+                    + "Cannot isolate cache.");
+        }
+    }
+
+    private void deleteDirectory(java.io.File path) {
+        if (path.exists()) {
+            java.io.File[] files = path.listFiles();
+            if (files != null) {
+                for (java.io.File file : files) {
+                    if (file.isDirectory()) {
+                        deleteDirectory(file);
+                    } else {
+                        if (!file.delete()) {
+                            logd("deleteDirectory: WARNING: Failed to delete file: "
+                                    + file.getAbsolutePath());
+                        }
+                    }
+                }
+            }
+            if (!path.delete()) {
+                logd("deleteDirectory: WARNING: Failed to delete directory: "
+                        + path.getAbsolutePath());
+            }
+        }
     }
 }
