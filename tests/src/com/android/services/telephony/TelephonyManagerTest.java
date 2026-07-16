@@ -16,6 +16,7 @@
 
 package com.android.services.telephony;
 
+import static android.telephony.TelephonyManager.SIM_PIN_ENROLLMENT_STATUS_MANUALLY_MANAGED;
 import static android.telephony.TelephonyManager.SIM_PIN_ENROLLMENT_STATUS_PLATFORM_MANAGED;
 
 import static org.junit.Assert.assertArrayEquals;
@@ -151,7 +152,7 @@ public class TelephonyManagerTest {
 
     @After
     public void tearDown() throws Exception {
-        TelephonyManager.setupITelephonyForTest(null);
+        TelephonyManager.clearITelephonyForTest();
         TelephonyManager.disableServiceHandleCaching();
     }
 
@@ -498,6 +499,22 @@ public class TelephonyManagerTest {
         when(mMockITelephony.getSimAutoPinManagementEnrollmentStatus(eq(1))).thenReturn(
                 SIM_PIN_ENROLLMENT_STATUS_PLATFORM_MANAGED);
         assertEquals(SIM_PIN_ENROLLMENT_STATUS_PLATFORM_MANAGED,
+                manager.getSimAutoPinManagementEnrollmentStatus());
+    }
+
+    @Test
+    @EnableFlags(android.security.Flags.FLAG_AUTO_SIM_PIN_MANAGEMENT)
+    public void getSimAutoPinManagementEnrollmentStatus_manualOnTelephonyUnavailable()
+            throws RemoteException {
+        assumeTrue(hasFeature(PackageManager.FEATURE_TELEPHONY_SUBSCRIPTION, true));
+        TelephonyManager manager = mTelephonyManager.createForSubscriptionId(1);
+        // Set a non-default status to ensure that if the mMockITelephony is called then
+        // the test will fail.
+        when(mMockITelephony.getSimAutoPinManagementEnrollmentStatus(eq(1))).thenReturn(
+                SIM_PIN_ENROLLMENT_STATUS_PLATFORM_MANAGED);
+
+        TelephonyManager.setupITelephonyForTest(null);
+        assertEquals(SIM_PIN_ENROLLMENT_STATUS_MANUALLY_MANAGED,
                 manager.getSimAutoPinManagementEnrollmentStatus());
     }
 
