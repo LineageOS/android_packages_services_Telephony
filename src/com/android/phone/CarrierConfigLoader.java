@@ -135,6 +135,7 @@ public class CarrierConfigLoader extends ICarrierConfigLoader.Stub {
     @NonNull private PersistableBundle[] mPersistentOverrideConfigs;
     // Carrier configs that are provided via the override test API, indexed by phone ID.
     @NonNull private PersistableBundle[] mOverrideConfigs;
+    private final Object mLock = new Object();
     // Carrier configs to override code default when there is no SIM inserted
     @NonNull private PersistableBundle mNoSimConfig;
     // Service connection for binding to config app.
@@ -1335,10 +1336,12 @@ public class CarrierConfigLoader extends ICarrierConfigLoader.Stub {
         }
 
         // Copy the original arrays, truncate or padding with zeros (if necessary) to new length
-        mConfigFromDefaultApp = Arrays.copyOf(mConfigFromDefaultApp, mNumPhones);
-        mConfigFromCarrierApp = Arrays.copyOf(mConfigFromCarrierApp, mNumPhones);
-        mPersistentOverrideConfigs = Arrays.copyOf(mPersistentOverrideConfigs, mNumPhones);
-        mOverrideConfigs = Arrays.copyOf(mOverrideConfigs, mNumPhones);
+        synchronized (mLock) {
+            mConfigFromDefaultApp = Arrays.copyOf(mConfigFromDefaultApp, mNumPhones);
+            mConfigFromCarrierApp = Arrays.copyOf(mConfigFromCarrierApp, mNumPhones);
+            mPersistentOverrideConfigs = Arrays.copyOf(mPersistentOverrideConfigs, mNumPhones);
+            mOverrideConfigs = Arrays.copyOf(mOverrideConfigs, mNumPhones);
+        }
         mServiceConnection = Arrays.copyOf(mServiceConnection, mNumPhones);
         mServiceConnectionForNoSimConfig =
                 Arrays.copyOf(mServiceConnectionForNoSimConfig, mNumPhones);
@@ -1384,28 +1387,44 @@ public class CarrierConfigLoader extends ICarrierConfigLoader.Stub {
         int phoneId = SubscriptionManager.getPhoneId(subscriptionId);
         PersistableBundle retConfig = CarrierConfigManager.getDefaultConfig();
         if (SubscriptionManager.isValidPhoneId(phoneId)) {
-            PersistableBundle config = mConfigFromDefaultApp[phoneId];
-            if (config != null) {
-                retConfig.putAll(config);
-            }
-            config = mConfigFromCarrierApp[phoneId];
-            if (config != null) {
-                retConfig.putAll(config);
-            }
-            config = mPersistentOverrideConfigs[phoneId];
-            if (config != null) {
-                retConfig.putAll(config);
-            }
-            config = mOverrideConfigs[phoneId];
-            if (config != null) {
-                retConfig.putAll(config);
-            }
-            // Ignore the theoretical case of the default app not being present since that won't
-            // work in CarrierConfigLoader today.
+            boolean hasCarrierAppConfig = false;
+            boolean hasDefaultAppConfig = false;
+
+            synchronized (mLock) {
+                // HIGH-RISK FIX: Guard against concurrent array truncation (AIOOBE)
+                if (phoneId >= 0 && phoneId < mConfigFromDefaultApp.length) {
+
+                    PersistableBundle config = mConfigFromDefaultApp[phoneId];
+                    if (config != null) {
+                        retConfig.putAll(config);
+                    }
+                    config = mConfigFromCarrierApp[phoneId];
+                    if (config != null) {
+                        retConfig.putAll(config);
+                    }
+                    config = mPersistentOverrideConfigs[phoneId];
+                    if (config != null) {
+                        retConfig.putAll(config);
+                    }
+                    config = mOverrideConfigs[phoneId];
+                    if (config != null) {
+                        retConfig.putAll(config);
+                    }
+
+                    // Safely capture array item existence while holding the lock
+                    hasCarrierAppConfig = mConfigFromCarrierApp[phoneId] != null;
+                    hasDefaultAppConfig = mConfigFromDefaultApp[phoneId] != null;
+                } else {
+                    // Log a warning if the phoneId became obsolete mid-flight
+                    logd("phoneId " + phoneId + " is out of bounds due to concurrent re-sizing.");
+                }
+            } // Lock is safely released here
+
+            // Safe Zone: Invoke external subsystem methods without holding a monitor lock
             final boolean allConfigsApplied =
-                    (mConfigFromCarrierApp[phoneId] != null
-                        || getCarrierPackageForPhoneId(phoneId) == null)
-                    && mConfigFromDefaultApp[phoneId] != null;
+                    (hasCarrierAppConfig || getCarrierPackageForPhoneId(phoneId) == null)
+                            && hasDefaultAppConfig;
+
             retConfig.putBoolean(
                     CarrierConfigManager.KEY_CARRIER_CONFIG_APPLIED_BOOL, allConfigsApplied);
         } else {
@@ -1520,16 +1539,17 @@ public class CarrierConfigLoader extends ICarrierConfigLoader.Stub {
         // Post to run on handler thread on which all states should be confined.
         mHandler.post(() -> {
             mNeedNotifyCallback[phoneId] = true;
-            overrideConfig(mOverrideConfigs, phoneId, overrides);
+            overrideConfig(false /* persistent */, phoneId, overrides);
 
             if (persistent) {
-                overrideConfig(mPersistentOverrideConfigs, phoneId, overrides);
+                PersistableBundle updatedPersistentConfig =
+                        overrideConfig(true /* persistent */, phoneId, overrides);
 
                 if (overrides != null) {
                     final CarrierIdentifier carrierId = getCarrierIdentifierForPhoneId(phoneId);
                     saveConfigToXml(mPlatformCarrierConfigPackage, OVERRIDE_PACKAGE_ADDITION,
                             phoneId,
-                            carrierId, mPersistentOverrideConfigs[phoneId]);
+                            carrierId, updatedPersistentConfig);
                 } else {
                     final String iccid = getIccIdForPhoneId(phoneId);
                     final int cid = getSpecificCarrierIdForPhoneId(phoneId);
@@ -1577,14 +1597,19 @@ public class CarrierConfigLoader extends ICarrierConfigLoader.Stub {
         return "user".equals(android.os.Build.TYPE);
     }
 
-    private void overrideConfig(@NonNull PersistableBundle[] currentOverrides, int phoneId,
+    private PersistableBundle overrideConfig(boolean persistent, int phoneId,
             @Nullable PersistableBundle overrides) {
-        if (overrides == null) {
-            currentOverrides[phoneId] = new PersistableBundle();
-        } else if (currentOverrides[phoneId] == null) {
-            currentOverrides[phoneId] = overrides;
-        } else {
-            currentOverrides[phoneId].putAll(overrides);
+        synchronized (mLock) {
+            PersistableBundle[] targetOverrides =
+                    persistent ? mPersistentOverrideConfigs : mOverrideConfigs;
+            if (overrides == null) {
+                targetOverrides[phoneId] = new PersistableBundle();
+            } else if (targetOverrides[phoneId] == null) {
+                targetOverrides[phoneId] = new PersistableBundle(overrides);
+            } else {
+                targetOverrides[phoneId].putAll(overrides);
+            }
+            return targetOverrides[phoneId];
         }
     }
 

@@ -95,7 +95,7 @@
     <string name="sum_cdma_call_settings" msgid="3185825305136993636">"अतिरिक्त CDMA कल सेटिङहरू मात्र"</string>
     <string name="labelNwService" msgid="6015891883487125120">"नेटवर्क सेवा सेटिङहरू"</string>
     <string name="labelCallerId" msgid="2090540744550903172">"कलर ID"</string>
-    <string name="sum_loading_settings" msgid="434063780286688775">"सेटिङहरू लोड हुँदै..."</string>
+    <string name="sum_loading_settings" msgid="434063780286688775">"सेटिङहरू लोड हुँदै छ..."</string>
     <string name="sum_hide_caller_id" msgid="131100328602371933">"बहिर्गमन कलहरूमा नम्बर लुकाइएको"</string>
     <string name="sum_show_caller_id" msgid="3571854755324664591">"बहिर्गमन कलहरूमा प्रदर्शित नम्बर"</string>
     <string name="sum_default_caller_id" msgid="1767070797135682959">"बहिर्गमन कलमा मेरो नम्बर देखाउन डिफल्ट अपरेटर सेटिङहरू प्रयोग गर्नुहोस्"</string>

@@ -1103,7 +1103,8 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
         setupPhoneGlobalsToThrowWhenCheckingControlSimAutoPinManagementPermission();
 
         assertThrows(SecurityException.class, () -> {
-            mPhoneInterfaceManager.unenrollSimFromAutoPinManagement(1, mock(ResultReceiver.class));
+            mPhoneInterfaceManager.unenrollSimFromAutoPinManagement(
+                    1, null, mock(ResultReceiver.class));
         });
     }
 
@@ -1206,7 +1207,7 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
         setupPhoneGlobalsToDoNothingWhenCheckingControlSimAutoPinManagementPermission();
 
         ResultReceiver receiver = mock(ResultReceiver.class);
-        mPhoneInterfaceManager.unenrollSimFromAutoPinManagement(2, receiver);
+        mPhoneInterfaceManager.unenrollSimFromAutoPinManagement(2, null, receiver);
         verify(receiver).send(eq(SIM_PIN_UNENROLLMENT_RESULT_FAILED_SIM_NOT_PRESENT), isNotNull());
     }
 
@@ -1217,7 +1218,7 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
         doReturn(false).when(mPinStorage).isPinPlatformManaged(eq(CARD_STRING));
 
         ResultReceiver receiver = mock(ResultReceiver.class);
-        mPhoneInterfaceManager.unenrollSimFromAutoPinManagement(1, receiver);
+        mPhoneInterfaceManager.unenrollSimFromAutoPinManagement(1, null, receiver);
         verify(receiver).send(eq(SIM_PIN_UNENROLLMENT_RESULT_FAILED_NOT_ENROLLED), isNotNull());
     }
 
@@ -1229,12 +1230,12 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
         doReturn("").when(mPinStorage).getPin(eq(0), eq(CARD_STRING));
 
         ResultReceiver receiver = mock(ResultReceiver.class);
-        mPhoneInterfaceManager.unenrollSimFromAutoPinManagement(1, receiver);
+        mPhoneInterfaceManager.unenrollSimFromAutoPinManagement(1, null, receiver);
         verify(receiver).send(eq(SIM_PIN_UNENROLLMENT_RESULT_FAILED_PIN_UNAVAILABLE), isNotNull());
     }
 
     @Test
-    public void unenrollSimInAutoPinManagement_failsIfNoOld() {
+    public void unenrollSimInAutoPinManagement_failsIfNoOldAndNoNewPin() {
         addSubscriptionInfo(1, CARD_STRING);
         setupPhoneGlobalsToDoNothingWhenCheckingControlSimAutoPinManagementPermission();
         doReturn(true).when(mPinStorage).isPinPlatformManaged(eq(CARD_STRING));
@@ -1242,7 +1243,7 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
         doReturn("").when(mPinStorage).getOldPin(eq(CARD_STRING));
 
         ResultReceiver receiver = mock(ResultReceiver.class);
-        mPhoneInterfaceManager.unenrollSimFromAutoPinManagement(1, receiver);
+        mPhoneInterfaceManager.unenrollSimFromAutoPinManagement(1, null, receiver);
         verify(receiver).send(eq(SIM_PIN_UNENROLLMENT_RESULT_FAILED_PIN_UNAVAILABLE), isNotNull());
     }
 
@@ -1257,7 +1258,7 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
                 eq("0000"));
 
         ResultReceiver receiver = mock(ResultReceiver.class);
-        mPhoneInterfaceManager.unenrollSimFromAutoPinManagement(1, receiver);
+        mPhoneInterfaceManager.unenrollSimFromAutoPinManagement(1, null, receiver);
         verify(receiver).send(eq(SIM_PIN_UNENROLLMENT_RESULT_FAILED_CANNOT_CHANGE_PIN),
                 isNotNull());
     }
@@ -1276,7 +1277,7 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
                 "0000");
 
         ResultReceiver receiver = mock(ResultReceiver.class);
-        mPhoneInterfaceManager.unenrollSimFromAutoPinManagement(1, receiver);
+        mPhoneInterfaceManager.unenrollSimFromAutoPinManagement(1, null, receiver);
         verify(receiver).send(eq(SIM_PIN_UNENROLLMENT_RESULT_FAILED_CANNOT_DISABLE_PIN),
                 isNotNull());
         verify(mPinStorage).clearPlatformManagedPin(eq(0));
@@ -1296,7 +1297,26 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
                 "0000");
 
         ResultReceiver receiver = mock(ResultReceiver.class);
-        mPhoneInterfaceManager.unenrollSimFromAutoPinManagement(1, receiver);
+        mPhoneInterfaceManager.unenrollSimFromAutoPinManagement(1, null, receiver);
+        verify(receiver).send(eq(SIM_PIN_UNENROLLMENT_RESULT_SUCCESSFUL), isNotNull());
+        verify(mPinStorage).clearPlatformManagedPin(eq(0));
+    }
+
+    @Test
+    public void unenrollSimInAutoPinManagement_succeedsWithNewPin() {
+        addSubscriptionInfo(1, CARD_STRING);
+        setupPhoneGlobalsToDoNothingWhenCheckingControlSimAutoPinManagementPermission();
+        doReturn(true).when(mPinStorage).isPinPlatformManaged(eq(CARD_STRING));
+        doReturn("1234").when(mPinStorage).getPin(eq(0), eq(CARD_STRING));
+        doReturn("0000").when(mPinStorage).getOldPin(eq(CARD_STRING));
+        doReturn(CHANGE_ICC_LOCK_SUCCESS).when(mPhoneInterfaceManager).changeIccLockPassword(eq(1),
+                eq("1234"),
+                eq("6789"));
+        doReturn(CHANGE_ICC_LOCK_SUCCESS).when(mPhoneInterfaceManager).setIccLockEnabled(1, false,
+                "6789");
+
+        ResultReceiver receiver = mock(ResultReceiver.class);
+        mPhoneInterfaceManager.unenrollSimFromAutoPinManagement(1, "6789", receiver);
         verify(receiver).send(eq(SIM_PIN_UNENROLLMENT_RESULT_SUCCESSFUL), isNotNull());
         verify(mPinStorage).clearPlatformManagedPin(eq(0));
     }

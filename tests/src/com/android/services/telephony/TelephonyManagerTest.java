@@ -93,6 +93,8 @@ public class TelephonyManagerTest {
             new ComponentName("com.test", "Test"), "2");
     private static final int TEST_SUBID_2 = 2;
 
+    private static final int RECEIVER_ARG_INDEX = 2;
+
     @Rule
     public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
@@ -582,17 +584,17 @@ public class TelephonyManagerTest {
     }
 
     @Test
-    @EnableFlags(android.security.Flags.FLAG_AUTO_SIM_PIN_MANAGEMENT)
+    @EnableFlags(android.security.Flags.FLAG_SIM_PIN_AUTO_MANAGEMENT_ADDITIONS)
     public void testUnenrollSimInAutoPinManagement_success()
             throws RemoteException, InterruptedException {
         assumeTrue(hasFeature(PackageManager.FEATURE_TELEPHONY_SUBSCRIPTION, true));
         TelephonyManager manager = mTelephonyManager.createForSubscriptionId(1);
 
         doAnswer((Answer<Void>) invocation -> {
-            ResultReceiver receiver = invocation.getArgument(1);
+            ResultReceiver receiver = invocation.getArgument(RECEIVER_ARG_INDEX);
             receiver.send(TelephonyManager.SIM_PIN_UNENROLLMENT_RESULT_SUCCESSFUL, new Bundle());
             return null;
-        }).when(mMockITelephony).unenrollSimFromAutoPinManagement(eq(1), any());
+        }).when(mMockITelephony).unenrollSimFromAutoPinManagement(eq(1), eq(""), any());
 
         Executor executor = Executors.newSingleThreadExecutor();
         TestOutcomeReceiver<Void, TelephonyManager.SimAutoPinManagementException>
@@ -603,18 +605,18 @@ public class TelephonyManagerTest {
     }
 
     @Test
-    @EnableFlags(android.security.Flags.FLAG_AUTO_SIM_PIN_MANAGEMENT)
+    @EnableFlags(android.security.Flags.FLAG_SIM_PIN_AUTO_MANAGEMENT_ADDITIONS)
     public void testUnenrollSimInAutoPinManagement_failure()
             throws RemoteException, InterruptedException {
         assumeTrue(hasFeature(PackageManager.FEATURE_TELEPHONY_SUBSCRIPTION, true));
         TelephonyManager manager = mTelephonyManager.createForSubscriptionId(1);
 
         doAnswer((Answer<Void>) invocation -> {
-            ResultReceiver receiver = invocation.getArgument(1);
+            ResultReceiver receiver = invocation.getArgument(RECEIVER_ARG_INDEX);
             receiver.send(TelephonyManager.SIM_PIN_UNENROLLMENT_RESULT_FAILED_PIN_UNAVAILABLE,
                     new Bundle());
             return null;
-        }).when(mMockITelephony).unenrollSimFromAutoPinManagement(eq(1), any());
+        }).when(mMockITelephony).unenrollSimFromAutoPinManagement(eq(1), eq(""), any());
 
         Executor executor = Executors.newSingleThreadExecutor();
         TestOutcomeReceiver<Void, TelephonyManager.SimAutoPinManagementException>
@@ -637,14 +639,14 @@ public class TelephonyManagerTest {
         TelephonyManager manager = mTelephonyManager.createForSubscriptionId(1);
 
         doAnswer((Answer<Void>) invocation -> {
-            ResultReceiver receiver = invocation.getArgument(1);
+            ResultReceiver receiver = invocation.getArgument(RECEIVER_ARG_INDEX);
             Bundle bundle = new Bundle();
             bundle.putInt(TelephonyManager.KEY_MANAGED_SIM_PIN_ENROLLMENT_ATTEMPTS, 2);
 
             receiver.send(TelephonyManager.SIM_PIN_UNENROLLMENT_RESULT_FAILED_CANNOT_DISABLE_PIN,
                     bundle);
             return null;
-        }).when(mMockITelephony).unenrollSimFromAutoPinManagement(eq(1), any());
+        }).when(mMockITelephony).unenrollSimFromAutoPinManagement(eq(1), eq(""), any());
 
         Executor executor = Executors.newSingleThreadExecutor();
         TestOutcomeReceiver<Void, TelephonyManager.SimAutoPinManagementException>
@@ -656,6 +658,30 @@ public class TelephonyManagerTest {
                 result.getErrorCode());
 
         assertEquals(2, result.getAttemptsRemaining());
+    }
+
+    @Test
+    @EnableFlags({
+        android.security.Flags.FLAG_AUTO_SIM_PIN_MANAGEMENT,
+        android.security.Flags.FLAG_SIM_PIN_AUTO_MANAGEMENT_ADDITIONS
+    })
+    public void testUnenrollSimInAutoPinManagementWithNewPin_success()
+            throws RemoteException, InterruptedException {
+        assumeTrue(hasFeature(PackageManager.FEATURE_TELEPHONY_SUBSCRIPTION, true));
+        TelephonyManager manager = mTelephonyManager.createForSubscriptionId(1);
+
+        doAnswer((Answer<Void>) invocation -> {
+            ResultReceiver receiver = invocation.getArgument(RECEIVER_ARG_INDEX);
+            receiver.send(TelephonyManager.SIM_PIN_UNENROLLMENT_RESULT_SUCCESSFUL, new Bundle());
+            return null;
+        }).when(mMockITelephony).unenrollSimFromAutoPinManagement(eq(1), eq("5678"), any());
+
+        Executor executor = Executors.newSingleThreadExecutor();
+        TestOutcomeReceiver<Void, TelephonyManager.SimAutoPinManagementException>
+                receiver = new TestOutcomeReceiver<>();
+        manager.unenrollSimFromAutoPinManagement("5678", executor, receiver);
+
+        assertEquals(true, receiver.hasNullResult());
     }
 
     @Test
