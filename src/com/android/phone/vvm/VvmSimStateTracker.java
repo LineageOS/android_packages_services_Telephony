@@ -275,6 +275,12 @@ public class VvmSimStateTracker extends BroadcastReceiver {
     }
 
     private void listenToAccount(Context context, PhoneAccountHandle phoneAccountHandle) {
+        // Check if we are already listening for this handle
+        ServiceStateListener oldListener = sListeners.get(phoneAccountHandle);
+        if (oldListener != null) {
+            VvmLog.i(TAG, "Already listening to " + phoneAccountHandle + ", unlistening old one");
+            oldListener.unlisten();
+        }
         ServiceStateListener listener = new ServiceStateListener(context, phoneAccountHandle);
         listener.listen();
         VvmLog.i(TAG, "listenToAccount: " + phoneAccountHandle);
