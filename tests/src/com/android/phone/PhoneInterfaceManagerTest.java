@@ -808,76 +808,6 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
     public void testGetSlotsMapping() {
         doNothing().when(mPhoneInterfaceManager).enforceReadPrivilegedPermission(anyString());
         doReturn(true).when(mPackageManager).hasSystemFeature(anyString());
-
-        // UiccPort info
-        UiccPortInfo portInfo = new UiccPortInfo(
-                UiccPortInfo.ICCID_REDACTED,
-                /* portIndex= */ 0,
-                /* logicalSlotIndex= */ 0,
-                /* isActive= */ true);
-
-        // eUICC slot info
-        UiccSlotInfo[] infos = new UiccSlotInfo[] {new UiccSlotInfo(
-                /* isEuicc= */ true,
-                /* cardId= */ "CARD_ID",
-                UiccSlotInfo.CARD_STATE_INFO_PRESENT,
-                /* isExtendedApduSupported= */ true,
-                /* isRemovable= */ false,
-                List.of(portInfo))};
-
-        doReturn(infos).when(mPhoneInterfaceManager).getUiccSlotsInfo(anyString());
-
-        List<UiccSlotMapping> slotMappings = mPhoneInterfaceManager.getSlotsMapping(anyString());
-        assertEquals(slotMappings.size(), infos.length);
-        assertEquals(slotMappings.getFirst().getLogicalSlotIndex(), 0);
-        assertEquals(slotMappings.getFirst().getPortIndex(), 0);
-        assertEquals(slotMappings.getFirst().getPhysicalSlotIndex(), 0);
-    }
-
-    @Test
-    public void testGetUiccSlotsInfo() {
-        doNothing().when(mPhoneInterfaceManager).enforceReadPrivilegedPermission(anyString());
-        doReturn(true).when(mPackageManager).hasSystemFeature(anyString());
-
-        UiccSlot slot = Mockito.mock(UiccSlot.class);
-
-        doReturn(new UiccSlot[]{slot}).when(mUiccController).getUiccSlots();
-
-        doReturn(true).when(slot).isActive();
-        doReturn(IccCardStatus.CardState.CARDSTATE_PRESENT).when(slot).getCardState();
-        doReturn("3F979580BFFE8210428031A073BE211797").when(slot).getEid();
-        doReturn(null).when(slot).getUiccCard();
-        doReturn(new int[] {0}).when(slot).getPortList();
-        doReturn(0).when(slot).getPhoneIdFromPortIndex(anyInt());
-        doReturn(true).when(slot).isPortActive(anyInt());
-        doReturn(true).when(slot).isExtendedApduSupported();
-        doReturn(true).when(slot).isEuicc();
-
-        UiccSlotInfo[] infos = mPhoneInterfaceManager.getUiccSlotsInfo(anyString());
-
-        assertEquals(1, infos.length);
-        assertEquals("3F979580BFFE8210428031A073BE211797", infos[0].getCardId());
-
-        // only one port is configured, so size should be 1
-        Collection<UiccPortInfo> ports = infos[0].getPorts();
-        assertEquals(1, ports.size());
-        UiccPortInfo portInfo = null;
-        if (ports.stream().findFirst().isPresent()) {
-            portInfo = ports.stream().findFirst().get();
-        }
-        assertNotNull(portInfo);
-        assertTrue(portInfo.isActive());
-        assertEquals(0, portInfo.getPortIndex());
-        assertEquals(0, portInfo.getLogicalSlotIndex());
-        assertTrue(infos[0].getIsEuicc());
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_SUPPORT_SLOT_SWITCHING_2PSIM_1ESIM_CONFIG)
-    public void testGetSlotsMapping_enableFlag() {
-        doNothing().when(mPhoneInterfaceManager).enforceReadPrivilegedPermission(anyString());
-        doReturn(true).when(mPackageManager).hasSystemFeature(anyString());
-        doReturn(true).when(mFeatureFlags).supportSlotSwitching2psim1esimConfig();
         // UiccPort info
         UiccPortInfo portInfo = new UiccPortInfo(
                 UiccPortInfo.ICCID_REDACTED,
@@ -907,11 +837,9 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_SUPPORT_SLOT_SWITCHING_2PSIM_1ESIM_CONFIG)
-    public void testGetUiccSlotsInfo_enableFlag() {
+    public void testGetUiccSlotsInfo() {
         doNothing().when(mPhoneInterfaceManager).enforceReadPrivilegedPermission(anyString());
         doReturn(true).when(mPackageManager).hasSystemFeature(anyString());
-        doReturn(true).when(mFeatureFlags).supportSlotSwitching2psim1esimConfig();
 
         UiccSlot slot = Mockito.mock(UiccSlot.class);
 
