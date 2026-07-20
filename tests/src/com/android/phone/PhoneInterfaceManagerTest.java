@@ -89,8 +89,10 @@ import android.provider.Settings;
 import android.telephony.CarrierConfigManager;
 import android.telephony.ISignalStrengthOutcomeReceiver;
 import android.telephony.IccOpenLogicalChannelResponse;
+import android.telephony.NetworkScanRequest;
 import android.telephony.NetworkSecurityEvent;
 import android.telephony.RadioAccessFamily;
+import android.telephony.RadioAccessSpecifier;
 import android.telephony.Rlog;
 import android.telephony.SignalStrength;
 import android.telephony.SubscriptionInfo;
@@ -2688,6 +2690,57 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
             // Restore timeout
             PhoneInterfaceManager.UnlockSim.sUnlockSimTimeoutMillis = oldTimeout;
         }
+    }
+
+    @Test
+    public void testRequestNetworkScan_invalidCallingPackage_throwsSecurityException() {
+        int subId = 1;
+        String callingPackage = "com.spoofed.package";
+
+        doThrow(SecurityException.class).when(mAppOps)
+                .checkPackage(anyInt(), eq(callingPackage));
+
+        assertThrows(SecurityException.class, () -> {
+            mPhoneInterfaceManager.requestNetworkScan(
+                    subId,
+                    /* renounceFineLocationAccess= */ false,
+                    /* request= */ null,
+                    /* messenger= */ null,
+                    /* binder= */ null,
+                    callingPackage,
+                    /* callingFeatureId= */ null);
+        });
+
+        verify(mAppOps).checkPackage(anyInt(), eq(callingPackage));
+    }
+
+    @Test
+    public void testRequestNetworkScan_validCallingPackage_success() {
+        int subId = 1;
+        String callingPackage = "com.valid.carrier.package";
+
+        // Instantiate a real NetworkScanRequest to prevent the NullPointerException
+        // when getSpecifiers() is called internally.
+        NetworkScanRequest request = new NetworkScanRequest(
+                NetworkScanRequest.SCAN_TYPE_ONE_SHOT,
+                new RadioAccessSpecifier[0],
+                5, 5, true, 3, null);
+
+        try {
+            mPhoneInterfaceManager.requestNetworkScan(
+                    subId,
+                    /* renounceFineLocationAccess= */ false,
+                    request,
+                    /* messenger= */ null,
+                    /* binder= */ null,
+                    callingPackage,
+                    /* callingFeatureId= */ null);
+        } catch (Exception e) {
+            // Catch any downstream exceptions (like location permission denials).
+            // We only care that the package validation check was successfully reached and executed.
+        }
+
+        verify(mAppOps).checkPackage(anyInt(), eq(callingPackage));
     }
 }
 

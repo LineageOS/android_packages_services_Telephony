@@ -7002,6 +7002,8 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
     public int requestNetworkScan(int subId, boolean renounceFineLocationAccess,
             NetworkScanRequest request, Messenger messenger,
             IBinder binder, String callingPackage, String callingFeatureId) {
+        mAppOps.checkPackage(Binder.getCallingUid(), callingPackage);
+
         TelephonyPermissions.enforceCallingOrSelfModifyPermissionOrCarrierPrivilege(
                 mApp, subId, "requestNetworkScan");
         LocationAccessPolicy.LocationPermissionResult locationResult =
