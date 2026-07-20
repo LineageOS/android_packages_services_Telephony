@@ -89,8 +89,10 @@ import android.provider.Settings;
 import android.telephony.CarrierConfigManager;
 import android.telephony.ISignalStrengthOutcomeReceiver;
 import android.telephony.IccOpenLogicalChannelResponse;
+import android.telephony.NetworkScanRequest;
 import android.telephony.NetworkSecurityEvent;
 import android.telephony.RadioAccessFamily;
+import android.telephony.RadioAccessSpecifier;
 import android.telephony.Rlog;
 import android.telephony.SignalStrength;
 import android.telephony.SubscriptionInfo;
@@ -170,6 +172,7 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
     @Mock private UiccPort mUiccPort;
     private static final String sDebugPackageName =
             PhoneInterfaceManagerTest.class.getPackageName();
+    private static final int SUB_ID = 1;
 
 
     @Mock
@@ -1612,48 +1615,57 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
         verify(mPhoneInterfaceManager, never()).logUssdRequestOutcome(anyInt(), anyInt());
     }
 
-    @Test
-    @EnableFlags(Flags.FLAG_RESTRICT_SEND_USSD_REQUEST)
-    public void testHandleUssdRequest_CallForwarding_CarrierPrivilegedApp_Success()
-            throws PackageManager.NameNotFoundException {
+    private void prepareHandleUssdRequestTests() throws PackageManager.NameNotFoundException {
         doReturn(true).when(mFeatureFlags).restrictSendUssdRequest();
 
-        int subId = 1;
-        // Call forwarding USSD code
-        String ussdRequest = "*21*1234567#";
-        ResultReceiver callback = mock(ResultReceiver.class);
-
-        // Mock subscription IS associated with user
+        // Mock subscription is associated with user.
         doReturn(true)
                 .when(mSubscriptionManagerService)
-                .isSubscriptionAssociatedWithUser(eq(subId), any(UserHandle.class));
+                .isSubscriptionAssociatedWithUser(eq(SUB_ID), any(UserHandle.class));
         SubscriptionManager sm = mContext.getSystemService(SubscriptionManager.class);
-        doReturn(true).when(sm).isSubscriptionAssociatedWithUser(eq(subId), any(UserHandle.class));
+        doReturn(true).when(sm).isSubscriptionAssociatedWithUser(eq(SUB_ID), any(UserHandle.class));
 
         doReturn(true)
                 .when(mPackageManager)
                 .hasSystemFeature(PackageManager.FEATURE_TELEPHONY_RADIO_ACCESS);
 
-        // Mock caller as carrier privileged app
+        // Mock no carrier privilege.
         CarrierPrivilegesTracker cpt = mock(CarrierPrivilegesTracker.class);
         doReturn(cpt).when(mPhone).getCarrierPrivilegesTracker();
-        doReturn(TelephonyManager.CARRIER_PRIVILEGE_STATUS_HAS_ACCESS)
+        doReturn(TelephonyManager.CARRIER_PRIVILEGE_STATUS_NO_ACCESS)
                 .when(cpt)
                 .getCarrierPrivilegeStatusForUid(anyInt());
 
-        // Mock package manager to return a non-system app info
+        // Mock package manager to return a non-system app info.
         ApplicationInfo appInfo = new ApplicationInfo();
         appInfo.packageName = sDebugPackageName;
         appInfo.flags = 0;
         doReturn(appInfo)
                 .when(mPackageManager)
                 .getApplicationInfoAsUser(eq(sDebugPackageName), anyInt(), any(UserHandle.class));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_RESTRICT_SEND_USSD_REQUEST)
+    public void testHandleUssdRequest_CallForwarding_CarrierPrivilegedApp_Success()
+            throws PackageManager.NameNotFoundException {
+        prepareHandleUssdRequestTests();
+
+        // Mock caller as a carrier privileged app.
+        CarrierPrivilegesTracker cpt = mock(CarrierPrivilegesTracker.class);
+        doReturn(cpt).when(mPhone).getCarrierPrivilegesTracker();
+        doReturn(TelephonyManager.CARRIER_PRIVILEGE_STATUS_HAS_ACCESS)
+                .when(cpt)
+                .getCarrierPrivilegeStatusForUid(anyInt());
+
+        String ussdRequest = "*21*1234567#";
+        ResultReceiver callback = mock(ResultReceiver.class);
 
         // Should not throw SecurityException. It will throw RuntimeException because of deadlock
         // since we are calling it from the main thread. Reaching that point means the security
         // check passed.
         try {
-            mPhoneInterfaceManager.handleUssdRequest(subId, ussdRequest, callback,
+            mPhoneInterfaceManager.handleUssdRequest(SUB_ID, ussdRequest, callback,
                     sDebugPackageName);
         } catch (RuntimeException e) {
             if (!e.getMessage().contains("deadlock")) {
@@ -1670,30 +1682,9 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
     @EnableFlags(Flags.FLAG_RESTRICT_SEND_USSD_REQUEST)
     public void testHandleUssdRequest_CallForwarding_SystemApp_Success()
             throws PackageManager.NameNotFoundException {
-        doReturn(true).when(mFeatureFlags).restrictSendUssdRequest();
+        prepareHandleUssdRequestTests();
 
-        int subId = 1;
-        // Call forwarding USSD code
-        String ussdRequest = "*21*1234567#";
-        ResultReceiver callback = mock(ResultReceiver.class);
-
-        doReturn(true)
-                .when(mSubscriptionManagerService)
-                .isSubscriptionAssociatedWithUser(eq(subId), any(UserHandle.class));
-        SubscriptionManager sm = mContext.getSystemService(SubscriptionManager.class);
-        doReturn(true).when(sm).isSubscriptionAssociatedWithUser(eq(subId), any(UserHandle.class));
-
-        doReturn(true)
-                .when(mPackageManager)
-                .hasSystemFeature(PackageManager.FEATURE_TELEPHONY_RADIO_ACCESS);
-
-        // Mock no carrier privilege
-        CarrierPrivilegesTracker cpt = mock(CarrierPrivilegesTracker.class);
-        doReturn(cpt).when(mPhone).getCarrierPrivilegesTracker();
-        doReturn(TelephonyManager.CARRIER_PRIVILEGE_STATUS_NO_ACCESS)
-                .when(cpt)
-                .getCarrierPrivilegeStatusForUid(anyInt());
-
+        // Mock caller as a system app.
         ApplicationInfo appInfo = new ApplicationInfo();
         appInfo.packageName = sDebugPackageName;
         appInfo.flags = ApplicationInfo.FLAG_SYSTEM;
@@ -1701,11 +1692,14 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
                 .when(mPackageManager)
                 .getApplicationInfoAsUser(eq(sDebugPackageName), anyInt(), any(UserHandle.class));
 
+        String ussdRequest = "*21*1234567#";
+        ResultReceiver callback = mock(ResultReceiver.class);
+
         // Should not throw SecurityException. It will throw RuntimeException because of deadlock
         // since we are calling it from the main thread. Reaching that point means the security
         // check passed.
         try {
-            mPhoneInterfaceManager.handleUssdRequest(subId, ussdRequest, callback,
+            mPhoneInterfaceManager.handleUssdRequest(SUB_ID, ussdRequest, callback,
                     sDebugPackageName);
         } catch (RuntimeException e) {
             if (!e.getMessage().contains("deadlock")) {
@@ -1722,49 +1716,21 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
     @EnableFlags(Flags.FLAG_RESTRICT_SEND_USSD_REQUEST)
     public void testHandleUssdRequest_CallForwarding_CallScreeningApp_Success()
             throws PackageManager.NameNotFoundException {
-        doReturn(true).when(mFeatureFlags).restrictSendUssdRequest();
-
-        int subId = 1;
-        // Call forwarding USSD code
-        String ussdRequest = "*21*1234567#";
-        ResultReceiver callback = mock(ResultReceiver.class);
-
-        // Mock subscription IS associated with user
-        doReturn(true)
-                .when(mSubscriptionManagerService)
-                .isSubscriptionAssociatedWithUser(eq(subId), any(UserHandle.class));
-        SubscriptionManager sm = mContext.getSystemService(SubscriptionManager.class);
-        doReturn(true).when(sm).isSubscriptionAssociatedWithUser(eq(subId), any(UserHandle.class));
-
-        doReturn(true)
-                .when(mPackageManager)
-                .hasSystemFeature(PackageManager.FEATURE_TELEPHONY_RADIO_ACCESS);
-
-        // Mock no carrier privilege
-        CarrierPrivilegesTracker cpt = mock(CarrierPrivilegesTracker.class);
-        doReturn(cpt).when(mPhone).getCarrierPrivilegesTracker();
-        doReturn(TelephonyManager.CARRIER_PRIVILEGE_STATUS_NO_ACCESS)
-                .when(cpt)
-                .getCarrierPrivilegeStatusForUid(anyInt());
-
-        // Mock package manager to return a non-system app info
-        ApplicationInfo appInfo = new ApplicationInfo();
-        appInfo.packageName = sDebugPackageName;
-        appInfo.flags = 0;
-        doReturn(appInfo)
-                .when(mPackageManager)
-                .getApplicationInfoAsUser(eq(sDebugPackageName), anyInt(), any(UserHandle.class));
+        prepareHandleUssdRequestTests();
 
         // Mock caller as a call screening app
         doReturn(List.of(sDebugPackageName))
                 .when(mRoleManagerAdapter)
                 .getRoleHoldersAsUser(eq(RoleManager.ROLE_CALL_SCREENING), any(UserHandle.class));
 
+        String ussdRequest = "*21*1234567#";
+        ResultReceiver callback = mock(ResultReceiver.class);
+
         // Should not throw SecurityException. It will throw RuntimeException because of deadlock
         // since we are calling it from the main thread. Reaching that point means the security
         // check passed.
         try {
-            mPhoneInterfaceManager.handleUssdRequest(subId, ussdRequest, callback,
+            mPhoneInterfaceManager.handleUssdRequest(SUB_ID, ussdRequest, callback,
                     sDebugPackageName);
         } catch (RuntimeException e) {
             if (!e.getMessage().contains("deadlock")) {
@@ -1781,38 +1747,7 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
     @EnableFlags(Flags.FLAG_RESTRICT_SEND_USSD_REQUEST)
     public void testHandleUssdRequest_CallForwarding_DevicePolicyManagementApp_Success()
             throws PackageManager.NameNotFoundException {
-        doReturn(true).when(mFeatureFlags).restrictSendUssdRequest();
-
-        int subId = 1;
-        // Call forwarding USSD code
-        String ussdRequest = "*21*1234567#";
-        ResultReceiver callback = mock(ResultReceiver.class);
-
-        // Mock subscription IS associated with user
-        doReturn(true)
-                .when(mSubscriptionManagerService)
-                .isSubscriptionAssociatedWithUser(eq(subId), any(UserHandle.class));
-        SubscriptionManager sm = mContext.getSystemService(SubscriptionManager.class);
-        doReturn(true).when(sm).isSubscriptionAssociatedWithUser(eq(subId), any(UserHandle.class));
-
-        doReturn(true)
-                .when(mPackageManager)
-                .hasSystemFeature(PackageManager.FEATURE_TELEPHONY_RADIO_ACCESS);
-
-        // Mock no carrier privilege
-        CarrierPrivilegesTracker cpt = mock(CarrierPrivilegesTracker.class);
-        doReturn(cpt).when(mPhone).getCarrierPrivilegesTracker();
-        doReturn(TelephonyManager.CARRIER_PRIVILEGE_STATUS_NO_ACCESS)
-                .when(cpt)
-                .getCarrierPrivilegeStatusForUid(anyInt());
-
-        // Mock package manager to return a non-system app info
-        ApplicationInfo appInfo = new ApplicationInfo();
-        appInfo.packageName = sDebugPackageName;
-        appInfo.flags = 0;
-        doReturn(appInfo)
-                .when(mPackageManager)
-                .getApplicationInfoAsUser(eq(sDebugPackageName), anyInt(), any(UserHandle.class));
+        prepareHandleUssdRequestTests();
 
         // Mock caller as a device policy management app
         doReturn(List.of(sDebugPackageName))
@@ -1820,11 +1755,14 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
                 .getRoleHoldersAsUser(
                         eq(RoleManager.ROLE_DEVICE_POLICY_MANAGEMENT), any(UserHandle.class));
 
+        String ussdRequest = "*21*1234567#";
+        ResultReceiver callback = mock(ResultReceiver.class);
+
         // Should not throw SecurityException. It will throw RuntimeException because of deadlock
         // since we are calling it from the main thread. Reaching that point means the security
         // check passed.
         try {
-            mPhoneInterfaceManager.handleUssdRequest(subId, ussdRequest, callback,
+            mPhoneInterfaceManager.handleUssdRequest(SUB_ID, ussdRequest, callback,
                     sDebugPackageName);
         } catch (RuntimeException e) {
             if (!e.getMessage().contains("deadlock")) {
@@ -1839,46 +1777,46 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
 
     @Test
     @EnableFlags(Flags.FLAG_RESTRICT_SEND_USSD_REQUEST)
-    public void testHandleUssdRequest_CallForwarding_NonPrivilegedApp_ReturnsUssdErrorNotAllowed()
+    public void testHandleUssdRequest_CallForwarding_NonPrivilegedApp_Activation_NotAllowed()
             throws PackageManager.NameNotFoundException {
+        prepareHandleUssdRequestTests();
+
         // When the caller of handleUssdRequest is none of the following: carrier privilege app,
         // system app, call screening app, device policy management app, return
         // USSD_ERROR_NOT_ALLOWED via callback as they are not allowed to send call forwarding USSD
         // requests.
-        doReturn(true).when(mFeatureFlags).restrictSendUssdRequest();
-
-        int subId = 1;
-        // Call forwarding USSD code
-        String ussdRequest = "*21*1234567#";
+        String ussdRequest = "*21#";
         ResultReceiver callback = mock(ResultReceiver.class);
 
-        // Mock subscription IS associated with user
-        doReturn(true)
-                .when(mSubscriptionManagerService)
-                .isSubscriptionAssociatedWithUser(eq(subId), any(UserHandle.class));
-        SubscriptionManager sm = mContext.getSystemService(SubscriptionManager.class);
-        doReturn(true).when(sm).isSubscriptionAssociatedWithUser(eq(subId), any(UserHandle.class));
+        mPhoneInterfaceManager.handleUssdRequest(SUB_ID, ussdRequest, callback, sDebugPackageName);
 
-        doReturn(true)
-                .when(mPackageManager)
-                .hasSystemFeature(PackageManager.FEATURE_TELEPHONY_RADIO_ACCESS);
+        ArgumentCaptor<Bundle> bundleCaptor = ArgumentCaptor.forClass(Bundle.class);
+        verify(callback).send(eq(TelephonyManager.USSD_ERROR_NOT_ALLOWED), bundleCaptor.capture());
+        Bundle bundle = bundleCaptor.getValue();
+        assertNotNull(bundle);
+        UssdResponse response = bundle.getParcelable(TelephonyManager.USSD_RESPONSE);
+        assertNotNull(response);
+        assertEquals(ussdRequest, response.getUssdRequest());
 
-        // Mock no carrier privilege
-        CarrierPrivilegesTracker cpt = mock(CarrierPrivilegesTracker.class);
-        doReturn(cpt).when(mPhone).getCarrierPrivilegesTracker();
-        doReturn(TelephonyManager.CARRIER_PRIVILEGE_STATUS_NO_ACCESS)
-                .when(cpt)
-                .getCarrierPrivilegeStatusForUid(anyInt());
+        verify(mPhoneInterfaceManager).logUssdRequestOutcome(
+                anyInt(),
+                eq(TelephonyStatsLog.USSD_REQUEST_REPORTED__OUTCOME__OUTCOME_ERROR_NOT_ALLOWED));
+    }
 
-        // Mock package manager to return a non-system app info
-        ApplicationInfo appInfo = new ApplicationInfo();
-        appInfo.packageName = sDebugPackageName;
-        appInfo.flags = 0;
-        doReturn(appInfo)
-                .when(mPackageManager)
-                .getApplicationInfoAsUser(eq(sDebugPackageName), anyInt(), any(UserHandle.class));
+    @Test
+    @EnableFlags(Flags.FLAG_RESTRICT_SEND_USSD_REQUEST)
+    public void testHandleUssdRequest_CallForwarding_NonPrivilegedApp_Registration_NotAllowed()
+            throws PackageManager.NameNotFoundException {
+        prepareHandleUssdRequestTests();
 
-        mPhoneInterfaceManager.handleUssdRequest(subId, ussdRequest, callback, sDebugPackageName);
+        // When the caller of handleUssdRequest is none of the following: carrier privilege app,
+        // system app, call screening app, device policy management app, return
+        // USSD_ERROR_NOT_ALLOWED via callback as they are not allowed to send call forwarding USSD
+        // requests.
+        String ussdRequest = "**67*1234567*11*69#";
+        ResultReceiver callback = mock(ResultReceiver.class);
+
+        mPhoneInterfaceManager.handleUssdRequest(SUB_ID, ussdRequest, callback, sDebugPackageName);
 
         ArgumentCaptor<Bundle> bundleCaptor = ArgumentCaptor.forClass(Bundle.class);
         verify(callback).send(eq(TelephonyManager.USSD_ERROR_NOT_ALLOWED), bundleCaptor.capture());
@@ -1897,45 +1835,102 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
     @EnableFlags(Flags.FLAG_RESTRICT_SEND_USSD_REQUEST)
     public void testHandleUssdRequest_NonCallForwarding_NonPrivilegedApp_Success()
            throws PackageManager.NameNotFoundException {
+        prepareHandleUssdRequestTests();
+
         // When the caller of handleUssdRequest is none of the privileged apps, but the request
         // is NOT a call forwarding USSD code, the request should go through.
-        doReturn(true).when(mFeatureFlags).restrictSendUssdRequest();
-
-        int subId = 1;
         String ussdRequest = "*60#";
         ResultReceiver callback = mock(ResultReceiver.class);
-
-        // Mock subscription IS associated with user
-        doReturn(true)
-                .when(mSubscriptionManagerService)
-                .isSubscriptionAssociatedWithUser(eq(subId), any(UserHandle.class));
-        SubscriptionManager sm = mContext.getSystemService(SubscriptionManager.class);
-        doReturn(true).when(sm).isSubscriptionAssociatedWithUser(eq(subId), any(UserHandle.class));
-
-        doReturn(true)
-                .when(mPackageManager)
-                .hasSystemFeature(PackageManager.FEATURE_TELEPHONY_RADIO_ACCESS);
-
-        // Mock no carrier privilege
-        CarrierPrivilegesTracker cpt = mock(CarrierPrivilegesTracker.class);
-        doReturn(cpt).when(mPhone).getCarrierPrivilegesTracker();
-        doReturn(TelephonyManager.CARRIER_PRIVILEGE_STATUS_NO_ACCESS)
-                .when(cpt)
-                .getCarrierPrivilegeStatusForUid(anyInt());
-
-        // Mock package manager to return a non-system app info
-        ApplicationInfo appInfo = new ApplicationInfo();
-        appInfo.packageName = sDebugPackageName;
-        appInfo.flags = 0;
-        doReturn(appInfo)
-                .when(mPackageManager)
-                .getApplicationInfoAsUser(eq(sDebugPackageName), anyInt(), any(UserHandle.class));
 
         // Should not throw SecurityException. It will throw RuntimeException because of deadlock
         // since we are calling it from the main thread. Reaching that point means the security
         // check passed.
         try {
-            mPhoneInterfaceManager.handleUssdRequest(subId, ussdRequest, callback,
+            mPhoneInterfaceManager.handleUssdRequest(SUB_ID, ussdRequest, callback,
+                    sDebugPackageName);
+        } catch (RuntimeException e) {
+            if (!e.getMessage().contains("deadlock")) {
+                throw e;
+            }
+        }
+
+        verify(mPhoneInterfaceManager).logUssdRequestOutcome(
+                anyInt(),
+                eq(TelephonyStatsLog.USSD_REQUEST_REPORTED__OUTCOME__OUTCOME_ALLOWED));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_RESTRICT_SEND_USSD_REQUEST)
+    public void testHandleUssdRequest_CallForwarding_Deactivate_Success()
+           throws PackageManager.NameNotFoundException {
+        prepareHandleUssdRequestTests();
+
+        // When the caller of handleUssdRequest is none of the privileged apps, but the request
+        // is a call forwarding deactivation MMI code, the request should go through.
+        String ussdRequest = "#61#";
+        ResultReceiver callback = mock(ResultReceiver.class);
+
+        // Should not throw SecurityException. It will throw RuntimeException because of deadlock
+        // since we are calling it from the main thread. Reaching that point means the security
+        // check passed.
+        try {
+            mPhoneInterfaceManager.handleUssdRequest(SUB_ID, ussdRequest, callback,
+                    sDebugPackageName);
+        } catch (RuntimeException e) {
+            if (!e.getMessage().contains("deadlock")) {
+                throw e;
+            }
+        }
+
+        verify(mPhoneInterfaceManager).logUssdRequestOutcome(
+                anyInt(),
+                eq(TelephonyStatsLog.USSD_REQUEST_REPORTED__OUTCOME__OUTCOME_ALLOWED));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_RESTRICT_SEND_USSD_REQUEST)
+    public void testHandleUssdRequest_CallForwarding_Interrogate_Success()
+           throws PackageManager.NameNotFoundException {
+        prepareHandleUssdRequestTests();
+
+        // When the caller of handleUssdRequest is none of the privileged apps, but the request
+        // is a call forwarding interrogation MMI code, the request should go through.
+        String ussdRequest = "*#62#";
+        ResultReceiver callback = mock(ResultReceiver.class);
+
+        // Should not throw SecurityException. It will throw RuntimeException because of deadlock
+        // since we are calling it from the main thread. Reaching that point means the security
+        // check passed.
+        try {
+            mPhoneInterfaceManager.handleUssdRequest(SUB_ID, ussdRequest, callback,
+                    sDebugPackageName);
+        } catch (RuntimeException e) {
+            if (!e.getMessage().contains("deadlock")) {
+                throw e;
+            }
+        }
+
+        verify(mPhoneInterfaceManager).logUssdRequestOutcome(
+                anyInt(),
+                eq(TelephonyStatsLog.USSD_REQUEST_REPORTED__OUTCOME__OUTCOME_ALLOWED));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_RESTRICT_SEND_USSD_REQUEST)
+    public void testHandleUssdRequest_CallForwarding_Erasure_Success()
+           throws PackageManager.NameNotFoundException {
+        prepareHandleUssdRequestTests();
+
+        // When the caller of handleUssdRequest is none of the privileged apps, but the request
+        // is a call forwarding erasure MMI code, the request should go through.
+        String ussdRequest = "##21#";
+        ResultReceiver callback = mock(ResultReceiver.class);
+
+        // Should not throw SecurityException. It will throw RuntimeException because of deadlock
+        // since we are calling it from the main thread. Reaching that point means the security
+        // check passed.
+        try {
+            mPhoneInterfaceManager.handleUssdRequest(SUB_ID, ussdRequest, callback,
                     sDebugPackageName);
         } catch (RuntimeException e) {
             if (!e.getMessage().contains("deadlock")) {
@@ -2688,6 +2683,57 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
             // Restore timeout
             PhoneInterfaceManager.UnlockSim.sUnlockSimTimeoutMillis = oldTimeout;
         }
+    }
+
+    @Test
+    public void testRequestNetworkScan_invalidCallingPackage_throwsSecurityException() {
+        int subId = 1;
+        String callingPackage = "com.spoofed.package";
+
+        doThrow(SecurityException.class).when(mAppOps)
+                .checkPackage(anyInt(), eq(callingPackage));
+
+        assertThrows(SecurityException.class, () -> {
+            mPhoneInterfaceManager.requestNetworkScan(
+                    subId,
+                    /* renounceFineLocationAccess= */ false,
+                    /* request= */ null,
+                    /* messenger= */ null,
+                    /* binder= */ null,
+                    callingPackage,
+                    /* callingFeatureId= */ null);
+        });
+
+        verify(mAppOps).checkPackage(anyInt(), eq(callingPackage));
+    }
+
+    @Test
+    public void testRequestNetworkScan_validCallingPackage_success() {
+        int subId = 1;
+        String callingPackage = "com.valid.carrier.package";
+
+        // Instantiate a real NetworkScanRequest to prevent the NullPointerException
+        // when getSpecifiers() is called internally.
+        NetworkScanRequest request = new NetworkScanRequest(
+                NetworkScanRequest.SCAN_TYPE_ONE_SHOT,
+                new RadioAccessSpecifier[0],
+                5, 5, true, 3, null);
+
+        try {
+            mPhoneInterfaceManager.requestNetworkScan(
+                    subId,
+                    /* renounceFineLocationAccess= */ false,
+                    request,
+                    /* messenger= */ null,
+                    /* binder= */ null,
+                    callingPackage,
+                    /* callingFeatureId= */ null);
+        } catch (Exception e) {
+            // Catch any downstream exceptions (like location permission denials).
+            // We only care that the package validation check was successfully reached and executed.
+        }
+
+        verify(mAppOps).checkPackage(anyInt(), eq(callingPackage));
     }
 }
 
