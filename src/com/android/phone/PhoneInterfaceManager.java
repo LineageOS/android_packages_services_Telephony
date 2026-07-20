@@ -1494,8 +1494,20 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
                     } else {
                         if (ar.result == null) {
                             loge("queryModemActivityInfo: Empty response");
-                            error = TelephonyManager.ModemActivityInfoException
-                                    .ERROR_INVALID_INFO_RECEIVED;
+                            if (mFeatureFlags.allowUnsupportedModemActivityInfo()) {
+                                if (ar.exception instanceof CommandException
+                                        && ((CommandException) ar.exception).getCommandError()
+                                                == CommandException.Error.REQUEST_NOT_SUPPORTED) {
+                                    error = TelephonyManager.ModemActivityInfoException
+                                            .ERROR_NOT_SUPPORTED;
+                                } else {
+                                    error = TelephonyManager.ModemActivityInfoException
+                                            .ERROR_INVALID_INFO_RECEIVED;
+                                }
+                            } else {
+                                error = TelephonyManager.ModemActivityInfoException
+                                        .ERROR_INVALID_INFO_RECEIVED;
+                            }
                         } else if (ar.exception instanceof CommandException) {
                             loge("queryModemActivityInfo: CommandException: " + ar.exception);
                             error = TelephonyManager.ModemActivityInfoException
