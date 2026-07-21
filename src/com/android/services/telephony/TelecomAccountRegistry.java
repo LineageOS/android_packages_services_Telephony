@@ -1342,7 +1342,8 @@ public class TelecomAccountRegistry {
                         Log.i(this, "TelecomAccountRegistry: User changed, re-registering phone "
                                 + "accounts.");
 
-                        UserHandle currentUser = intent.getParcelableExtra(Intent.EXTRA_USER);
+                        UserHandle currentUser = intent.getParcelableExtra(Intent.EXTRA_USER,
+                                UserHandle.class);
                         mDoesUserSupportVideoCalling = currentUser == null
                                 ? true : currentUser.isSystem();
 

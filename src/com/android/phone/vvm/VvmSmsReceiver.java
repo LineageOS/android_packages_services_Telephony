@@ -41,7 +41,7 @@ public class VvmSmsReceiver extends BroadcastReceiver {
             return;
         }
         VisualVoicemailSms sms = intent.getExtras()
-                .getParcelable(VoicemailContract.EXTRA_VOICEMAIL_SMS);
+                .getParcelable(VoicemailContract.EXTRA_VOICEMAIL_SMS, VisualVoicemailSms.class);
         if (sms.getPhoneAccountHandle() == null) {
             // This should never happen
             VvmLog.e(TAG, "onReceive: Received message for null phone account");

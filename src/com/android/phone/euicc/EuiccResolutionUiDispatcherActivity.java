@@ -70,7 +70,8 @@ public class EuiccResolutionUiDispatcherActivity extends EuiccUiDispatcherActivi
         // Attempt to dispatch the callback so the caller knows the operation has failed.
         PendingIntent callbackIntent =
                 getIntent().getParcelableExtra(
-                        EuiccManager.EXTRA_EMBEDDED_SUBSCRIPTION_RESOLUTION_CALLBACK_INTENT);
+                        EuiccManager.EXTRA_EMBEDDED_SUBSCRIPTION_RESOLUTION_CALLBACK_INTENT,
+                        PendingIntent.class);
         if (callbackIntent != null) {
             try {
                 callbackIntent.send(EuiccManager.EMBEDDED_SUBSCRIPTION_RESULT_ERROR);
