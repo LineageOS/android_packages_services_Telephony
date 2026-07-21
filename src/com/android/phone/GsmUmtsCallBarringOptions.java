@@ -38,7 +38,6 @@ import com.android.internal.telephony.CommandException;
 import com.android.internal.telephony.CommandsInterface;
 import com.android.internal.telephony.GsmCdmaPhone;
 import com.android.internal.telephony.Phone;
-import com.android.internal.telephony.flags.Flags;
 import com.android.phone.settings.fdn.EditPinPreference;
 
 import java.util.ArrayList;
@@ -476,7 +475,7 @@ public class GsmUmtsCallBarringOptions extends TimeConsumingPreferenceActivity
             mInitIndex = mPreferences.size();
 
             for (CallBarringEditPreference pref : mPreferences) {
-                Bundle bundle = mIcicle.getParcelable(pref.getKey());
+                Bundle bundle = mIcicle.getParcelable(pref.getKey(), Bundle.class);
                 if (bundle != null) {
                     pref.handleCallBarringResult(bundle.getBoolean(KEY_STATUS));
                     pref.init(this, true, mPhone);

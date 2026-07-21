@@ -170,7 +170,7 @@ public class CdmaCallForwardOptions extends TimeConsumingPreferenceActivity {
                 mInitIndex = mPreferences.size();
 
                 for (CallForwardEditPreference pref : mPreferences) {
-                    Bundle bundle = mIcicle.getParcelable(pref.getKey());
+                    Bundle bundle = mIcicle.getParcelable(pref.getKey(), Bundle.class);
                     pref.setToggled(bundle.getBoolean(KEY_TOGGLE));
                     pref.setEnabled(bundle.getBoolean(KEY_ENABLE));
                     CallForwardInfo cf = new CallForwardInfo();

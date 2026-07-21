@@ -242,8 +242,9 @@ public class VoicemailSettingsActivity extends PreferenceActivity
         mShowVoicemailPreference = (icicle == null) &&
                 TextUtils.equals(getIntent().getAction(), ACTION_ADD_VOICEMAIL);
 
-        PhoneAccountHandle phoneAccountHandle = (PhoneAccountHandle)
-                getIntent().getParcelableExtra(TelephonyManager.EXTRA_PHONE_ACCOUNT_HANDLE);
+        PhoneAccountHandle phoneAccountHandle =
+                getIntent().getParcelableExtra(TelephonyManager.EXTRA_PHONE_ACCOUNT_HANDLE,
+                        PhoneAccountHandle.class);
         if (phoneAccountHandle != null) {
             getIntent().putExtra(SubscriptionInfoHelper.SUB_ID_EXTRA,
                     PhoneUtils.getSubIdForPhoneAccountHandle(phoneAccountHandle));

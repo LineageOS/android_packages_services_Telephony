@@ -38,7 +38,7 @@ public class DownloadCompletionReceiver extends BroadcastReceiver {
                 EmbmsTestDownloadApp.getInstance().onDownloadFailed(result);
             }
             Uri completedFile = intent.getParcelableExtra(
-                    MbmsDownloadSession.EXTRA_MBMS_COMPLETED_FILE_URI);
+                    MbmsDownloadSession.EXTRA_MBMS_COMPLETED_FILE_URI, Uri.class);
 
             EmbmsTestDownloadApp.getInstance().onDownloadDone(completedFile);
         }

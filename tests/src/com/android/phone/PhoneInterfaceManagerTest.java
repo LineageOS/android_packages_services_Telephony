@@ -1794,7 +1794,8 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
         verify(callback).send(eq(TelephonyManager.USSD_ERROR_NOT_ALLOWED), bundleCaptor.capture());
         Bundle bundle = bundleCaptor.getValue();
         assertNotNull(bundle);
-        UssdResponse response = bundle.getParcelable(TelephonyManager.USSD_RESPONSE);
+        UssdResponse response = bundle.getParcelable(
+                TelephonyManager.USSD_RESPONSE, UssdResponse.class);
         assertNotNull(response);
         assertEquals(ussdRequest, response.getUssdRequest());
 

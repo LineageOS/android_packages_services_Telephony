@@ -379,7 +379,8 @@ public class CarrierConfigLoader extends ICarrierConfigLoader.Stub {
                                         return;
                                     }
                                     PersistableBundle config =
-                                            resultData.getParcelable(KEY_CONFIG_BUNDLE);
+                                            resultData.getParcelable(KEY_CONFIG_BUNDLE,
+                                                    PersistableBundle.class);
                                     saveConfigToXml(mPlatformCarrierConfigPackage, "", phoneId,
                                             carrierId, config);
                                     mConfigFromDefaultApp[phoneId] = config;
@@ -511,7 +512,8 @@ public class CarrierConfigLoader extends ICarrierConfigLoader.Stub {
                                         return;
                                     }
                                     PersistableBundle config =
-                                            resultData.getParcelable(KEY_CONFIG_BUNDLE);
+                                            resultData.getParcelable(KEY_CONFIG_BUNDLE,
+                                                    PersistableBundle.class);
                                     saveConfigToXml(getCarrierPackageForPhoneId(phoneId), "",
                                             phoneId, carrierId, config);
                                     if (config != null) {
@@ -688,7 +690,8 @@ public class CarrierConfigLoader extends ICarrierConfigLoader.Stub {
                                         return;
                                     }
                                     PersistableBundle config =
-                                            resultData.getParcelable(KEY_CONFIG_BUNDLE);
+                                            resultData.getParcelable(KEY_CONFIG_BUNDLE,
+                                                    PersistableBundle.class);
                                     saveNoSimConfigToXml(mPlatformCarrierConfigPackage, config);
                                     mNoSimConfig = config;
                                     sendMessage(
