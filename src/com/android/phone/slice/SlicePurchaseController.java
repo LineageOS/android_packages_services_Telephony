@@ -1109,18 +1109,26 @@ public class SlicePurchaseController extends Handler {
         }
         for (UrspRule urspRule : mSlicingConfig.getUrspRules()) {
             for (TrafficDescriptor trafficDescriptor : urspRule.getTrafficDescriptors()) {
-                TrafficDescriptor.OsAppId osAppId =
-                        new TrafficDescriptor.OsAppId(trafficDescriptor.getOsAppId());
-                if (osAppId.getAppId().equals(getAppId(capability))) {
-                    for (RouteSelectionDescriptor rsd : urspRule.getRouteSelectionDescriptor()) {
-                        for (NetworkSliceInfo sliceInfo : rsd.getSliceInfo()) {
-                            if (sliceInfo.getStatus() == NetworkSliceInfo.SLICE_STATUS_ALLOWED
-                                    && getSliceServiceTypes(capability).contains(
-                                            sliceInfo.getSliceServiceType())) {
-                                return true;
+                if (trafficDescriptor.getOsAppId() == null) {
+                    continue;
+                }
+                try {
+                    TrafficDescriptor.OsAppId osAppId =
+                            new TrafficDescriptor.OsAppId(trafficDescriptor.getOsAppId());
+                    if (osAppId.getAppId().equals(getAppId(capability))) {
+                        for (RouteSelectionDescriptor rsd :
+                                urspRule.getRouteSelectionDescriptor()) {
+                            for (NetworkSliceInfo sliceInfo : rsd.getSliceInfo()) {
+                                if (sliceInfo.getStatus() == NetworkSliceInfo.SLICE_STATUS_ALLOWED
+                                        && getSliceServiceTypes(capability).contains(
+                                                sliceInfo.getSliceServiceType())) {
+                                    return true;
+                                }
                             }
                         }
                     }
+                } catch (IllegalArgumentException e) {
+                    logd("Failed to decode OsAppId: " + e.getMessage());
                 }
             }
         }
