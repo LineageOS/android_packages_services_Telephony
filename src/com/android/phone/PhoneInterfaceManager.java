@@ -198,6 +198,7 @@ import com.android.ims.ImsManager;
 import com.android.ims.internal.IImsServiceFeatureCallback;
 import com.android.ims.rcs.uce.eab.EabUtil;
 import com.android.internal.annotations.VisibleForTesting;
+import com.android.internal.app.LocalePicker;
 import com.android.internal.telephony.CallForwardInfo;
 import com.android.internal.telephony.CallManager;
 import com.android.internal.telephony.CallStateException;
@@ -2900,7 +2901,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
                 .checkPackage(Binder.getCallingUid(), callingPackage);
 
         final int targetSdk = TelephonyPermissions.getTargetSdk(mApp, callingPackage);
-        if (targetSdk > android.os.Build.VERSION_CODES.R) {
+        if (targetSdk > Build.VERSION_CODES.R) {
             // Callers targeting S have no business invoking this method.
             return;
         }
@@ -3669,7 +3670,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
         }
 
         final int targetSdk = TelephonyPermissions.getTargetSdk(mApp, callingPackage);
-        if (targetSdk >= android.os.Build.VERSION_CODES.Q) {
+        if (targetSdk >= Build.VERSION_CODES.Q) {
             throw new SecurityException(
                     "getNeighboringCellInfo() is unavailable to callers targeting Q+ SDK levels.");
         }
@@ -3741,7 +3742,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
                 "getAllCellInfo reporting cell info");
 
         final int targetSdk = TelephonyPermissions.getTargetSdk(mApp, callingPackage);
-        if (targetSdk >= android.os.Build.VERSION_CODES.Q) {
+        if (targetSdk >= Build.VERSION_CODES.Q) {
             return getCachedCellInfo();
         }
 
@@ -5696,9 +5697,9 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
                     + Binder.getCallingUid());
         }
         final int targetSdk = TelephonyPermissions.getTargetSdk(mApp, callingPackage);
-        if (targetSdk > android.os.Build.VERSION_CODES.Q) {
+        if (targetSdk > Build.VERSION_CODES.Q) {
             return getDataNetworkTypeForSubscriber(subId, callingPackage, callingFeatureId);
-        } else if (targetSdk == android.os.Build.VERSION_CODES.Q
+        } else if (targetSdk == Build.VERSION_CODES.Q
                 && !TelephonyPermissions.checkCallingOrSelfReadPhoneStateNoThrow(
                 mApp, subId, callingPackage, callingFeatureId,
                 "getNetworkTypeForSubscriber")) {
@@ -8610,7 +8611,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
 
     @VisibleForTesting
     String matchLocaleFromSupportedLocaleList(Phone phone, @NonNull Locale inputLocale) {
-        String[] supportedLocale = com.android.internal.app.LocalePicker.getSupportedLocales(
+        String[] supportedLocale = LocalePicker.getSupportedLocales(
                 phone.getContext());
         for (String localeTag : supportedLocale) {
             if (LocaleList.matchesLanguageAndScript(inputLocale, Locale.forLanguageTag(localeTag))
