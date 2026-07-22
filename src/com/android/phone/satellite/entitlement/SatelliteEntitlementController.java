@@ -28,6 +28,7 @@ import static java.time.temporal.ChronoUnit.SECONDS;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.app.AlarmManager;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -43,6 +44,7 @@ import android.os.Looper;
 import android.os.Message;
 import android.os.PersistableBundle;
 import android.os.RemoteException;
+import android.os.SystemClock;
 import android.telephony.CarrierConfigManager;
 import android.telephony.Rlog;
 import android.telephony.SubscriptionManager;
@@ -143,6 +145,11 @@ public class SatelliteEntitlementController extends Handler {
     /** Map key : slotId, value : The last used subId. */
     private ConcurrentHashMap<Integer, Integer> mSubIdPerSlot = new ConcurrentHashMap<>();
 
+    private AlarmManager mAlarmManager;
+    /** Map key : subId, value : AlarmManager.OnAlarmListener. */
+    private final ConcurrentHashMap<Integer, AlarmManager.OnAlarmListener>
+            mRefreshAlarmListenerPerSub = new ConcurrentHashMap<>();
+
     @NonNull private final EntitlementMetricsStats mEntitlementMetricsStats;
 
     /** Feature flags to control behavior and errors. */
@@ -195,6 +202,7 @@ public class SatelliteEntitlementController extends Handler {
                     this::post, mCarrierConfigChangeListener);
         }
         mConnectivityManager = context.getSystemService(ConnectivityManager.class);
+        mAlarmManager = context.getSystemService(AlarmManager.class);
         mNetworkCallback =
                 new ConnectivityManager.NetworkCallback() {
                     @Override
@@ -639,6 +647,9 @@ public class SatelliteEntitlementController extends Handler {
         mExponentialBackoffPerSub = new ConcurrentHashMap<>();
         mRetryCountPerSub = new ConcurrentHashMap<>();
         mIsEntitlementInProgressPerSub = new ConcurrentHashMap<>();
+        for (int subId : mRefreshAlarmListenerPerSub.keySet()) {
+            cancelRefreshAlarm(subId);
+        }
     }
 
     /**
@@ -824,15 +835,9 @@ public class SatelliteEntitlementController extends Handler {
         // Record the time of this query completion to manage the refresh schedule.
         saveLastQueryTime(subId);
 
-        // Prepare a message to trigger the next entitlement query.
-        Message message = obtainMessage();
-        message.what = CMD_START_QUERY_ENTITLEMENT;
-        message.arg1 = subId;
-        message.arg2 = SatelliteConstants.SATELLITE_ENTITLEMENT_QUERY_TRIGGER_REFRESH_TIMER;
-
-        // Schedule the next query after the configured refresh period (in days).
-        sendMessageDelayed(
-                message, TimeUnit.DAYS.toMillis(getSatelliteEntitlementStatusRefreshDays(subId)));
+        // Schedule the next query after the configured refresh period (in days) using AlarmManager.
+        scheduleRefreshAlarm(subId,
+                TimeUnit.DAYS.toMillis(getSatelliteEntitlementStatusRefreshDays(subId)));
         logd("queryCompleted: updateSatelliteEntitlementStatus");
 
         // Update the SatelliteController with the final entitlement status.
@@ -980,6 +985,7 @@ public class SatelliteEntitlementController extends Handler {
         mLastQueryTimePerSub.remove(subId);
         mRetryCountPerSub.remove(subId);
         mIsEntitlementInProgressPerSub.remove(subId);
+        cancelRefreshAlarm(subId);
 
         Message message = obtainMessage();
         message.what = CMD_RETRY_QUERY_ENTITLEMENT;
@@ -1188,6 +1194,40 @@ public class SatelliteEntitlementController extends Handler {
                 mOverriddenEntilementStatusResponseForCtsTest,
                 mShouldThrowExceptionForCtsTest.get());
         return entitlementApi.checkEntitlementStatus();
+    }
+
+    private void scheduleRefreshAlarm(int subId, long delayMillis) {
+        if (mAlarmManager == null) {
+            loge("scheduleRefreshAlarm: mAlarmManager is null");
+            return;
+        }
+        cancelRefreshAlarm(subId);
+        AlarmManager.OnAlarmListener listener = new AlarmManager.OnAlarmListener() {
+            @Override
+            public void onAlarm() {
+                logd("Refresh alarm expired for subId=" + subId);
+                mRefreshAlarmListenerPerSub.remove(subId);
+                Message message = obtainMessage();
+                message.what = CMD_START_QUERY_ENTITLEMENT;
+                message.arg1 = subId;
+                message.arg2 = SatelliteConstants.SATELLITE_ENTITLEMENT_QUERY_TRIGGER_REFRESH_TIMER;
+                sendMessage(message);
+            }
+        };
+        mRefreshAlarmListenerPerSub.put(subId, listener);
+        long triggerAtMillis = SystemClock.elapsedRealtime() + delayMillis;
+        logd("scheduleRefreshAlarm: subId=" + subId + ", delayMillis=" + delayMillis
+                + ", triggerAtMillis=" + triggerAtMillis);
+        mAlarmManager.set(AlarmManager.ELAPSED_REALTIME, triggerAtMillis,
+                TAG + "_refresh_alarm_" + subId, listener, this);
+    }
+
+    private void cancelRefreshAlarm(int subId) {
+        AlarmManager.OnAlarmListener listener = mRefreshAlarmListenerPerSub.remove(subId);
+        if (listener != null && mAlarmManager != null) {
+            logd("cancelRefreshAlarm: subId=" + subId);
+            mAlarmManager.cancel(listener);
+        }
     }
 
     private static String cmdToString(int cmd) {
