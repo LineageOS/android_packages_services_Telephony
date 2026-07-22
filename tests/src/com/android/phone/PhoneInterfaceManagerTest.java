@@ -267,13 +267,11 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
         mPhoneInterfaceManager.setAppOpsManager(mAppOps);
         when(mPhoneGlobals.getSystemServiceName(AppOpsManager.class)).thenReturn(
                 Context.APP_OPS_SERVICE);
-        when(mPhoneGlobals.getSystemService(AppOpsManager.class)).thenReturn(mAppOps);
         when(mPhoneGlobals.getSystemService(Context.APP_OPS_SERVICE)).thenReturn(mAppOps);
         doNothing().when(mAppOps).checkPackage(anyInt(), anyString());
 
         when(mPhoneGlobals.getSystemServiceName(AudioManager.class)).thenReturn(
                 Context.AUDIO_SERVICE);
-        when(mPhoneGlobals.getSystemService(AudioManager.class)).thenReturn(mAudioManager);
         when(mPhoneGlobals.getSystemService(Context.AUDIO_SERVICE)).thenReturn(mAudioManager);
         when(mAudioManager.isWiredHeadsetOn()).thenReturn(false);
 
