@@ -38,6 +38,12 @@ import static com.android.internal.telephony.PhoneConstants.PHONE_TYPE_IMS;
 import static com.android.internal.telephony.PhoneConstants.SUBSCRIPTION_KEY;
 import static com.android.internal.telephony.TelephonyStatsLog.RCS_CLIENT_PROVISIONING_STATS__EVENT__CLIENT_PARAMS_SENT;
 import static com.android.internal.telephony.flags.Flags.catServiceCoarseLockDeadlockFix;
+import static com.android.internal.telephony.uicc.UiccConstants.AID_ARAD;
+import static com.android.internal.telephony.uicc.UiccConstants.AID_ARAM;
+import static com.android.internal.telephony.uicc.UiccConstants.AID_DEFAULT;
+import static com.android.internal.telephony.uicc.UiccConstants.AID_ISD;
+import static com.android.internal.telephony.uicc.UiccConstants.AID_ISDR;
+import static com.android.internal.telephony.uicc.UiccConstants.AID_PKCS15;
 
 import android.Manifest;
 import android.Manifest.permission;
@@ -268,6 +274,7 @@ import com.android.internal.telephony.uicc.UiccController;
 import com.android.internal.telephony.uicc.UiccPort;
 import com.android.internal.telephony.uicc.UiccProfile;
 import com.android.internal.telephony.uicc.UiccSlot;
+import com.android.internal.telephony.uicc.euicc.EuiccCard;
 import com.android.internal.telephony.util.LocaleUtils;
 import com.android.internal.telephony.util.TelephonyUtils;
 import com.android.internal.telephony.util.VoicemailNotificationSettingsUtil;
@@ -471,9 +478,6 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
 
     // String to store multi SIM allowed
     private static final String PREF_MULTI_SIM_RESTRICTED = "multisim_restricted";
-
-    // The AID of ISD-R.
-    private static final String ISDR_AID = "A0000005591010FFFFFFFF8900000100";
 
     private NetworkScanRequestTracker mNetworkScanRequestTracker;
 
@@ -845,6 +849,24 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
                                 IccOpenLogicalChannelResponse.STATUS_MISSING_RESOURCE, null);
                         notifyRequester(request);
                     } else {
+                        Phone phone =
+                                getPhoneFromValidIccLogicalChannelRequest(
+                                        openChannelRequest, "CMD_OPEN_CHANNEL");
+                        try {
+                            enforceAidAccess(
+                                    phone,
+                                    openChannelRequest.aid,
+                                    openChannelRequest.callingPackage,
+                                    false);
+                        } catch (SecurityException se) {
+                            request.result =
+                                    new IccOpenLogicalChannelResponse(
+                                            -1,
+                                            IccOpenLogicalChannelResponse.STATUS_MISSING_RESOURCE,
+                                            null);
+                            notifyRequester(request);
+                            break;
+                        }
                         onCompleted = obtainMessage(EVENT_OPEN_CHANNEL_DONE, request);
                         uiccPort.iccOpenLogicalChannel(openChannelRequest.aid,
                                 openChannelRequest.p2, onCompleted);
@@ -4045,6 +4067,26 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
     }
 
     /**
+     * Make sure the specified calling package has the MODIFY_PHONE_STATE permission.
+     *
+     * @throws SecurityException if the package does not have the required permission
+     */
+    void enforceModifyPermission(@Nullable String callingPackage) {
+        if (callingPackage == null) {
+            enforceModifyPermission();
+            return;
+        }
+        if (mPackageManager.checkPermission(
+                        android.Manifest.permission.MODIFY_PHONE_STATE, callingPackage)
+                != PackageManager.PERMISSION_GRANTED) {
+            throw new SecurityException(
+                    "Calling package "
+                            + callingPackage
+                            + " does not have MODIFY_PHONE_STATE permission.");
+        }
+    }
+
+    /**
      * Make sure the caller has the READ_PHONE_STATE permission.
      *
      * @throws SecurityException if the caller does not have the required permission
@@ -5895,6 +5937,8 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
     @Override
     public IccOpenLogicalChannelResponse iccOpenLogicalChannel(
             @NonNull IccLogicalChannelRequest request) {
+        Objects.requireNonNull(request, "request must not be null");
+        Objects.requireNonNull(request.callingPackage, "callingPackage must not be null");
 
         Phone phone = getPhoneFromValidIccLogicalChannelRequest(request,
                 /*message=*/ "iccOpenLogicalChannel");
@@ -5909,7 +5953,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
         return iccOpenLogicalChannelWithPermission(phone, request);
     }
 
-    private Phone getPhoneFromValidIccLogicalChannelRequest(
+    private @NonNull Phone getPhoneFromValidIccLogicalChannelRequest(
             @NonNull IccLogicalChannelRequest request, String message) {
         Phone phone;
         if (request.subId != SubscriptionManager.INVALID_SUBSCRIPTION_ID) {
@@ -5922,17 +5966,16 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
         } else {
             throw new IllegalArgumentException("Both subId and slotIndex in request are invalid.");
         }
+        if (phone == null) throw new IllegalStateException("Phone is null: " + request);
         return phone;
     }
 
-    private IccOpenLogicalChannelResponse iccOpenLogicalChannelWithPermission(Phone phone,
-            IccLogicalChannelRequest channelRequest) {
+    private IccOpenLogicalChannelResponse iccOpenLogicalChannelWithPermission(
+            @NonNull Phone phone, @NonNull IccLogicalChannelRequest channelRequest) {
+        if (channelRequest.aid == null) channelRequest.aid = AID_DEFAULT;
+        enforceAidAccess(phone, channelRequest.aid, channelRequest.callingPackage, false);
         final long identity = Binder.clearCallingIdentity();
         try {
-            if (isTargetingIsdr(channelRequest.aid)) {
-                // Only allows LPA to open logical channel to ISD-R.
-                enforceLpaAccessForIsdr(channelRequest.callingPackage, 0);
-            }
 
             IccOpenLogicalChannelResponse response = (IccOpenLogicalChannelResponse) sendRequest(
                     CMD_OPEN_CHANNEL, channelRequest, phone, null /* workSource */);
@@ -5991,10 +6034,12 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
     }
 
     @Override
-    public String iccTransmitApduLogicalChannel(int subId, int channel, int cla,
-            int command, int p1, int p2, int p3, String data) {
+    public String iccTransmitApduLogicalChannel(int subId, String callingPackage, int channel,
+            int cla, int command, int p1, int p2, int p3, String data) {
+        Objects.requireNonNull(callingPackage, "callingPackage must not be null");
         TelephonyPermissions.enforceCallingOrSelfModifyPermissionOrCarrierPrivilege(
                 mApp, subId, "iccTransmitApduLogicalChannel");
+        mAppOps.checkPackage(Binder.getCallingUid(), callingPackage);
 
         enforceTelephonyFeatureWithException(getCurrentPackageName(),
                 PackageManager.FEATURE_TELEPHONY_SUBSCRIPTION, "iccTransmitApduLogicalChannel");
@@ -6004,14 +6049,17 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
                     + " cla=" + cla + " cmd=" + command + " p1=" + p1 + " p2=" + p2 + " p3="
                     + p3 + " data=" + data);
         }
-        return iccTransmitApduLogicalChannelWithPermission(getPhoneFromSubId(subId), channel, cla,
-                command, p1, p2, p3, data);
+        return iccTransmitApduLogicalChannelWithPermission(getPhoneFromSubId(subId),
+                callingPackage, channel, cla, command, p1, p2, p3, data);
     }
 
     @Override
-    public String iccTransmitApduLogicalChannelByPort(int slotIndex, int portIndex, int channel,
-            int cla, int command, int p1, int p2, int p3, String data) {
+    public String iccTransmitApduLogicalChannelByPort(int slotIndex, int portIndex,
+            String callingPackage, int channel, int cla, int command, int p1, int p2, int p3,
+            String data) {
+        Objects.requireNonNull(callingPackage, "callingPackage must not be null");
         enforceModifyPermission();
+        mAppOps.checkPackage(Binder.getCallingUid(), callingPackage);
 
         enforceTelephonyFeatureWithException(getCurrentPackageName(),
                 PackageManager.FEATURE_TELEPHONY_SUBSCRIPTION,
@@ -6023,58 +6071,26 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
                     + p1 + " p2=" + p2 + " p3=" + p3 + " data=" + data);
         }
         return iccTransmitApduLogicalChannelWithPermission(
-                getPhoneFromSlotPortIndexOrThrowException(slotIndex, portIndex), channel, cla,
-                command, p1, p2, p3, data);
+                getPhoneFromSlotPortIndexOrThrowException(slotIndex, portIndex), callingPackage,
+                channel, cla, command, p1, p2, p3, data);
     }
 
-    private boolean isTargetingIsdr(String aid) {
-        if (TextUtils.isEmpty(aid)) {
-            return false;
+    private String iccTransmitApduLogicalChannelWithPermission(
+            @NonNull Phone phone,
+            @NonNull String callingPackage,
+            int channel,
+            int cla,
+            int command,
+            int p1,
+            int p2,
+            int p3,
+            String data) {
+        if ((command & 0xFF) == SELECT_COMMAND && (p1 & 0xFF) == SELECT_P1) {
+            if (data == null) data = AID_DEFAULT;
+            enforceAidAccess(phone, data, callingPackage, true);
         }
-        String normalizedAid = aid.toUpperCase(Locale.ROOT);
-        return normalizedAid.startsWith(ISDR_AID) || ISDR_AID.startsWith(normalizedAid);
-    }
-
-    private void enforceLpaAccessForIsdr(String callingPackage, int callingUid) {
-        ComponentInfo bestComponent = EuiccConnector.findBestComponent(getDefaultPhone()
-                .getContext().getPackageManager());
-        if (bestComponent == null) {
-            loge("LPA component not found.");
-            throw new SecurityException("LPA component not found.");
-        }
-
-        boolean isLpa = false;
-        if (callingPackage != null) {
-            isLpa = TextUtils.equals(callingPackage, bestComponent.packageName);
-        } else {
-            String[] packages = getDefaultPhone().getContext().getPackageManager()
-                    .getPackagesForUid(callingUid);
-            if (packages != null) {
-                for (String pkg : packages) {
-                    if (TextUtils.equals(pkg, bestComponent.packageName)) {
-                        isLpa = true;
-                        break;
-                    }
-                }
-            }
-        }
-
-        if (!isLpa) {
-            loge("The calling package/UID is not allowed to access ISD-R.");
-            throw new SecurityException("The calling package/UID is not allowed to access ISD-R.");
-        }
-    }
-
-    private String iccTransmitApduLogicalChannelWithPermission(Phone phone, int channel, int cla,
-            int command, int p1, int p2, int p3, String data) {
-        final int callingUid = Binder.getCallingUid();
         final long identity = Binder.clearCallingIdentity();
         try {
-            if ((command & 0xFF) == SELECT_COMMAND && (p1 & 0xFF) == SELECT_P1
-                    && isTargetingIsdr(data)) {
-                // Only allows LPA to select ISD-R.
-                enforceLpaAccessForIsdr(null, callingUid);
-            }
 
             if (channel <= 0 || channel >= 256) {
                 return "6881";  // STATUS_CHANNEL_NOT_SUPPORTED
@@ -6100,6 +6116,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
     @Override
     public String iccTransmitApduBasicChannel(int subId, String callingPackage, int cla,
             int command, int p1, int p2, int p3, String data) {
+        Objects.requireNonNull(callingPackage, "callingPackage must not be null");
         TelephonyPermissions.enforceCallingOrSelfModifyPermissionOrCarrierPrivilege(
                 mApp, subId, "iccTransmitApduBasicChannel");
         mAppOps.checkPackage(Binder.getCallingUid(), callingPackage);
@@ -6118,6 +6135,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
     @Override
     public String iccTransmitApduBasicChannelByPort(int slotIndex, int portIndex,
             String callingPackage, int cla, int command, int p1, int p2, int p3, String data) {
+        Objects.requireNonNull(callingPackage, "callingPackage must not be null");
         enforceModifyPermission();
         mAppOps.checkPackage(Binder.getCallingUid(), callingPackage);
 
@@ -6136,15 +6154,21 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
     }
 
     // open APDU basic channel assuming the caller has sufficient permissions
-    private String iccTransmitApduBasicChannelWithPermission(Phone phone, String callingPackage,
-            int cla, int command, int p1, int p2, int p3, String data) {
+    private String iccTransmitApduBasicChannelWithPermission(
+            @NonNull Phone phone,
+            @NonNull String callingPackage,
+            int cla,
+            int command,
+            int p1,
+            int p2,
+            int p3,
+            String data) {
+        if ((command & 0xFF) == SELECT_COMMAND && (p1 & 0xFF) == SELECT_P1) {
+            if (data == null) data = AID_DEFAULT;
+            enforceAidAccess(phone, data, callingPackage, true);
+        }
         final long identity = Binder.clearCallingIdentity();
         try {
-            if ((command & 0xFF) == SELECT_COMMAND && (p1 & 0xFF) == SELECT_P1
-                    && isTargetingIsdr(data)) {
-                // Only allows LPA to select ISD-R.
-                enforceLpaAccessForIsdr(callingPackage, 0);
-            }
 
             IccIoResult response = (IccIoResult) sendRequest(CMD_TRANSMIT_APDU_BASIC_CHANNEL,
                     new IccAPDUArgument(0, cla, command, p1, p2, p3, data), phone,
@@ -13302,10 +13326,14 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
             Log.d(LOG_TAG, "requestEnableSatelliteStatus: subId=" + subId
                     + ", connectType=" + connectType);
             if (mFeatureFlags.satelliteUpsell26q4()) {
-                Log.d(LOG_TAG, "requestEnableSatelliteStatus: delegating to SatelliteEnablementController"
-                        + " (satelliteUpsell26q4 enabled) for subId=" + subId
-                        + ", connectType=" + SatelliteServiceUtils
-                                .carrierRoamingNtnConnectTypeToString(connectType));
+                Log.d(
+                        LOG_TAG,
+                        "requestEnableSatelliteStatus: delegating to SatelliteEnablementController"
+                                + " (satelliteUpsell26q4 enabled) for subId="
+                                + subId
+                                + ", connectType="
+                                + SatelliteServiceUtils.carrierRoamingNtnConnectTypeToString(
+                                        connectType));
                 SatelliteEnablementController enablementController =
                         SatelliteEnablementController.getInstance();
                 if (enablementController != null) {
@@ -13316,7 +13344,9 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
                     bundle.putParcelable(SatelliteManager.KEY_ENABLE_RESPONSE, enableResponse);
                     result.send(SatelliteManager.SATELLITE_RESULT_SUCCESS, bundle);
                 } else {
-                    Log.e(LOG_TAG, "requestEnableSatelliteStatus: SatelliteEnablementController is null");
+                    Log.e(
+                            LOG_TAG,
+                            "requestEnableSatelliteStatus: SatelliteEnablementController is null");
                     result.send(SatelliteManager.SATELLITE_RESULT_INVALID_TELEPHONY_STATE, null);
                 }
                 return;
@@ -15988,6 +16018,74 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
                 return List.of();
             }
             return mRoleManager.getRoleHoldersAsUser(roleName, userHandle);
+        }
+    }
+
+    private boolean isLpa(@NonNull String callingPackage) {
+        ComponentInfo bestComponent = EuiccConnector.findBestComponent(
+                getDefaultPhone().getContext().getPackageManager());
+        return bestComponent != null
+                && TextUtils.equals(callingPackage, bestComponent.packageName);
+    }
+
+    /**
+     * Verifies whether the specified {@link Phone} corresponds to an eUICC port that is currently
+     * in unprovisioned or platform management mode (i.e. no active telecom profile ISD-P is
+     * loaded).
+     */
+    private static boolean isUnprovisionedOrPlatformModeEuicc(@NonNull Phone phone) {
+        UiccSlot slot = UiccController.getInstance().getUiccSlotForPhone(phone.getPhoneId());
+        boolean isEuicc =
+                (slot != null && slot.isEuicc()) || (phone.getUiccCard() instanceof EuiccCard);
+        if (!isEuicc) return false;
+
+        IccCard iccCard = phone.getIccCard();
+        return iccCard == null || iccCard.isEmptyProfile();
+    }
+
+    private void enforceAidAccess(
+            @NonNull Phone phone,
+            @NonNull String aid,
+            @NonNull String callingPackage,
+            boolean isSelect) {
+        String formattedAid = IccUtils.getFormattedAid(aid);
+        String action = isSelect ? "select" : "access";
+        switch (formattedAid) {
+            case AID_ISDR -> {
+                if (!isLpa(callingPackage)) {
+                    throw new SecurityException(
+                            "The calling package is not allowed to " + action + " ISD-R.");
+                }
+            }
+            case AID_DEFAULT -> {
+                // AID_DEFAULT ("") represents implicit selection of the Master File (MF).
+                // On a physical SIM or an eUICC with an active telecom profile (ISD-P) loaded,
+                // AID_DEFAULT accesses the Profile Master File where subscriber EFs reside.
+                // On an unprovisioned or platform-mode eUICC (no active ISD-P), AID_DEFAULT
+                // accesses the eUICC Platform / Root OS (ECASD/ISD-R). Strictly require permission
+                // in platform mode:
+                if (isUnprovisionedOrPlatformModeEuicc(phone)) {
+                    try {
+                        enforceModifyPermission(callingPackage);
+                    } catch (SecurityException e) {
+                        throw new SecurityException(
+                                "Access to default AID on an unprovisioned eUICC (Platform Root /"
+                                        + " ECASD) requires MODIFY_PHONE_STATE.");
+                    }
+                }
+            }
+            case AID_ISD, AID_ARAM, AID_ARAD, AID_PKCS15 -> {
+                try {
+                    enforceModifyPermission(callingPackage);
+                } catch (SecurityException e) {
+                    throw new SecurityException(
+                            "The calling package is not allowed to "
+                                    + action
+                                    + " "
+                                    + formattedAid
+                                    + " without MODIFY_PHONE_STATE.");
+                }
+            }
         }
     }
 }

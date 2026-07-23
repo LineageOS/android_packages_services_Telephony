@@ -40,6 +40,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.clearInvocations;
@@ -54,6 +55,7 @@ import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
+import android.app.AlarmManager;
 import android.content.Context;
 import android.net.ConnectivityManager;
 import android.net.Network;
@@ -106,6 +108,7 @@ import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 
 import java.lang.reflect.Field;
@@ -154,6 +157,7 @@ public class SatelliteEntitlementControllerTest extends TelephonyTestBase {
     private static final int CMD_RETRY_QUERY_ENTITLEMENT = 2;
     private static final int CMD_SIM_REFRESH = 3;
     private static final int MAX_RETRY_COUNT = 5;
+    @Mock AlarmManager mAlarmManager;
     @Mock CarrierConfigManager mCarrierConfigManager;
     @Mock ConnectivityManager mConnectivityManager;
     @Mock Network mNetwork;
@@ -247,6 +251,11 @@ public class SatelliteEntitlementControllerTest extends TelephonyTestBase {
         doReturn(mConnectivityManager).when(mContext).getSystemService(
                 Context.CONNECTIVITY_SERVICE);
         doReturn(mNetwork).when(mConnectivityManager).getActiveNetwork();
+
+        // AlarmManager Setup
+        doReturn(Context.ALARM_SERVICE).when(mContext).getSystemServiceName(
+                AlarmManager.class);
+        doReturn(mAlarmManager).when(mContext).getSystemService(Context.ALARM_SERVICE);
 
         // Subscription Setup
         doReturn(ACTIVE_SUB_ID).when(mMockSubscriptionManagerService).getActiveSubIdList(true);
@@ -1198,9 +1207,18 @@ public class SatelliteEntitlementControllerTest extends TelephonyTestBase {
         verify(mSatelliteController).onSatelliteEntitlementStatusUpdated(anyInt(), anyBoolean(),
                 anyList(), anyList(), anyMap(), anyMap(), anyMap(), anyMap(), anyList(), any());
 
+        // Capture the refresh alarm listener registered with AlarmManager
+        ArgumentCaptor<AlarmManager.OnAlarmListener> alarmListenerCaptor =
+                ArgumentCaptor.forClass(AlarmManager.OnAlarmListener.class);
+        verify(mAlarmManager).set(
+                eq(AlarmManager.ELAPSED_REALTIME),
+                anyLong(),
+                eq("SatelliteEntitlementController_refresh_alarm_" + SUB_ID),
+                alarmListenerCaptor.capture(),
+                eq(mSatelliteEntitlementController));
         // After move to the refresh time, verify the query started and success.
-        setLastQueryTime(System.currentTimeMillis() - TimeUnit.DAYS.toMillis(1) - 1000);
-        mTestableLooper.moveTimeForward(TimeUnit.DAYS.toMillis(1));
+        setLastQueryTime(0L);
+        alarmListenerCaptor.getValue().onAlarm();
         mTestableLooper.processAllMessages();
 
         verify(mSatelliteEntitlementApi, times(2)).checkEntitlementStatus();
@@ -1456,6 +1474,88 @@ public class SatelliteEntitlementControllerTest extends TelephonyTestBase {
 
         // Verify that the controller eventually accessed the sub list during entitlement query
         verify(mMockSubscriptionManagerService, atLeastOnce()).getActiveSubIdList(true);
+    }
+
+    @Test
+    public void testScheduleRefreshAlarm_AlarmSet() throws Exception {
+        setIsQueryAvailableTrue();
+        doReturn(mSatelliteEntitlementResult).when(
+                mSatelliteEntitlementApi).checkEntitlementStatus();
+        setSatelliteEntitlementResult(SATELLITE_ENTITLEMENT_STATUS_ENABLED, PLMN_ALLOWED_LIST,
+                PLMN_BARRED_LIST, PLMN_DATA_PLAN_LIST, PLMN_ALLOWED_SERVICES_LIST,
+                PLMN_DATA_SERVICE_POLICY_LIST, PLMN_VOICE_SERVICE_POLICY_LIST);
+
+        mSatelliteEntitlementController.handleCmdStartQueryEntitlement(
+                SatelliteConstants.SATELLITE_ENTITLEMENT_QUERY_TRIGGER_UNKNOWN);
+        mTestableLooper.processAllMessages();
+
+        verify(mAlarmManager).set(
+                eq(AlarmManager.ELAPSED_REALTIME),
+                anyLong(),
+                eq("SatelliteEntitlementController_refresh_alarm_" + SUB_ID),
+                any(AlarmManager.OnAlarmListener.class),
+                eq(mSatelliteEntitlementController));
+    }
+
+    @Test
+    public void testRefreshAlarm_OnAlarmFires_TriggersEntitlementQuery() throws Exception {
+        setIsQueryAvailableTrue();
+        doReturn(mSatelliteEntitlementResult).when(
+                mSatelliteEntitlementApi).checkEntitlementStatus();
+        setSatelliteEntitlementResult(SATELLITE_ENTITLEMENT_STATUS_ENABLED, PLMN_ALLOWED_LIST,
+                PLMN_BARRED_LIST, PLMN_DATA_PLAN_LIST, PLMN_ALLOWED_SERVICES_LIST,
+                PLMN_DATA_SERVICE_POLICY_LIST, PLMN_VOICE_SERVICE_POLICY_LIST);
+
+        mSatelliteEntitlementController.handleCmdStartQueryEntitlement(
+                SatelliteConstants.SATELLITE_ENTITLEMENT_QUERY_TRIGGER_UNKNOWN);
+        mTestableLooper.processAllMessages();
+
+        ArgumentCaptor<AlarmManager.OnAlarmListener> alarmListenerCaptor =
+                ArgumentCaptor.forClass(AlarmManager.OnAlarmListener.class);
+        verify(mAlarmManager).set(
+                eq(AlarmManager.ELAPSED_REALTIME),
+                anyLong(),
+                eq("SatelliteEntitlementController_refresh_alarm_" + SUB_ID),
+                alarmListenerCaptor.capture(),
+                eq(mSatelliteEntitlementController));
+
+        clearInvocations(mSatelliteEntitlementApi);
+
+        setLastQueryTime(0L);
+
+        // Trigger onAlarm and verify query is started with refresh timer trigger reason
+        alarmListenerCaptor.getValue().onAlarm();
+        mTestableLooper.processAllMessages();
+
+        verify(mSatelliteEntitlementApi).checkEntitlementStatus();
+    }
+
+    @Test
+    public void testCancelRefreshAlarm_OnResetState() throws Exception {
+        setIsQueryAvailableTrue();
+        doReturn(mSatelliteEntitlementResult).when(
+                mSatelliteEntitlementApi).checkEntitlementStatus();
+        setSatelliteEntitlementResult(SATELLITE_ENTITLEMENT_STATUS_ENABLED, PLMN_ALLOWED_LIST,
+                PLMN_BARRED_LIST, PLMN_DATA_PLAN_LIST, PLMN_ALLOWED_SERVICES_LIST,
+                PLMN_DATA_SERVICE_POLICY_LIST, PLMN_VOICE_SERVICE_POLICY_LIST);
+
+        mSatelliteEntitlementController.handleCmdStartQueryEntitlement(
+                SatelliteConstants.SATELLITE_ENTITLEMENT_QUERY_TRIGGER_UNKNOWN);
+        mTestableLooper.processAllMessages();
+
+        ArgumentCaptor<AlarmManager.OnAlarmListener> alarmListenerCaptor =
+                ArgumentCaptor.forClass(AlarmManager.OnAlarmListener.class);
+        verify(mAlarmManager).set(
+                eq(AlarmManager.ELAPSED_REALTIME),
+                anyLong(),
+                eq("SatelliteEntitlementController_refresh_alarm_" + SUB_ID),
+                alarmListenerCaptor.capture(),
+                eq(mSatelliteEntitlementController));
+
+        mSatelliteEntitlementController.resetSatelliteEntitlementRestrictedReason(SUB_ID);
+        mTestableLooper.processAllMessages();
+
+        verify(mAlarmManager).cancel(eq(alarmListenerCaptor.getValue()));
     }
 
     private void setInternetConnected(boolean connected) {

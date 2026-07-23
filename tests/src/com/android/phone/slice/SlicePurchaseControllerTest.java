@@ -798,6 +798,29 @@ public class SlicePurchaseControllerTest extends TelephonyTestBase {
         assertTrue(mSlicePurchaseController.isSlicingConfigActive(capability));
     }
 
+    @Test
+    public void testIsSlicingConfigActive_nullOsAppId_returnsFalse() {
+        int capability = TelephonyManager.PREMIUM_CAPABILITY_PRIORITIZE_LATENCY;
+        NetworkSliceInfo sliceInfo = createNetworkSliceInfo(
+                getRandomSliceServiceType(capability), true);
+
+        TrafficDescriptor nullOsAppIdTd = new TrafficDescriptor.Builder()
+                .setDataNetworkName("test_dnn")
+                .setOsAppId(null)
+                .build();
+
+        RouteSelectionDescriptor routeSelectionDescriptor = createRouteSelectionDescriptor(
+                Collections.singletonList(sliceInfo));
+
+        NetworkSlicingConfig slicingConfig = createNetworkSlicingConfig(
+                Collections.singletonList(sliceInfo),
+                Collections.singletonList(nullOsAppIdTd),
+                Collections.singletonList(routeSelectionDescriptor));
+        mSlicePurchaseController.setSlicingConfig(slicingConfig);
+
+        assertFalse(mSlicePurchaseController.isSlicingConfigActive(capability));
+    }
+
     private void completeSuccessfulPurchase() {
         sendValidPurchaseRequest();
 

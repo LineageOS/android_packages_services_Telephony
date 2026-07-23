@@ -27,7 +27,6 @@ import android.content.Intent;
 import android.os.OutcomeReceiver;
 import android.os.UserHandle;
 import android.os.UserManager;
-import android.security.Flags;
 import android.telephony.SubscriptionInfo;
 import android.telephony.SubscriptionManager;
 import android.telephony.TelephonyManager;
@@ -75,10 +74,6 @@ public class LockscreenRemovalReceiver extends BroadcastReceiver {
         String action = intent.getAction();
         if (!ACTION_USER_LOCKSCREEN_KNOWLEDGE_FACTOR_CHANGED.equals(action)
                 && !ACTION_MAIN_USER_LOCKSCREEN_KNOWLEDGE_FACTOR_CHANGED.equals(action)) {
-            return;
-        }
-
-        if (!Flags.autoSimPinManagement()) {
             return;
         }
 
