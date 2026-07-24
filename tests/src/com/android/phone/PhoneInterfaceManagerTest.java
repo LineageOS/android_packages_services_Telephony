@@ -259,6 +259,7 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
         replaceInstance(SubscriptionManagerService.class, "sInstance", null,
                 mSubscriptionManagerService);
         doReturn(new int[0]).when(mSubscriptionManagerService).getActiveSubIdList(anyBoolean());
+        doReturn(true).when(mSubscriptionManagerService).isActiveSubId(anyInt());
 
         // Some message handlers query these methods on the default phone instance.
         // Make sure they return sensible values and the mPhone mock instance is set
@@ -3745,6 +3746,29 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
         } finally {
             replaceInstance(PhoneFactory.class, "sPhones", null, originalPhones);
         }
+    }
+
+    @Test
+    public void testCarrierPrivileges_inactiveSubId_returnsNoAccessAndSkipsPhone0() {
+        // Explicitly mock the target subId as structurally inactive
+        int inactiveSubId = 999;
+        doReturn(false).when(mSubscriptionManagerService).isActiveSubId(inactiveSubId);
+
+        // Ensure phone 0 would have otherwise granted access if queried
+        CarrierPrivilegesTracker cpt = mock(CarrierPrivilegesTracker.class);
+        doReturn(cpt).when(mPhone).getCarrierPrivilegesTracker();
+        doReturn(TelephonyManager.CARRIER_PRIVILEGE_STATUS_HAS_ACCESS)
+                .when(cpt)
+                .getCarrierPrivilegeStatusForUid(anyInt());
+
+        // Query the inactive SubId
+        int result =
+                mPhoneInterfaceManager.checkCarrierPrivilegesForPackage(
+                        inactiveSubId, "com.example.test");
+
+        // Assert we got NO_ACCESS and CPT was never queried (halting fallback)
+        assertEquals(TelephonyManager.CARRIER_PRIVILEGE_STATUS_NO_ACCESS, result);
+        verify(cpt, never()).getCarrierPrivilegeStatusForUid(anyInt());
     }
 }
 
