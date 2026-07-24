@@ -140,6 +140,8 @@ public final class SimPhonebookProviderTest {
         mMockSubscriptionManager = spy(
                 Objects.requireNonNull(ApplicationProvider.getApplicationContext()
                         .getSystemService(SubscriptionManager.class)));
+        doNothing().when(mMockSubscriptionManager)
+                .addOnSubscriptionsChangedListener(any(), any());
         mIccPhoneBook = new FakeIccPhoneBook();
         mResolver = mProviderRule.getResolver();
 
@@ -1244,11 +1246,7 @@ public final class SimPhonebookProviderTest {
     @Test
     public void subscriptionsChange_callsNotifyChange() {
         // Clear invocations that happened in setUp
-        Mockito.reset(mMockSubscriptionManager);
-        // Stubbing this prevents the spied instance from calling the listener when it is added
-        // which may cause flakiness.
-        doNothing().when(mMockSubscriptionManager)
-                .addOnSubscriptionsChangedListener(any(), any());
+        Mockito.clearInvocations(mMockSubscriptionManager);
         setupSimsWithSubscriptionIds(1);
         mIccPhoneBook.makeAllEfsSupported(1);
         SimPhonebookProvider.ContentNotifier mockNotifier = mock(
@@ -1282,7 +1280,7 @@ public final class SimPhonebookProviderTest {
     @Test
     public void insert_callsNotifyChange() {
         // Clear invocations that happened in setUp
-        Mockito.reset(mMockSubscriptionManager);
+        Mockito.clearInvocations(mMockSubscriptionManager);
         setupSimsWithSubscriptionIds(1);
         mIccPhoneBook.makeAllEfsSupported(1);
         SimPhonebookProvider.ContentNotifier mockNotifier = mock(
@@ -1302,7 +1300,7 @@ public final class SimPhonebookProviderTest {
     @Test
     public void update_callsNotifyChange() {
         // Clear invocations that happened in setUp
-        Mockito.reset(mMockSubscriptionManager);
+        Mockito.clearInvocations(mMockSubscriptionManager);
         setupSimsWithSubscriptionIds(1);
         mIccPhoneBook.addAdnRecord(1, "Initial", "5550101");
         SimPhonebookProvider.ContentNotifier mockNotifier = mock(
@@ -1322,7 +1320,7 @@ public final class SimPhonebookProviderTest {
     @Test
     public void delete_callsNotifyChange() {
         // Clear invocations that happened in setUp
-        Mockito.reset(mMockSubscriptionManager);
+        Mockito.clearInvocations(mMockSubscriptionManager);
         setupSimsWithSubscriptionIds(1);
         mIccPhoneBook.addAdnRecord(1, "Initial", "5550101");
         SimPhonebookProvider.ContentNotifier mockNotifier = mock(
@@ -1653,7 +1651,8 @@ public final class SimPhonebookProviderTest {
                 SubscriptionManager subscriptionManager,
                 IIccPhoneBook iccPhoneBook,
                 ContentNotifier notifier) {
-            setup(resolver, subscriptionManager, iccPhoneBook, notifier, null);
+            setup(resolver, subscriptionManager, iccPhoneBook, notifier,
+                    new Handler(Looper.getMainLooper()));
         }
 
         /**
@@ -1673,6 +1672,7 @@ public final class SimPhonebookProviderTest {
                             .getLocalContentProvider();
             InstrumentationRegistry.getInstrumentation().runOnMainSync(() ->
                     provider.onCreate(subscriptionManager, () -> iccPhoneBook, notifier, handler));
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync();
         }
 
         @Override
