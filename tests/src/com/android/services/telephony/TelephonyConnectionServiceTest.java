@@ -2677,6 +2677,7 @@ public class TelephonyConnectionServiceTest extends TelephonyTestBase {
      * Verifies that DSDA or virtual DSDA-enabled devices will disconnect the existing call when the
      * call extra EXTRA_ANSWERING_DROPS_FG_CALL is set on the incoming call on a different sub.
      */
+    @DisableFlags(Flags.FLAG_DYNAMIC_DROPS_FG_CALL_EXTRA)
     @Test
     @SmallTest
     public void testDisconnectDifferentSubForVirtualDsdaDevice_ifCallExtraSet() {
