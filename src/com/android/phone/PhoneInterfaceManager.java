@@ -50,6 +50,7 @@ import android.Manifest.permission;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
+import android.annotation.UserIdInt;
 import android.app.ActivityManager;
 import android.app.AppOpsManager;
 import android.app.PendingIntent;
@@ -12684,13 +12685,13 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
      * @return true if the operation is succeed, otherwise false.
      */
     @Override
-    public boolean setModemService(String serviceName) {
-        Log.d(LOG_TAG, "setModemService - " + serviceName);
+    public boolean setModemService(String serviceName, @UserIdInt int userId) {
+        Log.d(LOG_TAG, "setModemService - " + serviceName + " for user " + userId);
         TelephonyPermissions.enforceShellOnly(Binder.getCallingUid(), "setModemService");
         TelephonyPermissions.enforceCallingOrSelfModifyPermissionOrCarrierPrivilege(mApp,
                 SubscriptionManager.INVALID_SUBSCRIPTION_ID,
                 "setModemService");
-        return mPhoneConfigurationManager.setModemService(serviceName);
+        return mPhoneConfigurationManager.setModemService(serviceName, userId);
     }
 
     /**
