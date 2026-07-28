@@ -633,7 +633,7 @@
             androidprv:systemUserOnly="true"
             android:permission="android.permission.ACCESS_KEYGUARD_SECURE_STORAGE">
             <intent-filter>
-                <action android:name="android.intent.action.USER_LOCKSCREEN_KNOWLEDGE_FACTOR_CHANGED"/>
+                <action android:name="com.android.internal.action.USER_LOCKSCREEN_KNOWLEDGE_FACTOR_CHANGED"/>
                 <action android:name="android.intent.action.MAIN_USER_LOCKSCREEN_KNOWLEDGE_FACTOR_CHANGED"/>
             </intent-filter>
         </receiver>
