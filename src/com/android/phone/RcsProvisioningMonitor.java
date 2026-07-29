@@ -64,7 +64,9 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executor;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Class to monitor RCS Provisioning Status
@@ -80,7 +82,6 @@ public class RcsProvisioningMonitor {
     private static final int EVENT_RECONFIG_REQUEST = 5;
     private static final int EVENT_DEVICE_CONFIG_OVERRIDE = 6;
     private static final int EVENT_CARRIER_CONFIG_OVERRIDE = 7;
-    private static final int EVENT_RESET = 8;
     private static final int EVENT_FEATURE_ENABLED_OVERRIDE = 9;
     private static final int EVENT_INITIALIZE = 10;
 
@@ -207,9 +208,6 @@ public class RcsProvisioningMonitor {
                     if (!booleanEquals(carrierEnabledOverride, carrierEnabled)) {
                         onCarrierConfigChange();
                     }
-                    break;
-                case EVENT_RESET:
-                    reset();
                     break;
                 case EVENT_INITIALIZE:
                     onInitialize();
@@ -661,7 +659,35 @@ public class RcsProvisioningMonitor {
         logv("setTestModeEnabled as " + enabled);
         if (mTestModeEnabled != enabled) {
             mTestModeEnabled = enabled;
-            mHandler.sendMessage(mHandler.obtainMessage(EVENT_RESET));
+
+            if (Looper.myLooper() == mHandler.getLooper()) {
+                reset();
+                return;
+            }
+
+            CountDownLatch latch = new CountDownLatch(1);
+
+            boolean posted = mHandler.post(() -> {
+                try {
+                    reset();
+                } finally {
+                    latch.countDown();
+                }
+            });
+
+            if (!posted) {
+                loge("setTestModeEnabled: failed to post reset");
+                return;
+            }
+
+            try {
+                if (!latch.await(5, TimeUnit.SECONDS)) {
+                    loge("setTestModeEnabled: timeout waiting for reset");
+                }
+            } catch (InterruptedException e) {
+                loge("setTestModeEnabled: interrupted waiting for reset");
+                Thread.currentThread().interrupt();
+            }
         }
     }
 
