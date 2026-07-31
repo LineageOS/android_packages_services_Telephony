@@ -77,6 +77,7 @@ import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.content.pm.ServiceInfo;
 import android.content.res.Resources;
+import android.media.AudioManager;
 import android.os.AsyncResult;
 import android.os.Bundle;
 import android.os.Message;
@@ -157,6 +158,7 @@ import java.lang.reflect.Modifier;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -191,7 +193,7 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
     @Mock
     private AppOpsManager mAppOps;
     @Mock
-    private android.media.AudioManager mAudioManager;
+    private AudioManager mAudioManager;
     @Mock
     private SatelliteController mSatelliteController;
     @Mock
@@ -272,14 +274,11 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
         mPhoneInterfaceManager.setAppOpsManager(mAppOps);
         when(mPhoneGlobals.getSystemServiceName(AppOpsManager.class)).thenReturn(
                 Context.APP_OPS_SERVICE);
-        when(mPhoneGlobals.getSystemService(AppOpsManager.class)).thenReturn(mAppOps);
         when(mPhoneGlobals.getSystemService(Context.APP_OPS_SERVICE)).thenReturn(mAppOps);
         doNothing().when(mAppOps).checkPackage(anyInt(), anyString());
 
-        when(mPhoneGlobals.getSystemServiceName(android.media.AudioManager.class)).thenReturn(
+        when(mPhoneGlobals.getSystemServiceName(AudioManager.class)).thenReturn(
                 Context.AUDIO_SERVICE);
-        when(mPhoneGlobals.getSystemService(android.media.AudioManager.class)).thenReturn(
-                mAudioManager);
         when(mPhoneGlobals.getSystemService(Context.AUDIO_SERVICE)).thenReturn(mAudioManager);
         when(mAudioManager.isWiredHeadsetOn()).thenReturn(false);
 
@@ -2128,7 +2127,7 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
 
         doReturn(new String[] {sDebugPackageName})
                 .when(mPackageManager)
-                .getPackagesForUid(android.os.Process.myUid());
+                .getPackagesForUid(Process.myUid());
     }
 
     private void mockOpenLogicalChannel(int channelId, byte[] selectResponse, Throwable exception) {
@@ -2506,7 +2505,7 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
     }
 
     @Test
-    @EnableFlags(com.android.internal.telephony.flags.Flags.FLAG_RADIO_POWER_RACE_FIX)
+    @EnableFlags(Flags.FLAG_RADIO_POWER_RACE_FIX)
     public void testSetRadioPowerForReason_bridgesToMainThreadHandler() {
         mPhoneInterfaceManager.setFeatureFlags(mFeatureFlags);
         doReturn(true).when(mFeatureFlags).radioPowerRaceFix();
@@ -2523,14 +2522,14 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
     }
 
     @Test
-    @EnableFlags(com.android.internal.telephony.flags.Flags.FLAG_RADIO_POWER_RACE_FIX)
+    @EnableFlags(Flags.FLAG_RADIO_POWER_RACE_FIX)
     public void testSetRadioPowerForReason_asyncBridge() throws Exception {
         mPhoneInterfaceManager.setFeatureFlags(mFeatureFlags);
         doReturn(true).when(mFeatureFlags).radioPowerRaceFix();
         doNothing().when(mPhoneInterfaceManager).enforceModifyPermission();
 
-        java.util.concurrent.CompletableFuture<Boolean> future =
-                java.util.concurrent.CompletableFuture.supplyAsync(() ->
+        CompletableFuture<Boolean> future =
+                CompletableFuture.supplyAsync(() ->
                         mPhoneInterfaceManager.requestRadioPowerOffForReason(
                                 SubscriptionManager.INVALID_SUBSCRIPTION_ID,
                                 TelephonyManager.RADIO_POWER_REASON_THERMAL));
