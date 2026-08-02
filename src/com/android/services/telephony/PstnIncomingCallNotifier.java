@@ -30,6 +30,7 @@ import android.telephony.ims.ImsCallProfile;
 import android.text.TextUtils;
 
 import com.android.ims.ImsCall;
+import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.telephony.Call;
 import com.android.internal.telephony.CallStateException;
 import com.android.internal.telephony.Connection;
@@ -303,10 +304,15 @@ final class PstnIncomingCallNotifier {
         }
     }
 
+    private void sendIncomingCallIntent(Connection connection) {
+        sendIncomingCallIntent(connection, findCorrectPhoneAccountHandle());
+    }
+
     /**
      * Sends the incoming call intent to telecom.
      */
-    private void sendIncomingCallIntent(Connection connection) {
+    @VisibleForTesting
+    void sendIncomingCallIntent(Connection connection, PhoneAccountHandle handle) {
         Bundle extras = new Bundle();
         if (connection.getNumberPresentation() == TelecomManager.PRESENTATION_ALLOWED &&
                 !TextUtils.isEmpty(connection.getAddress())) {
@@ -349,15 +355,26 @@ final class PstnIncomingCallNotifier {
                             imsCallProfile.getCallExtra(ImsCallProfile.EXTRA_CALL_SUBJECT));
                     extras.putParcelable(TelecomManager.EXTRA_LOCATION,
                             imsCallProfile.getCallExtraParcelable(ImsCallProfile.EXTRA_LOCATION));
+
                     if (!TextUtils.isEmpty(
                             imsCallProfile.getCallExtra(ImsCallProfile.EXTRA_PICTURE_URL))) {
                         extras.putBoolean(TelecomManager.EXTRA_HAS_PICTURE, true);
+                    }
+
+                    if (Flags.propagateSipInviteExtrasSynchronously()) {
+                        String sipInviteFields = imsCallProfile.getCallExtra(
+                                ImsCallProfile.EXTRA_ADDITIONAL_SIP_INVITE_FIELDS);
+                        if (!TextUtils.isEmpty(sipInviteFields)) {
+                            Log.i(this, "sendIncomingCallIntent: synchronizing EXTRA_SIP_INVITE "
+                                    + "into ConnectionRequest extras.");
+                            extras.putString(android.telecom.Connection.EXTRA_SIP_INVITE,
+                                    sipInviteFields);
+                        }
                     }
                 }
             }
         }
 
-        PhoneAccountHandle handle = findCorrectPhoneAccountHandle();
         if (handle == null) {
             try {
                 connection.hangup();
