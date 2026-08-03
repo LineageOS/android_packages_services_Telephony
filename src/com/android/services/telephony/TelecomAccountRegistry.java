@@ -502,9 +502,7 @@ public class TelecomAccountRegistry {
                 extras.putAll(getPhoneAccountExtras());
             }
 
-            if (Flags.supportLowBatteryAlert()) {
-                extras.putAll(getExtrasForLowBatteryAlert());
-            }
+            extras.putAll(getExtrasForLowBatteryAlert());
 
             if (mIsAdhocConfCapable && isCarrierAdhocConferenceCallSupported()) {
                 // If there is an active conference call, disable adhoc conference capability.
