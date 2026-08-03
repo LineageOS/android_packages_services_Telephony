@@ -361,7 +361,6 @@ public class TelecomAccountRegistryTest extends TelephonyTestBase {
 
     @Test
     public void lowBatteryAlert_validConfig_extrasSet() {
-        // This test assumes Flags.supportLowBatteryAlert() is true.
         PersistableBundle bundle = new PersistableBundle();
         bundle.putInt(CarrierConfigManager.KEY_LOW_BATTERY_ALERT_INTERVAL_INT, 30);
         bundle.putInt(CarrierConfigManager.KEY_LOW_BATTERY_ALERT_THRESHOLD_INT, 15);
@@ -380,7 +379,6 @@ public class TelecomAccountRegistryTest extends TelephonyTestBase {
 
     @Test
     public void lowBatteryAlert_intervalDisabled_extrasNotSet() {
-        // This test assumes Flags.supportLowBatteryAlert() is true.
         PersistableBundle bundle = new PersistableBundle();
         bundle.putInt(CarrierConfigManager.KEY_LOW_BATTERY_ALERT_INTERVAL_INT,
                 PhoneAccount.LOW_BATTERY_ALERT_DISABLED);
@@ -400,7 +398,6 @@ public class TelecomAccountRegistryTest extends TelephonyTestBase {
 
     @Test
     public void lowBatteryAlert_thresholdDisabled_extrasNotSet() {
-        // This test assumes Flags.supportLowBatteryAlert() is true.
         PersistableBundle bundle = new PersistableBundle();
         bundle.putInt(CarrierConfigManager.KEY_LOW_BATTERY_ALERT_INTERVAL_INT, 30);
         bundle.putInt(CarrierConfigManager.KEY_LOW_BATTERY_ALERT_THRESHOLD_INT,
@@ -420,7 +417,6 @@ public class TelecomAccountRegistryTest extends TelephonyTestBase {
 
     @Test
     public void lowBatteryAlert_configMissing_extrasNotSet() {
-        // This test assumes Flags.supportLowBatteryAlert() is true.
         // When config is not set, getInt should return the default value, which is
         // LOW_BATTERY_ALERT_DISABLED.
         PersistableBundle bundle = new PersistableBundle();
