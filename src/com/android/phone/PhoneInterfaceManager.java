@@ -3397,33 +3397,11 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
             // Note: intentionally not checking for dialer role here because dialer apps are
             //       supposed to call TelecomManager.placeCall() instead of
             //       TelephonyManager.sendUssdRequest()
-            if (mFeatureFlags.restrictSendUssdRequest()) {
-                String sanitizedUssdRequest = PhoneNumberUtils.stripSeparators(ussdRequest);
-                sanitizedUssdRequest = PhoneNumberUtils.extractNetworkPortion(sanitizedUssdRequest);
-                if (sanitizedUssdRequest != null && MmiCodeUtil.CALL_FORWARDING_KEY.equals(
-                        MmiCodeUtil.getSuppServiceKey(sanitizedUssdRequest))) {
-                    String mmiAction = MmiCodeUtil.getMmiCodeAction(sanitizedUssdRequest);
-                    if (!MmiCodeUtil.ACTION_DEACTIVATE.equals(mmiAction)
-                            && !MmiCodeUtil.ACTION_INTERROGATE.equals(mmiAction)
-                            && !MmiCodeUtil.ACTION_ERASURE.equals(mmiAction)) {
-                        if (!(isCarrierPrivilegeApp(subId)
-                                || isSystemApp(userHandle, callingPackage)
-                                || isCallScreeningApp(userHandle, callingPackage)
-                                || isDevicePolicyManagementApp(userHandle, callingPackage)
-                                || isFullyManagedDevice())) {
-                            Rlog.w(LOG_TAG, "handleUssdRequest: not allowed to send USSD request.");
-                            UssdResponse response = new UssdResponse(ussdRequest, null);
-                            Bundle returnData = new Bundle();
-                            returnData.putParcelable(TelephonyManager.USSD_RESPONSE, response);
-                            wrappedCallback.send(TelephonyManager.USSD_ERROR_NOT_ALLOWED,
-                                    returnData);
-                            logUssdRequestOutcome(callingUid,
-                                    TelephonyStatsLog
-                                            .USSD_REQUEST_REPORTED__OUTCOME__OUTCOME_ERROR_NOT_ALLOWED);
-                            return;
-                        }
-                    }
-                }
+            if (mFeatureFlags.restrictSendUssdRequest()
+                    && shouldRestrictCallForwardingUssd(ussdRequest, subId, userHandle,
+                            callingPackage)) {
+                sendUssdErrorNotAllowed(ussdRequest, wrappedCallback, callingUid);
+                return;
             }
 
             if (!SubscriptionManager.isValidSubscriptionId(subId)) {
@@ -3443,6 +3421,48 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
     @VisibleForTesting
     protected void logUssdRequestOutcome(int callingUid, int outcome) {
         TelephonyStatsLog.write(TelephonyStatsLog.USSD_REQUEST_REPORTED, callingUid, outcome);
+    }
+
+    private boolean shouldRestrictCallForwardingUssd(String ussdRequest, int subId,
+            UserHandle userHandle, String callingPackage) {
+        String sanitizedUssdRequest = PhoneNumberUtils.extractNetworkPortion(
+                PhoneNumberUtils.stripSeparators(ussdRequest));
+        if (sanitizedUssdRequest == null) {
+            return false;
+        }
+
+        if (!MmiCodeUtil.CALL_FORWARDING_KEY.equals(
+                MmiCodeUtil.getSuppServiceKey(sanitizedUssdRequest))) {
+            return false;
+        }
+
+        String mmiAction = MmiCodeUtil.getMmiCodeAction(sanitizedUssdRequest);
+        if (MmiCodeUtil.ACTION_DEACTIVATE.equals(mmiAction)
+                || MmiCodeUtil.ACTION_INTERROGATE.equals(mmiAction)
+                || MmiCodeUtil.ACTION_ERASURE.equals(mmiAction)) {
+            return false;
+        }
+
+        if (isCarrierPrivilegeApp(subId)
+                || isSystemApp(userHandle, callingPackage)
+                || isCallScreeningApp(userHandle, callingPackage)
+                || isDevicePolicyManagementApp(userHandle, callingPackage)
+                || isFullyManagedDevice()) {
+            return false;
+        }
+
+        return true;
+    }
+
+    private void sendUssdErrorNotAllowed(String ussdRequest, ResultReceiver callback,
+            int callingUid) {
+        Rlog.w(LOG_TAG, "handleUssdRequest: not allowed to send USSD request.");
+        UssdResponse response = new UssdResponse(ussdRequest, null);
+        Bundle returnData = new Bundle();
+        returnData.putParcelable(TelephonyManager.USSD_RESPONSE, response);
+        callback.send(TelephonyManager.USSD_ERROR_NOT_ALLOWED, returnData);
+        logUssdRequestOutcome(callingUid,
+                TelephonyStatsLog.USSD_REQUEST_REPORTED__OUTCOME__OUTCOME_ERROR_NOT_ALLOWED);
     }
 
     private boolean isCarrierPrivilegeApp(int subId) {
