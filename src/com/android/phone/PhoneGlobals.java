@@ -515,7 +515,7 @@ public class PhoneGlobals extends ContextWrapper {
 
             // Inject telephony component factory if configured using other jars.
             XmlResourceParser parser = getResources().getXml(R.xml.telephony_injection);
-            TelephonyComponentFactory.getInstance().injectTheComponentFactory(parser);
+            TelephonyComponentFactory.getInstance().injectTheComponentFactory(parser, this);
 
             // Create DomainSelectionResolver always, but it MUST be initialized only when
             // the device supports AOSP domain selection architecture and
