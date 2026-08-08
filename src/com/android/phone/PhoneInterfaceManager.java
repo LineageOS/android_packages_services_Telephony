@@ -55,6 +55,7 @@ import android.app.ActivityManager;
 import android.app.AppOpsManager;
 import android.app.PendingIntent;
 import android.app.PropertyInvalidatedCache;
+import android.app.admin.DevicePolicyManager;
 import android.app.compat.CompatChanges;
 import android.app.role.RoleManager;
 import android.compat.annotation.ChangeId;
@@ -3385,42 +3386,24 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
                     "The subscription " + subId + " is not associated " + "with the calling user");
         }
 
-        // Restrict the ability to send call forwarding USSD requests only to:
-        // * Carrier privilege apps
-        // * System apps
-        // * Role holders: call screening and device management apps
-        // Note: deactivation, interrogation, and erasure actions are allowed.
-        // Note: intentionally not checking for dialer role here because dialer apps are supposed to
-        //       call TelecomManager.placeCall() instead of TelephonyManager.sendUssdRequest()
-        if (mFeatureFlags.restrictSendUssdRequest()) {
-            String sanitizedUssdRequest = PhoneNumberUtils.stripSeparators(ussdRequest);
-            sanitizedUssdRequest = PhoneNumberUtils.extractNetworkPortion(sanitizedUssdRequest);
-            if (sanitizedUssdRequest != null && MmiCodeUtil.CALL_FORWARDING_KEY.equals(
-                    MmiCodeUtil.getSuppServiceKey(sanitizedUssdRequest))) {
-                String mmiAction = MmiCodeUtil.getMmiCodeAction(sanitizedUssdRequest);
-                if (!MmiCodeUtil.ACTION_DEACTIVATE.equals(mmiAction)
-                        && !MmiCodeUtil.ACTION_INTERROGATE.equals(mmiAction)
-                        && !MmiCodeUtil.ACTION_ERASURE.equals(mmiAction)) {
-                    if (!(isCarrierPrivilege(subId)
-                            || isSystemApp(userHandle, callingPackage)
-                            || isCallScreening(userHandle, callingPackage)
-                            || isDevicePolicyManagement(userHandle, callingPackage))) {
-                        Rlog.w(LOG_TAG, "handleUssdRequest: not allowed to send USSD request.");
-                        UssdResponse response = new UssdResponse(ussdRequest, null);
-                        Bundle returnData = new Bundle();
-                        returnData.putParcelable(TelephonyManager.USSD_RESPONSE, response);
-                        wrappedCallback.send(TelephonyManager.USSD_ERROR_NOT_ALLOWED, returnData);
-                        logUssdRequestOutcome(callingUid,
-                                TelephonyStatsLog
-                                        .USSD_REQUEST_REPORTED__OUTCOME__OUTCOME_ERROR_NOT_ALLOWED);
-                        return;
-                    }
-                }
-            }
-        }
-
         final long identity = Binder.clearCallingIdentity();
         try {
+            // Restrict the ability to send call forwarding USSD requests only to:
+            // * Carrier privilege apps
+            // * System apps
+            // * Role holders: call screening and device management apps
+            // * Apps on Fully Managed Devices (DO)
+            // Note: deactivation, interrogation, and erasure actions are allowed.
+            // Note: intentionally not checking for dialer role here because dialer apps are
+            //       supposed to call TelecomManager.placeCall() instead of
+            //       TelephonyManager.sendUssdRequest()
+            if (mFeatureFlags.restrictSendUssdRequest()
+                    && shouldRestrictCallForwardingUssd(ussdRequest, subId, userHandle,
+                            callingPackage)) {
+                sendUssdErrorNotAllowed(ussdRequest, wrappedCallback, callingUid);
+                return;
+            }
+
             if (!SubscriptionManager.isValidSubscriptionId(subId)) {
                 return;
             }
@@ -3440,7 +3423,49 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
         TelephonyStatsLog.write(TelephonyStatsLog.USSD_REQUEST_REPORTED, callingUid, outcome);
     }
 
-    private boolean isCarrierPrivilege(int subId) {
+    private boolean shouldRestrictCallForwardingUssd(String ussdRequest, int subId,
+            UserHandle userHandle, String callingPackage) {
+        String sanitizedUssdRequest = PhoneNumberUtils.extractNetworkPortion(
+                PhoneNumberUtils.stripSeparators(ussdRequest));
+        if (sanitizedUssdRequest == null) {
+            return false;
+        }
+
+        if (!MmiCodeUtil.CALL_FORWARDING_KEY.equals(
+                MmiCodeUtil.getSuppServiceKey(sanitizedUssdRequest))) {
+            return false;
+        }
+
+        String mmiAction = MmiCodeUtil.getMmiCodeAction(sanitizedUssdRequest);
+        if (MmiCodeUtil.ACTION_DEACTIVATE.equals(mmiAction)
+                || MmiCodeUtil.ACTION_INTERROGATE.equals(mmiAction)
+                || MmiCodeUtil.ACTION_ERASURE.equals(mmiAction)) {
+            return false;
+        }
+
+        if (isCarrierPrivilegeApp(subId)
+                || isSystemApp(userHandle, callingPackage)
+                || isCallScreeningApp(userHandle, callingPackage)
+                || isDevicePolicyManagementApp(userHandle, callingPackage)
+                || isFullyManagedDevice()) {
+            return false;
+        }
+
+        return true;
+    }
+
+    private void sendUssdErrorNotAllowed(String ussdRequest, ResultReceiver callback,
+            int callingUid) {
+        Rlog.w(LOG_TAG, "handleUssdRequest: not allowed to send USSD request.");
+        UssdResponse response = new UssdResponse(ussdRequest, null);
+        Bundle returnData = new Bundle();
+        returnData.putParcelable(TelephonyManager.USSD_RESPONSE, response);
+        callback.send(TelephonyManager.USSD_ERROR_NOT_ALLOWED, returnData);
+        logUssdRequestOutcome(callingUid,
+                TelephonyStatsLog.USSD_REQUEST_REPORTED__OUTCOME__OUTCOME_ERROR_NOT_ALLOWED);
+    }
+
+    private boolean isCarrierPrivilegeApp(int subId) {
         return getCarrierPrivilegeStatusForUidWithPermission(subId, Binder.getCallingUid())
                 == TelephonyManager.CARRIER_PRIVILEGE_STATUS_HAS_ACCESS;
     }
@@ -3456,16 +3481,28 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
         }
     }
 
-    private boolean isCallScreening(UserHandle userHandle, String packageName) {
+    private boolean isCallScreeningApp(UserHandle userHandle, String packageName) {
         return mRoleManagerAdapter
                 .getRoleHoldersAsUser(RoleManager.ROLE_CALL_SCREENING, userHandle)
                 .contains(packageName);
     }
 
-    private boolean isDevicePolicyManagement(UserHandle userHandle, String packageName) {
+    private boolean isDevicePolicyManagementApp(UserHandle userHandle, String packageName) {
         return mRoleManagerAdapter
                 .getRoleHoldersAsUser(RoleManager.ROLE_DEVICE_POLICY_MANAGEMENT, userHandle)
                 .contains(packageName);
+    }
+
+    private boolean isFullyManagedDevice() {
+        final long identity = Binder.clearCallingIdentity();
+        try {
+            DevicePolicyManager dpm = mApp.getSystemService(DevicePolicyManager.class);
+            // Allows fully managed (DO) single-profile devices but not COPE devices.
+            return dpm != null && dpm.isDeviceManaged()
+                    && !dpm.isOrganizationOwnedDeviceWithManagedProfile();
+        } finally {
+            Binder.restoreCallingIdentity(identity);
+        }
     }
 
     @Override

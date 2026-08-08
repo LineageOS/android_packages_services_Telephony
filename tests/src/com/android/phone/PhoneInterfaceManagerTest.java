@@ -66,6 +66,7 @@ import static org.mockito.Mockito.when;
 import android.Manifest;
 import android.annotation.Nullable;
 import android.app.AppOpsManager;
+import android.app.admin.DevicePolicyManager;
 import android.app.role.RoleManager;
 import android.compat.testing.PlatformCompatChangeRule;
 import android.content.Context;
@@ -198,6 +199,8 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
     private SatelliteController mSatelliteController;
     @Mock
     private PhoneInterfaceManager.RoleManagerAdapter mRoleManagerAdapter;
+    @Mock
+    private DevicePolicyManager mDevicePolicyManager;
 
     @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
     private UiccController mUiccController = null;
@@ -286,6 +289,11 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
         doReturn(List.of())
                 .when(mRoleManagerAdapter)
                 .getRoleHoldersAsUser(anyString(), any(UserHandle.class));
+
+        doReturn(Context.DEVICE_POLICY_SERVICE).when(mPhoneGlobals).getSystemServiceName(
+                eq(DevicePolicyManager.class));
+        doReturn(mDevicePolicyManager).when(mPhoneGlobals).getSystemService(
+                eq(Context.DEVICE_POLICY_SERVICE));
     }
 
     @Test
@@ -1504,7 +1512,7 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
         String ussdRequest = "*121#";
         ResultReceiver callback = mock(ResultReceiver.class);
 
-        // Mock subscription NOT associated with user
+        // Mock subscription NOT associated with user.
         doReturn(false)
                 .when(mSubscriptionManagerService)
                 .isSubscriptionAssociatedWithUser(eq(subId), any(UserHandle.class));
@@ -1523,7 +1531,7 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
         String ussdRequest = "*21*1234567#";
         ResultReceiver callback = mock(ResultReceiver.class);
 
-        // Mock subscription IS associated with user
+        // Mock subscription IS associated with user.
         doReturn(true)
                 .when(mSubscriptionManagerService)
                 .isSubscriptionAssociatedWithUser(eq(subId), any(UserHandle.class));
@@ -1577,6 +1585,9 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
         doReturn(appInfo)
                 .when(mPackageManager)
                 .getApplicationInfoAsUser(eq(sDebugPackageName), anyInt(), any(UserHandle.class));
+
+        // Mock non-managed device.
+        doReturn(false).when(mDevicePolicyManager).isDeviceManaged();
     }
 
     @Test
@@ -1652,7 +1663,7 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
             throws PackageManager.NameNotFoundException {
         prepareHandleUssdRequestTests();
 
-        // Mock caller as a call screening app
+        // Mock caller as a call screening app.
         doReturn(List.of(sDebugPackageName))
                 .when(mRoleManagerAdapter)
                 .getRoleHoldersAsUser(eq(RoleManager.ROLE_CALL_SCREENING), any(UserHandle.class));
@@ -1683,7 +1694,7 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
             throws PackageManager.NameNotFoundException {
         prepareHandleUssdRequestTests();
 
-        // Mock caller as a device policy management app
+        // Mock caller as a device policy management app.
         doReturn(List.of(sDebugPackageName))
                 .when(mRoleManagerAdapter)
                 .getRoleHoldersAsUser(
@@ -1707,6 +1718,65 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
         verify(mPhoneInterfaceManager).logUssdRequestOutcome(
                 anyInt(),
                 eq(TelephonyStatsLog.USSD_REQUEST_REPORTED__OUTCOME__OUTCOME_ALLOWED));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_RESTRICT_SEND_USSD_REQUEST)
+    public void testHandleUssdRequest_CallForwarding_ManagedDeviceDO_Success()
+            throws PackageManager.NameNotFoundException {
+        prepareHandleUssdRequestTests();
+
+        // Mock device is fully managed single-profile (DO).
+        doReturn(true).when(mDevicePolicyManager).isDeviceManaged();
+        doReturn(false).when(mDevicePolicyManager).isOrganizationOwnedDeviceWithManagedProfile();
+
+        String ussdRequest = "*21*1234567#";
+        ResultReceiver callback = mock(ResultReceiver.class);
+
+        // Should not throw SecurityException. It will throw RuntimeException because of deadlock
+        // since we are calling it from the main thread. Reaching that point means the security
+        // check passed.
+        try {
+            mPhoneInterfaceManager.handleUssdRequest(SUB_ID, ussdRequest, callback,
+                    sDebugPackageName);
+        } catch (RuntimeException e) {
+            if (!e.getMessage().contains("deadlock")) {
+                throw e;
+            }
+        }
+
+        verify(mPhoneInterfaceManager).logUssdRequestOutcome(
+                anyInt(),
+                eq(TelephonyStatsLog.USSD_REQUEST_REPORTED__OUTCOME__OUTCOME_ALLOWED));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_RESTRICT_SEND_USSD_REQUEST)
+    public void testHandleUssdRequest_CallForwarding_ManagedDeviceCOPE_NotAllowed()
+            throws PackageManager.NameNotFoundException {
+        prepareHandleUssdRequestTests();
+
+        // Mock device is organization managed with work profile (COPE).
+        doReturn(true).when(mDevicePolicyManager).isDeviceManaged();
+        doReturn(true).when(mDevicePolicyManager).isOrganizationOwnedDeviceWithManagedProfile();
+
+        String ussdRequest = "*21*1234567#";
+        ResultReceiver callback = mock(ResultReceiver.class);
+
+        mPhoneInterfaceManager.handleUssdRequest(SUB_ID, ussdRequest, callback, sDebugPackageName);
+
+        ArgumentCaptor<Bundle> bundleCaptor = ArgumentCaptor.forClass(Bundle.class);
+        verify(callback).send(eq(TelephonyManager.USSD_ERROR_NOT_ALLOWED), bundleCaptor.capture());
+        Bundle bundle = bundleCaptor.getValue();
+        assertNotNull(bundle);
+        UssdResponse response = bundle.getParcelable(
+                TelephonyManager.USSD_RESPONSE, UssdResponse.class);
+        assertNotNull(response);
+        assertEquals(ussdRequest, response.getUssdRequest());
+
+        verify(mPhoneInterfaceManager).logUssdRequestOutcome(
+                anyInt(),
+                eq(TelephonyStatsLog.USSD_REQUEST_REPORTED__OUTCOME__OUTCOME_ERROR_NOT_ALLOWED));
     }
 
     @Test
@@ -1757,7 +1827,8 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
         verify(callback).send(eq(TelephonyManager.USSD_ERROR_NOT_ALLOWED), bundleCaptor.capture());
         Bundle bundle = bundleCaptor.getValue();
         assertNotNull(bundle);
-        UssdResponse response = bundle.getParcelable(TelephonyManager.USSD_RESPONSE);
+        UssdResponse response = bundle.getParcelable(
+                TelephonyManager.USSD_RESPONSE, UssdResponse.class);
         assertNotNull(response);
         assertEquals(ussdRequest, response.getUssdRequest());
 
