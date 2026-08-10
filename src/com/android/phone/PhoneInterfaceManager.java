@@ -7932,13 +7932,20 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
     @Override
     public String[] getMergedSubscriberIds(int subId, String callingPackage,
             String callingFeatureId) {
-        // This API isn't public, so no need to provide a valid subscription ID - we're not worried
-        // about carrier-privileged callers not having access.
-        if (!TelephonyPermissions.checkCallingOrSelfReadPhoneState(
-                mApp, SubscriptionManager.INVALID_SUBSCRIPTION_ID, callingPackage,
-                callingFeatureId, "getMergedSubscriberIds")) {
+        // We require READ_PRIVILEGED_PHONE_STATE or carrier privileges to return IMSIs.
+        if (!TelephonyPermissions.checkCallingOrSelfReadSubscriberIdentifiers(
+                mApp, subId, callingPackage, callingFeatureId, "getMergedSubscriberIds")) {
             return null;
         }
+
+        final int callingUid = Binder.getCallingUid();
+        // Check if caller has READ_PRIVILEGED_PHONE_STATE. We pass reportFailure=false and
+        // INVALID_SUBSCRIPTION_ID so that for callers without privileged access, this check
+        // returns false cleanly instead of throwing a SecurityException or logging to StatsLog.
+        final boolean hasPrivilegedPhoneState = TelephonyPermissions
+                .checkCallingOrSelfReadSubscriberIdentifiers(mApp,
+                        SubscriptionManager.INVALID_SUBSCRIPTION_ID, callingPackage,
+                        callingFeatureId, "getMergedSubscriberIds", false /* reportFailure */);
 
         // Clear calling identity, when calling TelephonyManager, because callerUid must be
         // the process, where TelephonyManager was instantiated.
@@ -7986,6 +7993,25 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
 
             // Second pass, find all subscribers under that line override
             final ArraySet<String> result = new ArraySet<>();
+            // Map ICCIDs to subIds across all subscriptions (active and inactive) prior to
+            // the loop to avoid redundant IPC lookups and properly support inactive SIMs.
+            final Map<String, Integer> iccIdToSubId = new HashMap<>();
+            if (!hasPrivilegedPhoneState) {
+                final SubscriptionManagerService subManagerService =
+                        getSubscriptionManagerService();
+                if (subManagerService != null) {
+                    final List<SubscriptionInfo> subInfos = subManagerService
+                            .getAllSubInfoList(mApp.getOpPackageName(), mApp.getAttributionTag());
+                    if (subInfos != null) {
+                        for (SubscriptionInfo subInfo : subInfos) {
+                            if (!TextUtils.isEmpty(subInfo.getIccId())) {
+                                iccIdToSubId.put(subInfo.getIccId(), subInfo.getSubscriptionId());
+                            }
+                        }
+                    }
+                }
+            }
+
             for (String key : prefs.keySet()) {
                 if (key.startsWith(PREF_CARRIERS_NUMBER_PREFIX)) {
                     final String number = (String) prefs.get(key);
@@ -7994,7 +8020,23 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
                         final String subscriberKey = PREF_CARRIERS_SUBSCRIBER_PREFIX + iccId;
                         final String subscriberId = (String) prefs.get(subscriberKey);
                         if (!TextUtils.isEmpty(subscriberId)) {
-                            result.add(subscriberId);
+                            if (hasPrivilegedPhoneState) {
+                                // Callers with READ_PRIVILEGED_PHONE_STATE are allowed to receive
+                                // all merged subscriber IDs.
+                                result.add(subscriberId);
+                            } else {
+                                // If the caller lacks READ_PRIVILEGED_PHONE_STATE, they are only
+                                // allowed to receive IMSIs for subscriptions where they hold
+                                // carrier privileges. We verify this for each merged subscription.
+                                final Integer targetSubId = iccIdToSubId.get(iccId);
+                                if (targetSubId != null
+                                        && getCarrierPrivilegeStatusForUidWithPermission(
+                                                targetSubId, callingUid)
+                                                == TelephonyManager
+                                                .CARRIER_PRIVILEGE_STATUS_HAS_ACCESS) {
+                                    result.add(subscriberId);
+                                }
+                            }
                         }
                     }
                 }
