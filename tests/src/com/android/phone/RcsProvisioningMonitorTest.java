@@ -731,6 +731,41 @@ public class RcsProvisioningMonitorTest {
 
     @Test
     @SmallTest
+    public void testSetTestModeEnabled_sameThread() throws Exception {
+        createMonitor(1);
+        mHandler.post(() -> {
+            mRcsProvisioningMonitor.setTestModeEnabled(true);
+        });
+        processAllMessages();
+
+        // Verify reset behavior (similar to testTestModeEnabledAndDisabled)
+        verify(mCursor, times(1)).getBlob(anyInt());
+    }
+
+    @Test
+    @SmallTest
+    public void testSetTestModeEnabled_postFails() throws Exception {
+        createMonitor(1);
+        mHandlerThread.quitSafely();
+
+        // Should return early without blocking too long
+        mRcsProvisioningMonitor.setTestModeEnabled(true);
+    }
+
+    @Test
+    @SmallTest
+    public void testSetTestModeEnabled_interrupted() throws Exception {
+        createMonitor(1);
+
+        Thread.currentThread().interrupt();
+        mRcsProvisioningMonitor.setTestModeEnabled(true);
+
+        // Verify interrupt status is maintained
+        assertTrue(Thread.interrupted());
+    }
+
+    @Test
+    @SmallTest
     public void testOverrideCarrierSingleRegistrationEnabled() throws Exception {
         createMonitor(1);
 
