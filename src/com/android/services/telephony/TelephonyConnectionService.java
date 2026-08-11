@@ -2956,6 +2956,7 @@ public class TelephonyConnectionService extends ConnectionService {
                 EmergencyCallDomainSelectionConnection.getSelectionAttributes(
                         phone.getPhoneId(), phone.getSubId(), needToTurnOnRadio,
                         request.getTelecomCallId(), number, isTestEmergencyNumber,
+                        request.isRequestingRtt(),
                         0, null, regResult);
 
         CompletableFuture<Integer> future =
@@ -3265,7 +3266,7 @@ public class TelephonyConnectionService extends ConnectionService {
                     EmergencyCallDomainSelectionConnection.getSelectionAttributes(
                             c.getPhone().getPhoneId(), c.getPhone().getSubId(), false,
                             c.getTelecomCallId(), c.getAddress().getSchemeSpecificPart(),
-                            false, callFailCause, reasonInfo, null);
+                            false, c.isRtt(), callFailCause, reasonInfo, null);
 
             CompletableFuture<Integer> future =
                     mEmergencyCallDomainSelectionConnection.reselectDomain(attr);
@@ -3440,7 +3441,7 @@ public class TelephonyConnectionService extends ConnectionService {
             SelectionAttributes selectionAttributes = NormalCallDomainSelectionConnection
                     .getSelectionAttributes(phone.getPhoneId(), phone.getSubId(),
                             c.getTelecomCallId(), number, VideoProfile.isVideo(videoState),
-                            originalConn.getPreciseDisconnectCause(), reasonInfo);
+                            c.isRtt(), originalConn.getPreciseDisconnectCause(), reasonInfo);
 
             CompletableFuture<Integer> future = mDomainSelectionConnection
                     .reselectDomain(selectionAttributes);
@@ -3648,6 +3649,7 @@ public class TelephonyConnectionService extends ConnectionService {
                                 phone.getSubId(), airplaneMode,
                                 c.getTelecomCallId(),
                                 c.getAddress().getSchemeSpecificPart(), isTestEmergencyNumber,
+                                c.isRtt(),
                                 0, null, mEmergencyStateTracker.getEmergencyRegistrationResult());
 
                 CompletableFuture<Integer> domainFuture =

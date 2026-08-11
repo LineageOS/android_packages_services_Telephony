@@ -2951,7 +2951,7 @@ abstract class TelephonyConnection extends Connection implements Holdable, Commu
     /**
      * Determines if the current connection has RTT enabled.
      */
-    private boolean isRtt() {
+    boolean isRtt() {
         return mOriginalConnection != null
                 && mOriginalConnection.getPhoneType() == PhoneConstants.PHONE_TYPE_IMS
                 && mOriginalConnection instanceof ImsPhoneConnection
