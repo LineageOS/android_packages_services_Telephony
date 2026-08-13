@@ -3399,7 +3399,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
             //       TelephonyManager.sendUssdRequest()
             if (mFeatureFlags.restrictSendUssdRequest()
                     && shouldRestrictCallForwardingUssd(ussdRequest, subId, userHandle,
-                            callingPackage)) {
+                            callingPackage, callingUid)) {
                 sendUssdErrorNotAllowed(ussdRequest, wrappedCallback, callingUid);
                 return;
             }
@@ -3424,7 +3424,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
     }
 
     private boolean shouldRestrictCallForwardingUssd(String ussdRequest, int subId,
-            UserHandle userHandle, String callingPackage) {
+            UserHandle userHandle, String callingPackage, int callingUid) {
         String sanitizedUssdRequest = PhoneNumberUtils.extractNetworkPortion(
                 PhoneNumberUtils.stripSeparators(ussdRequest));
         if (sanitizedUssdRequest == null) {
@@ -3443,7 +3443,7 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
             return false;
         }
 
-        if (isCarrierPrivilegeApp(subId)
+        if (isCarrierPrivilegeApp(subId, callingUid)
                 || isSystemApp(userHandle, callingPackage)
                 || isCallScreeningApp(userHandle, callingPackage)
                 || isDevicePolicyManagementApp(userHandle, callingPackage)
@@ -3465,8 +3465,8 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
                 TelephonyStatsLog.USSD_REQUEST_REPORTED__OUTCOME__OUTCOME_ERROR_NOT_ALLOWED);
     }
 
-    private boolean isCarrierPrivilegeApp(int subId) {
-        return getCarrierPrivilegeStatusForUidWithPermission(subId, Binder.getCallingUid())
+    private boolean isCarrierPrivilegeApp(int subId, int callingUid) {
+        return getCarrierPrivilegeStatusForUidWithPermission(subId, callingUid)
                 == TelephonyManager.CARRIER_PRIVILEGE_STATUS_HAS_ACCESS;
     }
 
@@ -3494,15 +3494,10 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
     }
 
     private boolean isFullyManagedDevice() {
-        final long identity = Binder.clearCallingIdentity();
-        try {
-            DevicePolicyManager dpm = mApp.getSystemService(DevicePolicyManager.class);
-            // Allows fully managed (DO) single-profile devices but not COPE devices.
-            return dpm != null && dpm.isDeviceManaged()
-                    && !dpm.isOrganizationOwnedDeviceWithManagedProfile();
-        } finally {
-            Binder.restoreCallingIdentity(identity);
-        }
+        DevicePolicyManager dpm = mApp.getSystemService(DevicePolicyManager.class);
+        // Allows fully managed (DO) single-profile devices but not COPE devices.
+        return dpm != null && dpm.isDeviceManaged()
+                && !dpm.isOrganizationOwnedDeviceWithManagedProfile();
     }
 
     @Override
