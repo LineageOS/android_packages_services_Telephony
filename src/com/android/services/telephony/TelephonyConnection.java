@@ -2905,6 +2905,11 @@ abstract class TelephonyConnection extends Connection implements Holdable, Commu
                 }
             }
         }
+        //video state have to be the latest before report call ACTIVE
+        if (mOriginalConnection != null && getVideoState() != mOriginalConnection.getVideoState()) {
+            Log.d(this, "video state is changed when ACTIVE: " + mOriginalConnection.getVideoState());
+            setTelephonyVideoState(mOriginalConnection.getVideoState());
+        }
         setTelephonyConnectionActive();
     }
 
