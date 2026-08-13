@@ -94,7 +94,9 @@ import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.preference.PreferenceManager;
 import android.provider.Settings;
+import android.service.carrier.CarrierIdentifier;
 import android.telephony.CarrierConfigManager;
+import android.telephony.CarrierRestrictionRules;
 import android.telephony.ISignalStrengthOutcomeReceiver;
 import android.telephony.IccOpenLogicalChannelResponse;
 import android.telephony.NetworkScanRequest;
@@ -707,12 +709,192 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
      */
     @Test
     public void getCarrierRestrictionStatus() {
-        when(mPhoneInterfaceManager.validateCallerAndGetCarrierIds(anyString())).thenReturn(
-                Collections.singleton(1));
+        doReturn(Collections.singleton(1)).when(
+                mPhoneInterfaceManager).validateCallerAndGetCarrierIds(anyString());
         mPhoneInterfaceManager.getCarrierRestrictionStatus(mIIntegerConsumer,
                 "com.test.package");
         verify(mAppOps).checkPackage(anyInt(), eq("com.test.package"));
     }
+
+    /**
+     * Verify that an empty allowed carrier list does not throw IndexOutOfBoundsException and
+     * correctly returns UNKNOWN when status is UNKNOWN.
+     */
+    @Test
+    public void testGetCarrierRestrictionStatus_emptyAllowedList_noExceptionThrown()
+            throws Exception {
+        doReturn(Collections.singleton(1)).when(
+                mPhoneInterfaceManager).validateCallerAndGetCarrierIds(anyString());
+
+        mPhoneInterfaceManager.getCarrierRestrictionStatus(mIIntegerConsumer, "com.test.package");
+        TestableLooper.get(this).processAllMessages();
+
+        ArgumentCaptor<Message> messageCaptor = ArgumentCaptor.forClass(Message.class);
+        verify(mPhone).getAllowedCarriers(messageCaptor.capture(), any());
+        Message onCompleted = messageCaptor.getValue();
+
+        CarrierRestrictionRules rules = new CarrierRestrictionRules.Builder()
+                .setDefaultCarrierRestriction(
+                        CarrierRestrictionRules.CARRIER_RESTRICTION_DEFAULT_ALLOWED)
+                .setCarrierRestrictionStatus(
+                        TelephonyManager.CARRIER_RESTRICTION_STATUS_UNKNOWN)
+                .setAllowedCarriers(Collections.emptyList())
+                .setExcludedCarriers(Collections.emptyList())
+                .build();
+
+        AsyncResult.forMessage(onCompleted, rules, null);
+        onCompleted.sendToTarget();
+        TestableLooper.get(this).processAllMessages();
+
+        verify(mIIntegerConsumer).accept(
+                TelephonyManager.CARRIER_RESTRICTION_STATUS_UNKNOWN);
+    }
+
+    /**
+     * Verify that explicit status (NOT_RESTRICTED, RESTRICTED, UNKNOWN) is preserved.
+     */
+    @Test
+    public void testGetCarrierRestrictionStatus_preservesExplicitStatus()
+            throws Exception {
+        doReturn(Collections.singleton(1)).when(
+                mPhoneInterfaceManager).validateCallerAndGetCarrierIds(anyString());
+
+        // Test explicit NOT_RESTRICTED
+        mPhoneInterfaceManager.getCarrierRestrictionStatus(mIIntegerConsumer, "com.test.package");
+        TestableLooper.get(this).processAllMessages();
+
+        ArgumentCaptor<Message> messageCaptor = ArgumentCaptor.forClass(Message.class);
+        verify(mPhone).getAllowedCarriers(messageCaptor.capture(), any());
+        Message onCompleted = messageCaptor.getValue();
+
+        CarrierRestrictionRules rulesNotRestricted = new CarrierRestrictionRules.Builder()
+                .setCarrierRestrictionStatus(
+                        TelephonyManager.CARRIER_RESTRICTION_STATUS_NOT_RESTRICTED)
+                .build();
+
+        AsyncResult.forMessage(onCompleted, rulesNotRestricted, null);
+        onCompleted.sendToTarget();
+        TestableLooper.get(this).processAllMessages();
+
+        verify(mIIntegerConsumer).accept(
+                TelephonyManager.CARRIER_RESTRICTION_STATUS_NOT_RESTRICTED);
+
+        // Test explicit RESTRICTED without caller match
+        clearInvocations(mPhone, mIIntegerConsumer);
+        mPhoneInterfaceManager.getCarrierRestrictionStatus(mIIntegerConsumer, "com.test.package");
+        TestableLooper.get(this).processAllMessages();
+
+        verify(mPhone).getAllowedCarriers(messageCaptor.capture(), any());
+        Message onCompleted2 = messageCaptor.getValue();
+
+        CarrierRestrictionRules rulesRestricted = new CarrierRestrictionRules.Builder()
+                .setCarrierRestrictionStatus(
+                        TelephonyManager.CARRIER_RESTRICTION_STATUS_RESTRICTED)
+                .setAllowedCarriers(Collections.emptyList())
+                .build();
+
+        AsyncResult.forMessage(onCompleted2, rulesRestricted, null);
+        onCompleted2.sendToTarget();
+        TestableLooper.get(this).processAllMessages();
+
+        verify(mIIntegerConsumer).accept(
+                TelephonyManager.CARRIER_RESTRICTION_STATUS_RESTRICTED);
+
+        // Test explicit UNKNOWN
+        clearInvocations(mPhone, mIIntegerConsumer);
+        mPhoneInterfaceManager.getCarrierRestrictionStatus(mIIntegerConsumer, "com.test.package");
+        TestableLooper.get(this).processAllMessages();
+
+        verify(mPhone).getAllowedCarriers(messageCaptor.capture(), any());
+        Message onCompleted3 = messageCaptor.getValue();
+
+        CarrierRestrictionRules rulesUnknown = new CarrierRestrictionRules.Builder()
+                .setCarrierRestrictionStatus(
+                        TelephonyManager.CARRIER_RESTRICTION_STATUS_UNKNOWN)
+                .setAllowedCarriers(Collections.emptyList())
+                .build();
+
+        AsyncResult.forMessage(onCompleted3, rulesUnknown, null);
+        onCompleted3.sendToTarget();
+        TestableLooper.get(this).processAllMessages();
+
+        verify(mIIntegerConsumer).accept(
+                TelephonyManager.CARRIER_RESTRICTION_STATUS_UNKNOWN);
+    }
+
+    /**
+     * Verify that when device is RESTRICTED and allowed carrier list contains caller carrier,
+     * including when matching entry is after index 0, status is RESTRICTED_TO_CALLER.
+     */
+    @Test
+    public void testGetCarrierRestrictionStatus_multiCarrierAllowedList_restrictedToCaller()
+            throws Exception {
+        doReturn(Collections.singleton(1)).when(
+                mPhoneInterfaceManager).validateCallerAndGetCarrierIds(anyString());
+
+        mPhoneInterfaceManager.getCarrierRestrictionStatus(mIIntegerConsumer, "com.test.package");
+        TestableLooper.get(this).processAllMessages();
+
+        ArgumentCaptor<Message> messageCaptor = ArgumentCaptor.forClass(Message.class);
+        verify(mPhone).getAllowedCarriers(messageCaptor.capture(), any());
+        Message onCompleted = messageCaptor.getValue();
+
+        // Index 0 does not match (carrier 2), index 1 matches (carrier 1)
+        List<CarrierIdentifier> allowedCarriers = Arrays.asList(
+                new CarrierIdentifier("311", "480", null, null, null, null),
+                new CarrierIdentifier("310", "260", null, null, null, null));
+        CarrierRestrictionRules rules = new CarrierRestrictionRules.Builder()
+                .setDefaultCarrierRestriction(
+                        CarrierRestrictionRules.CARRIER_RESTRICTION_DEFAULT_NOT_ALLOWED)
+                .setCarrierRestrictionStatus(
+                        TelephonyManager.CARRIER_RESTRICTION_STATUS_RESTRICTED)
+                .setAllowedCarriers(allowedCarriers)
+                .build();
+
+        AsyncResult.forMessage(onCompleted, rules, null);
+        onCompleted.sendToTarget();
+        TestableLooper.get(this).processAllMessages();
+
+        verify(mIIntegerConsumer).accept(
+                TelephonyManager.CARRIER_RESTRICTION_STATUS_RESTRICTED_TO_CALLER);
+    }
+
+    /**
+     * Verify that when device is RESTRICTED and allowed carrier list does not contain
+     * caller's carrier, getCarrierRestrictionStatus returns RESTRICTED.
+     */
+    @Test
+    public void testGetCarrierRestrictionStatus_callerNotInAllowedList_returnsRestricted()
+            throws Exception {
+        doReturn(Collections.singleton(1)).when(
+                mPhoneInterfaceManager).validateCallerAndGetCarrierIds(anyString());
+
+        mPhoneInterfaceManager.getCarrierRestrictionStatus(mIIntegerConsumer, "com.test.package");
+        TestableLooper.get(this).processAllMessages();
+
+        ArgumentCaptor<Message> messageCaptor = ArgumentCaptor.forClass(Message.class);
+        verify(mPhone).getAllowedCarriers(messageCaptor.capture(), any());
+        Message onCompleted = messageCaptor.getValue();
+
+        List<CarrierIdentifier> allowedCarriers = Collections.singletonList(
+                new CarrierIdentifier("311", "480", null, null, null, null));
+        CarrierRestrictionRules rules = new CarrierRestrictionRules.Builder()
+                .setDefaultCarrierRestriction(
+                        CarrierRestrictionRules.CARRIER_RESTRICTION_DEFAULT_NOT_ALLOWED)
+                .setCarrierRestrictionStatus(
+                        TelephonyManager.CARRIER_RESTRICTION_STATUS_RESTRICTED)
+                .setAllowedCarriers(allowedCarriers)
+                .build();
+
+        AsyncResult.forMessage(onCompleted, rules, null);
+        onCompleted.sendToTarget();
+        TestableLooper.get(this).processAllMessages();
+
+        verify(mIIntegerConsumer).accept(
+                TelephonyManager.CARRIER_RESTRICTION_STATUS_RESTRICTED);
+    }
+
+
 
     @Test
     public void notifyEnableDataWithAppOps_enableByUser_doNoteOp() {
