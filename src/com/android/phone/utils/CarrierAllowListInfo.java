@@ -39,6 +39,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 
@@ -106,7 +107,8 @@ public class CarrierAllowListInfo {
 
                 List<String> appSignatures = new ArrayList<>();
                 for (int index = 0; index < callerJSONArray.length(); index++) {
-                    appSignatures.add((String) callerJSONArray.get(index));
+                    String signature = (String) callerJSONArray.get(index);
+                    appSignatures.add(signature.toUpperCase(Locale.ROOT));
                 }
                 return new CarrierInfo(carrierIds, appSignatures);
             }
