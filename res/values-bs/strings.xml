@@ -650,10 +650,8 @@
     <string name="phone_in_ecm_notification_title" msgid="6825016389926367946">"Način rada za hitni povratni poziv"</string>
     <string name="phone_in_ecm_call_notification_text" msgid="653972232922670335">"Podatkovna veza je onemogućena"</string>
     <string name="phone_in_ecm_notification_complete_time" msgid="7341624337163082759">"Nema veze za prenos podataka do <xliff:g id="COMPLETETIME">%s</xliff:g>"</string>
-    <!-- no translation found for alert_dialog_exit_ecm (688793320796782136) -->
-    <skip />
-    <!-- no translation found for alert_dialog_not_available_in_ecm (3329354632010047680) -->
-    <skip />
+    <string name="alert_dialog_exit_ecm" msgid="688793320796782136">"Telefon će biti u načinu rada za hitni povratni poziv <xliff:g id="TIME_REMAINING">%1$s</xliff:g>. Dok se nalazi u ovom načinu rada, ne možete koristiti aplikacije koje koriste vezu za prenos podataka. Želite li izaći sada?"</string>
+    <string name="alert_dialog_not_available_in_ecm" msgid="3329354632010047680">"Odabrana radnja nije dostupna u načinu rada za hitni povratni poziv. Telefon će biti u ovom načinu rada <xliff:g id="TIME_REMAINING">%1$s</xliff:g>. Želite li izaći sada?"</string>
     <string name="alert_dialog_in_ecm_call" msgid="1207545603149771978">"Odabrana radnja nije dostupna tokom hitnog poziva."</string>
     <string name="progress_dialog_exiting_ecm" msgid="9159080081676927217">"Izlazak iz načina rada za hitni povratni poziv"</string>
     <string name="alert_dialog_yes" msgid="3532525979632841417">"Da"</string>
@@ -661,8 +659,7 @@
     <string name="alert_dialog_dismiss" msgid="1336356286354517054">"Odbaci"</string>
     <string name="phone_in_ecm_call_notification_text_without_data_restriction_hint" msgid="3747860785153531225">"Telefon je u načinu rada za hitni povratni poziv"</string>
     <string name="phone_in_ecm_notification_complete_time_without_data_restriction_hint" msgid="3690292264812050858">"Do <xliff:g id="COMPLETETIME">%s</xliff:g>"</string>
-    <!-- no translation found for alert_dialog_exit_ecm_without_data_restriction_hint (2589478191423222223) -->
-    <skip />
+    <string name="alert_dialog_exit_ecm_without_data_restriction_hint" msgid="2589478191423222223">"Telefon će biti u načinu rada za hitni povratni poziv <xliff:g id="TIME_REMAINING">%1$s</xliff:g> minuta.\nŽelite li izaći sada?"</string>
     <string name="voicemail_provider" msgid="4158806657253745294">"Usluga"</string>
     <string name="voicemail_settings" msgid="4451045613238972776">"Postavljanje"</string>
     <string name="voicemail_number_not_set" msgid="8831561283386938155">"&lt;Nije postavljeno&gt;"</string>

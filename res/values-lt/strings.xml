@@ -650,10 +650,8 @@
     <string name="phone_in_ecm_notification_title" msgid="6825016389926367946">"Atgalinio skambinimo pagalbos numeriu režimas"</string>
     <string name="phone_in_ecm_call_notification_text" msgid="653972232922670335">"Duomenų ryšys išjungtas"</string>
     <string name="phone_in_ecm_notification_complete_time" msgid="7341624337163082759">"Duomenų ryšio nebus iki <xliff:g id="COMPLETETIME">%s</xliff:g>"</string>
-    <!-- no translation found for alert_dialog_exit_ecm (688793320796782136) -->
-    <skip />
-    <!-- no translation found for alert_dialog_not_available_in_ecm (3329354632010047680) -->
-    <skip />
+    <string name="alert_dialog_exit_ecm" msgid="688793320796782136">"Telefone <xliff:g id="TIME_REMAINING">%1$s</xliff:g> min. veiks pagalbos tarnybų atskambinimo režimas. Telefonui veikiant šiuo režimu negalėsite naudoti jokių duomenų ryšį naudojančių programų. Ar norite šį režimą išjungti dabar?"</string>
+    <string name="alert_dialog_not_available_in_ecm" msgid="3329354632010047680">"Pagalbos tarnybų atskambinimo režimu pasirinkto veiksmo atlikti nepavyks. Telefone šis režimas veiks <xliff:g id="TIME_REMAINING">%1$s</xliff:g> min. Ar norite jį išjungti dabar?"</string>
     <string name="alert_dialog_in_ecm_call" msgid="1207545603149771978">"Skambinant pagalbos numeriu pasirinkto veiksmo atlikti nepavyks."</string>
     <string name="progress_dialog_exiting_ecm" msgid="9159080081676927217">"Išeinama iš atgalinio skambinimo pagalbos numeriu režimo"</string>
     <string name="alert_dialog_yes" msgid="3532525979632841417">"Taip"</string>
@@ -661,8 +659,7 @@
     <string name="alert_dialog_dismiss" msgid="1336356286354517054">"Atsisakyti"</string>
     <string name="phone_in_ecm_call_notification_text_without_data_restriction_hint" msgid="3747860785153531225">"Telefone veikia atgalinio skambinimo pagalbos numeriu režimas"</string>
     <string name="phone_in_ecm_notification_complete_time_without_data_restriction_hint" msgid="3690292264812050858">"Iki <xliff:g id="COMPLETETIME">%s</xliff:g>"</string>
-    <!-- no translation found for alert_dialog_exit_ecm_without_data_restriction_hint (2589478191423222223) -->
-    <skip />
+    <string name="alert_dialog_exit_ecm_without_data_restriction_hint" msgid="2589478191423222223">"Telefone <xliff:g id="TIME_REMAINING">%1$s</xliff:g> min. veiks pagalbos tarnybų atskambinimo režimas.\nAr norite jį išjungti dabar?"</string>
     <string name="voicemail_provider" msgid="4158806657253745294">"Paslaugos teikėjas"</string>
     <string name="voicemail_settings" msgid="4451045613238972776">"Sąranka"</string>
     <string name="voicemail_number_not_set" msgid="8831561283386938155">"&lt;Nenustatyta&gt;"</string>

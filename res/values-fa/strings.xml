@@ -305,7 +305,7 @@
     <string name="data_usage_template" msgid="6287906680674061783">"<xliff:g id="ID_1">%1$s</xliff:g> داده تلفن همراه مصرف‌شده در <xliff:g id="ID_2">%2$s</xliff:g>"</string>
     <string name="advanced_options_title" msgid="9208195294513520934">"پیشرفته"</string>
     <string name="carrier_settings_euicc" msgid="1190237227261337749">"شرکت مخابراتی"</string>
-    <string name="keywords_carrier_settings_euicc" msgid="8540160967922063745">"‏شرکت مخابراتی، سیم‌کارت داخلی، سیم‌کارت، euicc، تغییر شرکت مخابراتی، افزودن شرکت مخابراتی"</string>
+    <string name="keywords_carrier_settings_euicc" msgid="8540160967922063745">"‏اپراتور تلفن همراه، سیم‌کارت داخلی، سیم‌کارت، euicc، تغییر اپراتور تلفن همراه، افزودن اپراتور تلفن همراه"</string>
     <string name="carrier_settings_euicc_summary" msgid="2027941166597330117">"<xliff:g id="CARRIER_NAME">%1$s</xliff:g> — <xliff:g id="PHONE_NUMBER">%2$s</xliff:g>"</string>
     <string name="mobile_data_settings_title" msgid="7228249980933944101">"داده تلفن همراه"</string>
     <string name="mobile_data_settings_summary" msgid="5012570152029118471">"دسترسی به داده‌ها با استفاده از شبکه تلفن همراه"</string>
@@ -557,7 +557,7 @@
     <string name="incall_error_call_failed" msgid="393508653582682539">"تماس ناموفق بود."</string>
     <string name="incall_error_cannot_add_call" msgid="5425764862628655443">"درحال حاضر برقراری تماس امکان‌پذیر نیست. می‌توانید با ارسال پیام ارتباط برقرار کنید."</string>
     <string name="incall_error_supp_service_unknown" msgid="8751177117194592623">"سرویس پشتیبانی نمی‌شود"</string>
-    <string name="incall_error_supp_service_switch" msgid="5272822448189448479">"نمی‌توانید بین تماس‌ها جابجا شوید."</string>
+    <string name="incall_error_supp_service_switch" msgid="5272822448189448479">"نمی‌توانید بین تماس‌ها جابه‌جا شوید."</string>
     <string name="incall_error_supp_service_resume" msgid="1276861499306817035">"ازسرگیری تماس ممکن نیست."</string>
     <string name="incall_error_supp_service_separate" msgid="8932660028965274353">"نمی‌توانید تماس را جدا کنید."</string>
     <string name="incall_error_supp_service_transfer" msgid="8211925891867334323">"نمی‌توانید انتقال دهید."</string>
@@ -650,10 +650,8 @@
     <string name="phone_in_ecm_notification_title" msgid="6825016389926367946">"حال پاسخ تماس اضطراری"</string>
     <string name="phone_in_ecm_call_notification_text" msgid="653972232922670335">"اتصال داده غیر فعال شد"</string>
     <string name="phone_in_ecm_notification_complete_time" msgid="7341624337163082759">"بدون اتصال داده تا <xliff:g id="COMPLETETIME">%s</xliff:g>"</string>
-    <!-- no translation found for alert_dialog_exit_ecm (688793320796782136) -->
-    <skip />
-    <!-- no translation found for alert_dialog_not_available_in_ecm (3329354632010047680) -->
-    <skip />
+    <string name="alert_dialog_exit_ecm" msgid="688793320796782136">"تلفن به‌مدت <xliff:g id="TIME_REMAINING">%1$s</xliff:g> در حالت «بازخوانی اضطراری» خواهد بود. در این حالت برنامه‌هایی که از اتصال داده استفاده می‌کنند قابل‌استفاده نیستند. می‌خواهید اکنون خارج شوید؟"</string>
+    <string name="alert_dialog_not_available_in_ecm" msgid="3329354632010047680">"عملکرد انتخاب‌شده در حالت «بازخوانی اضطراری» دردسترس نیست. تلفن به‌مدت <xliff:g id="TIME_REMAINING">%1$s</xliff:g> در این حالت است. می‌خواهید اکنون خارج شوید؟"</string>
     <string name="alert_dialog_in_ecm_call" msgid="1207545603149771978">"در حین یک تماس اضطراری، عملکرد انتخابی در دسترس نیست."</string>
     <string name="progress_dialog_exiting_ecm" msgid="9159080081676927217">"خروج از حالت پاسخ تماس اضطراری"</string>
     <string name="alert_dialog_yes" msgid="3532525979632841417">"بله"</string>
@@ -661,8 +659,7 @@
     <string name="alert_dialog_dismiss" msgid="1336356286354517054">"بستن"</string>
     <string name="phone_in_ecm_call_notification_text_without_data_restriction_hint" msgid="3747860785153531225">"تلفن در حالت «تماس اضطراری» است"</string>
     <string name="phone_in_ecm_notification_complete_time_without_data_restriction_hint" msgid="3690292264812050858">"تا<xliff:g id="COMPLETETIME">%s</xliff:g>"</string>
-    <!-- no translation found for alert_dialog_exit_ecm_without_data_restriction_hint (2589478191423222223) -->
-    <skip />
+    <string name="alert_dialog_exit_ecm_without_data_restriction_hint" msgid="2589478191423222223">"تلفن به‌مدت <xliff:g id="TIME_REMAINING">%1$s</xliff:g> در حالت «بازخوانی اضطراری» خواهد بود.\nمی‌خواهید اکنون خارج شوید؟"</string>
     <string name="voicemail_provider" msgid="4158806657253745294">"سرویس"</string>
     <string name="voicemail_settings" msgid="4451045613238972776">"تنظیم"</string>
     <string name="voicemail_number_not_set" msgid="8831561283386938155">"‏&lt;تنظیم نشده&gt;"</string>
