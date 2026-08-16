@@ -48,6 +48,8 @@ import android.view.WindowManager;
 import android.widget.EditText;
 import android.widget.Toast;
 
+import androidx.annotation.VisibleForTesting;
+
 import com.android.internal.telephony.Call;
 import com.android.internal.telephony.IccCard;
 import com.android.internal.telephony.MmiCode;
@@ -343,14 +345,16 @@ public class PhoneUtils {
                     };
 
                 // build the dialog
-                final AlertDialog newDialog =
-                        new AlertDialog.Builder(contextThemeWrapper)
+                AlertDialog.Builder builder = new AlertDialog.Builder(contextThemeWrapper)
                         .setMessage(text)
                         .setView(dialogView)
                         .setPositiveButton(R.string.send_button, mUSSDDialogListener)
                         .setNegativeButton(R.string.cancel, mUSSDDialogListener)
-                        .setCancelable(false)
-                        .create();
+                        .setCancelable(false);
+
+                builder.setTitle(getUssdDialogTitle(app, phone));
+
+                final AlertDialog newDialog = builder.create();
 
                 // attach the key listener to the dialog's input field and make
                 // sure focus is set.
@@ -491,16 +495,23 @@ public class PhoneUtils {
                     .insert(0, app.getResources().getString(R.string.ussd_dialog_sep))
                     .insert(0, "\n");
         }
-        if (phone != null && phone.getCarrierName() != null) {
-            ussdDialog.setTitle(app.getResources().getString(R.string.carrier_mmi_msg_title,
-                    phone.getCarrierName()));
-        } else {
-            ussdDialog
-                    .setTitle(app.getResources().getString(R.string.default_carrier_mmi_msg_title));
-        }
+        ussdDialog.setTitle(getUssdDialogTitle(app, phone));
         sUssdMsg.insert(0, text);
         ussdDialog.setMessage(sUssdMsg.toString());
         ussdDialog.show();
+    }
+
+    /**
+     * Gets the title for USSD dialogs based on carrier name.
+     */
+    @VisibleForTesting
+    static String getUssdDialogTitle(PhoneGlobals app, Phone phone) {
+        if (phone != null && !TextUtils.isEmpty(phone.getCarrierName())) {
+            return app.getResources().getString(R.string.carrier_mmi_msg_title,
+                    phone.getCarrierName());
+        } else {
+            return app.getResources().getString(R.string.default_carrier_mmi_msg_title);
+        }
     }
 
     /**
