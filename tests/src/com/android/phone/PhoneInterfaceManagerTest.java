@@ -3749,6 +3749,34 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
     }
 
     @Test
+    public void testGetSimLocaleForSubscriber_nullPhoneContext() throws Exception {
+        int subId = 1;
+        Phone mockPhone = mock(Phone.class);
+        doReturn(null).when(mockPhone).getContext();
+        doReturn(Locale.US).when(mockPhone).getLocaleFromSimAndCarrierPrefs();
+
+        doReturn(0).when(mSubscriptionManagerService).getPhoneId(subId);
+
+        Phone[] originalPhones = PhoneFactory.getPhones();
+        try {
+            replaceInstance(PhoneFactory.class, "sPhones", null, new Phone[]{mockPhone});
+
+            SubscriptionInfo mockInfo = mock(SubscriptionInfo.class);
+            doReturn(123).when(mockInfo).getMcc();
+            doReturn(mockInfo).when(mSubscriptionManagerService).getActiveSubscriptionInfo(
+                    eq(subId), eq(sDebugPackageName), nullable(String.class));
+
+            String result = mPhoneInterfaceManager.getSimLocaleForSubscriber(subId);
+
+            assertEquals("en-US", result);
+            verify(mSubscriptionManagerService).getActiveSubscriptionInfo(
+                    eq(subId), eq(sDebugPackageName), nullable(String.class));
+        } finally {
+            replaceInstance(PhoneFactory.class, "sPhones", null, originalPhones);
+        }
+    }
+
+    @Test
     public void testCarrierPrivileges_inactiveSubId_returnsNoAccessAndSkipsPhone0() {
         // Explicitly mock the target subId as structurally inactive
         int inactiveSubId = 999;
