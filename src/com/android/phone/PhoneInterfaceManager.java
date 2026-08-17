@@ -1619,20 +1619,28 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
                         if (ar.exception == null && ar.result instanceof CarrierRestrictionRules) {
                             CarrierRestrictionRules carrierRestrictionRules =
                                     (CarrierRestrictionRules) ar.result;
-                            int carrierId = -1;
-                            try {
-                                CarrierIdentifier carrierIdentifier =
-                                        carrierRestrictionRules.getAllowedCarriers().get(0);
-                                carrierId = CarrierResolver.getCarrierIdFromIdentifier(mApp,
-                                        carrierIdentifier);
-                            } catch (NullPointerException | IndexOutOfBoundsException ex) {
-                                Rlog.e(LOG_TAG, "CarrierIdentifier exception = " + ex);
+                            boolean hasPrivilege = false;
+                            List<CarrierIdentifier> allowedCarriers =
+                                    carrierRestrictionRules.getAllowedCarriers();
+                            if (allowedCarriers != null && callerCarrierIds != null
+                                    && !callerCarrierIds.isEmpty()) {
+                                for (CarrierIdentifier id : allowedCarriers) {
+                                    if (id == null) {
+                                        continue;
+                                    }
+                                    int carrierId = CarrierResolver.getCarrierIdFromIdentifier(
+                                            mApp, id);
+                                    if (carrierId != TelephonyManager.UNKNOWN_CARRIER_ID
+                                            && callerCarrierIds.contains(carrierId)) {
+                                        hasPrivilege = true;
+                                        break;
+                                    }
+                                }
                             }
                             lockStatus = carrierRestrictionRules.getCarrierRestrictionStatus();
-                            int restrictedStatus =
-                                    TelephonyManager.CARRIER_RESTRICTION_STATUS_RESTRICTED;
-                            if (carrierId != -1 && callerCarrierIds.contains(carrierId) &&
-                                    lockStatus == restrictedStatus) {
+                            if (lockStatus
+                                    == TelephonyManager.CARRIER_RESTRICTION_STATUS_RESTRICTED
+                                    && hasPrivilege) {
                                 lockStatus = TelephonyManager
                                         .CARRIER_RESTRICTION_STATUS_RESTRICTED_TO_CALLER;
                             }
