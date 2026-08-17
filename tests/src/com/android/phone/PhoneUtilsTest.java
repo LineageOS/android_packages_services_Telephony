@@ -196,4 +196,30 @@ public class PhoneUtilsTest extends TelephonyTestBase {
         PhoneUtils.unregisterIccStatus(null, -1);
         verify(mMockIccCard, never()).unregisterForNetworkLocked(any());
     }
+
+    @Test
+    public void testGetUssdDialogTitle_withCarrierName() {
+        when(mPhone.getCarrierName()).thenReturn("Test Carrier");
+        // app (PhoneGlobals) can be simulated via mContext resources for simple string fetching
+        String title = PhoneUtils.getUssdDialogTitle(PhoneGlobals.getInstance(), mPhone);
+        // Verify it contains carrier name
+        assertTrue(title.contains("Test Carrier"));
+    }
+
+    @Test
+    public void testGetUssdDialogTitle_withEmptyCarrierName() {
+        when(mPhone.getCarrierName()).thenReturn("");
+        String title = PhoneUtils.getUssdDialogTitle(PhoneGlobals.getInstance(), mPhone);
+        // Verify it returns default title
+        assertEquals(mContext.getResources().getString(
+                R.string.default_carrier_mmi_msg_title), title);
+    }
+
+    @Test
+    public void testGetUssdDialogTitle_withNullPhone() {
+        String title = PhoneUtils.getUssdDialogTitle(PhoneGlobals.getInstance(), null);
+        // Verify it returns default title
+        assertEquals(mContext.getResources().getString(
+                R.string.default_carrier_mmi_msg_title), title);
+    }
 }
