@@ -223,6 +223,7 @@
                 android:authorities="icc"
                 android:multiprocess="true"
                 android:exported="true"
+                android:singleUser="true"
                 android:readPermission="android.permission.READ_CONTACTS"
                 android:writePermission="android.permission.WRITE_CONTACTS" />
 
@@ -230,6 +231,7 @@
             android:authorities="com.android.simphonebook"
             android:multiprocess="true"
             android:exported="true"
+            android:singleUser="true"
             android:readPermission="android.permission.READ_CONTACTS"
             android:writePermission="android.permission.WRITE_CONTACTS" />
 

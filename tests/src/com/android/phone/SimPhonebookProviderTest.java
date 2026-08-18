@@ -39,6 +39,8 @@ import static org.mockito.Mockito.verify;
 
 import android.content.ContentResolver;
 import android.content.ContentValues;
+import android.content.Context;
+import android.content.ContextWrapper;
 import android.database.Cursor;
 import android.net.Uri;
 import android.os.Handler;
@@ -142,10 +144,119 @@ public final class SimPhonebookProviderTest {
                         .getSystemService(SubscriptionManager.class)));
         doNothing().when(mMockSubscriptionManager)
                 .addOnSubscriptionsChangedListener(any(), any());
+        doReturn(true).when(mMockSubscriptionManager)
+                .isSubscriptionAssociatedWithUser(anyInt(), any());
+        doReturn(true).when(mMockSubscriptionManager)
+                .isSubscriptionAssociatedWithUser(anyInt());
         mIccPhoneBook = new FakeIccPhoneBook();
         mResolver = mProviderRule.getResolver();
 
         TestableSimPhonebookProvider.setup(mResolver, mMockSubscriptionManager, mIccPhoneBook);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_SIM_PHONEBOOK_MULTI_USER_ISOLATION)
+    public void query_unassociatedUser_throwsSecurityException() {
+        setupSimsWithSubscriptionIds(1);
+        mIccPhoneBook.makeAllEfsSupported(1);
+        doReturn(false).when(mMockSubscriptionManager)
+                .isSubscriptionAssociatedWithUser(anyInt(), any());
+        doReturn(false).when(mMockSubscriptionManager)
+                .isSubscriptionAssociatedWithUser(anyInt());
+
+        assertThrows(SecurityException.class, () -> {
+            mResolver.query(ElementaryFiles.getItemUri(1, ElementaryFiles.EF_ADN),
+                    null, null, null);
+        });
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_SIM_PHONEBOOK_MULTI_USER_ISOLATION)
+    public void query_elementaryFiles_unassociatedUser_filtersSubscription() {
+        setupSimsWithSubscriptionIds(1);
+        mIccPhoneBook.makeAllEfsSupported(1);
+        doReturn(false).when(mMockSubscriptionManager)
+                .isSubscriptionAssociatedWithUser(anyInt(), any());
+        doReturn(false).when(mMockSubscriptionManager)
+                .isSubscriptionAssociatedWithUser(anyInt());
+
+        try (Cursor cursor = mResolver.query(ElementaryFiles.CONTENT_URI, null, null,
+                null)) {
+            assertThat(cursor).hasCount(0);
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_SIM_PHONEBOOK_MULTI_USER_ISOLATION)
+    public void query_unassociatedUser_withCrossProfilePermission_allowed() {
+        setupSimsWithSubscriptionIds(1);
+        mIccPhoneBook.makeAllEfsSupported(1);
+        doReturn(false).when(mMockSubscriptionManager)
+                .isSubscriptionAssociatedWithUser(anyInt(), any());
+        doReturn(false).when(mMockSubscriptionManager)
+                .isSubscriptionAssociatedWithUser(anyInt());
+        TestableSimPhonebookProvider provider =
+                (TestableSimPhonebookProvider) Objects.requireNonNull(
+                        mResolver.acquireContentProviderClient(
+                                SimPhonebookContract.AUTHORITY))
+                        .getLocalContentProvider();
+        provider.setCrossProfilePermissionResult(
+                android.content.pm.PackageManager.PERMISSION_GRANTED);
+
+        try (Cursor cursor = mResolver.query(
+                ElementaryFiles.getItemUri(1, ElementaryFiles.EF_ADN), null, null, null)) {
+            assertThat(cursor).isNotNull();
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_SIM_PHONEBOOK_MULTI_USER_ISOLATION)
+    public void insert_unassociatedUser_throwsSecurityException() {
+        setupSimsWithSubscriptionIds(1);
+        mIccPhoneBook.makeAllEfsSupported(1);
+        doReturn(false).when(mMockSubscriptionManager)
+                .isSubscriptionAssociatedWithUser(anyInt(), any());
+        doReturn(false).when(mMockSubscriptionManager)
+                .isSubscriptionAssociatedWithUser(anyInt());
+        ContentValues values = new ContentValues();
+        values.put(SimRecords.PHONE_NUMBER, "5550101");
+
+        assertThrows(SecurityException.class, () -> {
+            mResolver.insert(SimRecords.getContentUri(1, ElementaryFiles.EF_ADN), values);
+        });
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_SIM_PHONEBOOK_MULTI_USER_ISOLATION)
+    public void update_unassociatedUser_throwsSecurityException() {
+        setupSimsWithSubscriptionIds(1);
+        mIccPhoneBook.makeAllEfsSupported(1);
+        doReturn(false).when(mMockSubscriptionManager)
+                .isSubscriptionAssociatedWithUser(anyInt(), any());
+        doReturn(false).when(mMockSubscriptionManager)
+                .isSubscriptionAssociatedWithUser(anyInt());
+        ContentValues values = new ContentValues();
+        values.put(SimRecords.PHONE_NUMBER, "5550102");
+
+        assertThrows(SecurityException.class, () -> {
+            mResolver.update(SimRecords.getItemUri(1, ElementaryFiles.EF_ADN, 1),
+                    values, null);
+        });
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_SIM_PHONEBOOK_MULTI_USER_ISOLATION)
+    public void delete_unassociatedUser_throwsSecurityException() {
+        setupSimsWithSubscriptionIds(1);
+        mIccPhoneBook.makeAllEfsSupported(1);
+        doReturn(false).when(mMockSubscriptionManager)
+                .isSubscriptionAssociatedWithUser(anyInt(), any());
+        doReturn(false).when(mMockSubscriptionManager)
+                .isSubscriptionAssociatedWithUser(anyInt());
+
+        assertThrows(SecurityException.class, () -> {
+            mResolver.delete(SimRecords.getItemUri(1, ElementaryFiles.EF_ADN, 1), null);
+        });
     }
 
     @Test
@@ -1247,6 +1358,12 @@ public final class SimPhonebookProviderTest {
     public void subscriptionsChange_callsNotifyChange() {
         // Clear invocations that happened in setUp
         Mockito.clearInvocations(mMockSubscriptionManager);
+        doReturn(true).when(mMockSubscriptionManager)
+                .isSubscriptionAssociatedWithUser(anyInt(), any());
+        // Stubbing this prevents the spied instance from calling the listener when it is added
+        // which may cause flakiness.
+        doNothing().when(mMockSubscriptionManager)
+                .addOnSubscriptionsChangedListener(any(), any());
         setupSimsWithSubscriptionIds(1);
         mIccPhoneBook.makeAllEfsSupported(1);
         SimPhonebookProvider.ContentNotifier mockNotifier = mock(
@@ -1281,6 +1398,8 @@ public final class SimPhonebookProviderTest {
     public void insert_callsNotifyChange() {
         // Clear invocations that happened in setUp
         Mockito.clearInvocations(mMockSubscriptionManager);
+        doReturn(true).when(mMockSubscriptionManager)
+                .isSubscriptionAssociatedWithUser(anyInt(), any());
         setupSimsWithSubscriptionIds(1);
         mIccPhoneBook.makeAllEfsSupported(1);
         SimPhonebookProvider.ContentNotifier mockNotifier = mock(
@@ -1301,6 +1420,8 @@ public final class SimPhonebookProviderTest {
     public void update_callsNotifyChange() {
         // Clear invocations that happened in setUp
         Mockito.clearInvocations(mMockSubscriptionManager);
+        doReturn(true).when(mMockSubscriptionManager)
+                .isSubscriptionAssociatedWithUser(anyInt(), any());
         setupSimsWithSubscriptionIds(1);
         mIccPhoneBook.addAdnRecord(1, "Initial", "5550101");
         SimPhonebookProvider.ContentNotifier mockNotifier = mock(
@@ -1321,6 +1442,8 @@ public final class SimPhonebookProviderTest {
     public void delete_callsNotifyChange() {
         // Clear invocations that happened in setUp
         Mockito.clearInvocations(mMockSubscriptionManager);
+        doReturn(true).when(mMockSubscriptionManager)
+                .isSubscriptionAssociatedWithUser(anyInt(), any());
         setupSimsWithSubscriptionIds(1);
         mIccPhoneBook.addAdnRecord(1, "Initial", "5550101");
         SimPhonebookProvider.ContentNotifier mockNotifier = mock(
@@ -1629,6 +1752,10 @@ public final class SimPhonebookProviderTest {
      * invokes the constructor.
      */
     public static class TestableSimPhonebookProvider extends SimPhonebookProvider {
+        private SubscriptionManager mSubscriptionManager;
+        private Context mMockContext;
+        private int mCrossProfilePermissionResult =
+                android.content.pm.PackageManager.PERMISSION_DENIED;
 
         /**
          * Sets up the provider test double with default content notification handling.
@@ -1670,9 +1797,17 @@ public final class SimPhonebookProviderTest {
                             resolver.acquireContentProviderClient(
                                     SimPhonebookContract.AUTHORITY))
                             .getLocalContentProvider();
+            provider.mSubscriptionManager = subscriptionManager;
+            provider.mMockContext = null;
+            provider.mCrossProfilePermissionResult =
+                    android.content.pm.PackageManager.PERMISSION_DENIED;
             InstrumentationRegistry.getInstrumentation().runOnMainSync(() ->
                     provider.onCreate(subscriptionManager, () -> iccPhoneBook, notifier, handler));
             InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+        }
+
+        public void setCrossProfilePermissionResult(int result) {
+            mCrossProfilePermissionResult = result;
         }
 
         @Override
@@ -1680,6 +1815,66 @@ public final class SimPhonebookProviderTest {
             // We stub super.onCreate because it initializes services which causes an
             // IllegalArgumentException because of the context used for the test.
             return true;
+        }
+
+        @Override
+        public Context getPhonebookContext() {
+            if (mMockContext != null) {
+                return mMockContext;
+            }
+            Context context = super.getContext();
+            if (context == null) return null;
+            mMockContext = new ContextWrapper(context) {
+                @Override
+                public Object getSystemService(String name) {
+                    if (Context.TELEPHONY_SUBSCRIPTION_SERVICE.equals(name)) {
+                        return mSubscriptionManager;
+                    }
+                    return super.getSystemService(name);
+                }
+
+                @Override
+                public String getSystemServiceName(Class<?> serviceClass) {
+                    if (SubscriptionManager.class.equals(serviceClass)) {
+                        return Context.TELEPHONY_SUBSCRIPTION_SERVICE;
+                    }
+                    return super.getSystemServiceName(serviceClass);
+                }
+
+                @Override
+                public int checkCallingOrSelfPermission(String permission) {
+                    if (android.Manifest.permission.INTERACT_ACROSS_USERS_FULL.equals(permission)
+                            || android.Manifest.permission.INTERACT_ACROSS_USERS.equals(permission)
+                            || android.Manifest.permission.INTERACT_ACROSS_PROFILES
+                            .equals(permission)) {
+                        return mCrossProfilePermissionResult;
+                    }
+                    return super.checkCallingOrSelfPermission(permission);
+                }
+
+                @Override
+                public int checkCallingPermission(String permission) {
+                    if (android.Manifest.permission.INTERACT_ACROSS_USERS_FULL.equals(permission)
+                            || android.Manifest.permission.INTERACT_ACROSS_USERS.equals(permission)
+                            || android.Manifest.permission.INTERACT_ACROSS_PROFILES
+                            .equals(permission)) {
+                        return mCrossProfilePermissionResult;
+                    }
+                    return super.checkCallingPermission(permission);
+                }
+
+                @Override
+                public int checkPermission(String permission, int pid, int uid) {
+                    if (android.Manifest.permission.INTERACT_ACROSS_USERS_FULL.equals(permission)
+                            || android.Manifest.permission.INTERACT_ACROSS_USERS.equals(permission)
+                            || android.Manifest.permission.INTERACT_ACROSS_PROFILES
+                            .equals(permission)) {
+                        return mCrossProfilePermissionResult;
+                    }
+                    return super.checkPermission(permission, pid, uid);
+                }
+            };
+            return mMockContext;
         }
     }
 }

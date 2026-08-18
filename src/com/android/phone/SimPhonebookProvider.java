@@ -24,6 +24,7 @@ import android.annotation.TestApi;
 import android.content.ContentProvider;
 import android.content.ContentResolver;
 import android.content.ContentValues;
+import android.content.Context;
 import android.content.UriMatcher;
 import android.content.pm.PackageManager;
 import android.database.ContentObserver;
@@ -53,6 +54,7 @@ import androidx.annotation.Nullable;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.os.BackgroundThread;
 import com.android.internal.telephony.IIccPhoneBook;
+import com.android.internal.telephony.TelephonyPermissions;
 import com.android.internal.telephony.flags.Flags;
 import com.android.internal.telephony.uicc.AdnRecord;
 import com.android.internal.telephony.uicc.IccConstants;
@@ -60,8 +62,6 @@ import com.android.internal.telephony.uicc.IccConstants;
 import com.google.common.base.Joiner;
 import com.google.common.base.Strings;
 import com.google.common.collect.ImmutableList;
-import com.google.common.collect.ImmutableSet;
-import com.google.common.util.concurrent.MoreExecutors;
 
 import java.util.Arrays;
 import java.util.LinkedHashSet;
@@ -101,10 +101,10 @@ public class SimPhonebookProvider extends ContentProvider {
     };
     private static final String TAG = "SimPhonebookProvider";
     private static final Set<String> ELEMENTARY_FILES_COLUMNS_SET =
-            ImmutableSet.copyOf(ELEMENTARY_FILES_ALL_COLUMNS);
+            Set.of(ELEMENTARY_FILES_ALL_COLUMNS);
     private static final Set<String> SIM_RECORDS_COLUMNS_SET =
-            ImmutableSet.copyOf(SIM_RECORDS_ALL_COLUMNS);
-    private static final Set<String> SIM_RECORDS_WRITABLE_COLUMNS = ImmutableSet.of(
+            Set.of(SIM_RECORDS_ALL_COLUMNS);
+    private static final Set<String> SIM_RECORDS_WRITABLE_COLUMNS = Set.of(
             SimRecords.NAME, SimRecords.PHONE_NUMBER
     );
 
@@ -188,6 +188,7 @@ public class SimPhonebookProvider extends ContentProvider {
                 .getTelephonyServiceManager().getIccPhoneBookServiceRegisterer().get());
     }
 
+    @VisibleForTesting
     @Override
     public boolean onCreate() {
         ContentResolver resolver = getContext().getContentResolver();
@@ -274,7 +275,7 @@ public class SimPhonebookProvider extends ContentProvider {
 
     private void registerSubscriptionListener() {
         mSubscriptionManager.addOnSubscriptionsChangedListener(
-                MoreExecutors.directExecutor(),
+                Runnable::run,
                 mSubscriptionsChangedListener);
     }
 
@@ -302,6 +303,11 @@ public class SimPhonebookProvider extends ContentProvider {
             byte[] encoded = AdnRecord.encodeAlphaTag(name);
             return encoded.length;
         }
+    }
+
+    @VisibleForTesting
+    protected Context getPhonebookContext() {
+        return getContext();
     }
 
     @Nullable
@@ -355,6 +361,10 @@ public class SimPhonebookProvider extends ContentProvider {
 
         List<SubscriptionInfo> activeSubscriptions = getActiveSubscriptionInfoList();
         for (SubscriptionInfo subInfo : activeSubscriptions) {
+            if (Flags.simPhonebookMultiUserIsolation()
+                    && !isSubscriptionAssociatedWithUser(subInfo.getSubscriptionId())) {
+                continue;
+            }
             try {
                 addEfToCursor(result, subInfo, ElementaryFiles.EF_ADN);
                 addEfToCursor(result, subInfo, ElementaryFiles.EF_FDN);
@@ -370,6 +380,7 @@ public class SimPhonebookProvider extends ContentProvider {
 
     private Cursor queryElementaryFilesItem(PhonebookArgs args, String[] projection) {
         validateProjection(ELEMENTARY_FILES_COLUMNS_SET, projection);
+        enforceSubscriptionAssociatedWithUser(args.subscriptionId);
         if (projection == null) {
             projection = ELEMENTARY_FILES_ALL_COLUMNS;
         }
@@ -702,6 +713,8 @@ public class SimPhonebookProvider extends ContentProvider {
                     + args.subscriptionId);
         }
 
+        enforceSubscriptionAssociatedWithUser(args.subscriptionId);
+
         int[] recordsSize = getRecordsSizeForEf(args);
         if (recordsSize == null || recordsSize[1] == 0) {
             throw new IllegalArgumentException(args.efName
@@ -868,6 +881,47 @@ public class SimPhonebookProvider extends ContentProvider {
     @TestApi
     interface ContentNotifier {
         void notifyChange(Uri uri);
+    }
+
+    /**
+     * Checks if the caller's user or profile is associated with the provided subscription.
+     * Always allows access if the caller holds cross-profile interaction permissions.
+     */
+    private boolean isSubscriptionAssociatedWithUser(int subscriptionId) {
+        return TelephonyPermissions.checkSubscriptionAssociatedWithUser(
+                getPhonebookContext(), subscriptionId,
+                Binder.getCallingUserHandle())
+                || canCallerAccessAcrossProfiles(getPhonebookContext());
+    }
+
+    /**
+     * Enforces that the caller has access to the provided subscription.
+     * Throws a SecurityException if the caller is not authorized and the multi-user
+     * isolation flag is enabled.
+     */
+    private void enforceSubscriptionAssociatedWithUser(int subscriptionId) {
+        if (Flags.simPhonebookMultiUserIsolation()
+                && !isSubscriptionAssociatedWithUser(subscriptionId)) {
+            throw new SecurityException("Caller is not authorized to access this subscription");
+        }
+    }
+
+    /**
+     * Checks if the caller holds permissions to interact across profiles or users, or is a
+     * system/phone component.
+     * Highly privileged apps (e.g. DPCs or unified system UI) can legitimately sync
+     * phonebook contacts across profiles on dual-SIM devices.
+     */
+    private boolean canCallerAccessAcrossProfiles(Context context) {
+        return context.checkCallingPermission(
+                Manifest.permission.INTERACT_ACROSS_USERS_FULL)
+                == PackageManager.PERMISSION_GRANTED
+                || context.checkCallingPermission(
+                Manifest.permission.INTERACT_ACROSS_USERS)
+                == PackageManager.PERMISSION_GRANTED
+                || context.checkCallingPermission(
+                Manifest.permission.INTERACT_ACROSS_PROFILES)
+                == PackageManager.PERMISSION_GRANTED;
     }
 
     /**
