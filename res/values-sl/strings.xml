@@ -650,10 +650,8 @@
     <string name="phone_in_ecm_notification_title" msgid="6825016389926367946">"Način povratnega klica v sili"</string>
     <string name="phone_in_ecm_call_notification_text" msgid="653972232922670335">"Podatkovno povezovanje onemogočeno"</string>
     <string name="phone_in_ecm_notification_complete_time" msgid="7341624337163082759">"Podatkovne povezave ne bo do <xliff:g id="COMPLETETIME">%s</xliff:g>"</string>
-    <!-- no translation found for alert_dialog_exit_ecm (688793320796782136) -->
-    <skip />
-    <!-- no translation found for alert_dialog_not_available_in_ecm (3329354632010047680) -->
-    <skip />
+    <string name="alert_dialog_exit_ecm" msgid="688793320796782136">"Telefon bo v načinu povratnega klica v sili <xliff:g id="TIME_REMAINING">%1$s</xliff:g>. V tem načinu ni mogoče uporabljati aplikacij, ki uporabljajo podatkovno povezavo. Ali želite zapreti ta način?"</string>
+    <string name="alert_dialog_not_available_in_ecm" msgid="3329354632010047680">"Izbrano dejanje ni na voljo, kadar je aktiven način povratnega klica v sili. Telefon bo v tem načinu <xliff:g id="TIME_REMAINING">%1$s</xliff:g>. Ali želite zapreti ta način?"</string>
     <string name="alert_dialog_in_ecm_call" msgid="1207545603149771978">"Izbrano dejanje ni na voljo med klicanjem v sili."</string>
     <string name="progress_dialog_exiting_ecm" msgid="9159080081676927217">"Izhod iz načina za povratni klic v sili"</string>
     <string name="alert_dialog_yes" msgid="3532525979632841417">"Da"</string>
@@ -661,8 +659,7 @@
     <string name="alert_dialog_dismiss" msgid="1336356286354517054">"Opusti"</string>
     <string name="phone_in_ecm_call_notification_text_without_data_restriction_hint" msgid="3747860785153531225">"Telefon je v načinu za povratni klic v sili"</string>
     <string name="phone_in_ecm_notification_complete_time_without_data_restriction_hint" msgid="3690292264812050858">"Do <xliff:g id="COMPLETETIME">%s</xliff:g>"</string>
-    <!-- no translation found for alert_dialog_exit_ecm_without_data_restriction_hint (2589478191423222223) -->
-    <skip />
+    <string name="alert_dialog_exit_ecm_without_data_restriction_hint" msgid="2589478191423222223">"Telefon bo v načinu povratnega klica v sili <xliff:g id="TIME_REMAINING">%1$s</xliff:g>.\nAli želite zapreti ta način?"</string>
     <string name="voicemail_provider" msgid="4158806657253745294">"Storitev"</string>
     <string name="voicemail_settings" msgid="4451045613238972776">"Nastavitev"</string>
     <string name="voicemail_number_not_set" msgid="8831561283386938155">"&lt;Ni nastavljeno&gt;"</string>

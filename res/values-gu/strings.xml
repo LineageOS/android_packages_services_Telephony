@@ -650,10 +650,8 @@
     <string name="phone_in_ecm_notification_title" msgid="6825016389926367946">"કટોકટી કૉલબેક મોડ"</string>
     <string name="phone_in_ecm_call_notification_text" msgid="653972232922670335">"ડેટા કનેક્શન અક્ષમ કરેલ છે"</string>
     <string name="phone_in_ecm_notification_complete_time" msgid="7341624337163082759">"<xliff:g id="COMPLETETIME">%s</xliff:g> સુધી કોઈ ડેટા કનેક્શન નથી"</string>
-    <!-- no translation found for alert_dialog_exit_ecm (688793320796782136) -->
-    <skip />
-    <!-- no translation found for alert_dialog_not_available_in_ecm (3329354632010047680) -->
-    <skip />
+    <string name="alert_dialog_exit_ecm" msgid="688793320796782136">"<xliff:g id="TIME_REMAINING">%1$s</xliff:g> માટે ફોન ઇમર્જન્સી કૉલબૅક મોડમાં રહેશે. આ મોડમાં ડેટા કનેક્શનનો ઉપયોગ કરતી કોઈપણ ઍપ્લિકેશનનો ઉપયોગ કરી શકાતો નથી. શું તમે હમણાં જ બહાર નીકળવા માગો છો?"</string>
+    <string name="alert_dialog_not_available_in_ecm" msgid="3329354632010047680">"ઇમર્જન્સી કૉલબૅક મોડમાં હોય ત્યારે પસંદ કરેલી ઍક્શન ઉપલબ્ધ હોતી નથી. <xliff:g id="TIME_REMAINING">%1$s</xliff:g> માટે ફોન આ મોડમાં રહેશે. શું તમે હમણાં જ બહાર નીકળવા માગો છો?"</string>
     <string name="alert_dialog_in_ecm_call" msgid="1207545603149771978">"કટોકટી કૉલમાં હોય ત્યારે પસંદ કરેલ ક્રિયા ઉપલબ્ધ રહેતી નથી."</string>
     <string name="progress_dialog_exiting_ecm" msgid="9159080081676927217">"કટોકટી કૉલબેક મોડમાંથી બહાર નીકળે છે"</string>
     <string name="alert_dialog_yes" msgid="3532525979632841417">"હા"</string>
@@ -661,8 +659,7 @@
     <string name="alert_dialog_dismiss" msgid="1336356286354517054">"છોડી દો"</string>
     <string name="phone_in_ecm_call_notification_text_without_data_restriction_hint" msgid="3747860785153531225">"ફોન ઇમર્જન્સી કૉલબૅક મોડમાં છે"</string>
     <string name="phone_in_ecm_notification_complete_time_without_data_restriction_hint" msgid="3690292264812050858">"<xliff:g id="COMPLETETIME">%s</xliff:g> સુધી"</string>
-    <!-- no translation found for alert_dialog_exit_ecm_without_data_restriction_hint (2589478191423222223) -->
-    <skip />
+    <string name="alert_dialog_exit_ecm_without_data_restriction_hint" msgid="2589478191423222223">"<xliff:g id="TIME_REMAINING">%1$s</xliff:g> માટે ફોન ઇમર્જન્સી કૉલબૅક મોડમાં રહેશે.\nશું તમે હમણાં જ બહાર નીકળવા માગો છો?"</string>
     <string name="voicemail_provider" msgid="4158806657253745294">"સેવા"</string>
     <string name="voicemail_settings" msgid="4451045613238972776">"સેટઅપ"</string>
     <string name="voicemail_number_not_set" msgid="8831561283386938155">"&lt;સેટ કરેલ નથી&gt;"</string>
