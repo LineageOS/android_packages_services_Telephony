@@ -216,9 +216,11 @@ public class SatelliteEntitlementController extends Handler {
                         .build();
         mConnectivityManager.registerNetworkCallback(networkrequest, mNetworkCallback, this);
         mReceiver = new SatelliteEntitlementControllerReceiver();
-        IntentFilter intentFilter = new IntentFilter();
-        intentFilter.addAction(Intent.ACTION_AIRPLANE_MODE_CHANGED);
-        context.registerReceiver(mReceiver, intentFilter);
+        post(() -> {
+            IntentFilter intentFilter = new IntentFilter(Intent.ACTION_AIRPLANE_MODE_CHANGED);
+            context.registerReceiver(
+                    mReceiver, intentFilter, null, this, Context.RECEIVER_NOT_EXPORTED);
+        });
         mEntitlementMetricsStats = EntitlementMetricsStats.getOrCreateInstance();
         SatelliteController.getInstance().registerIccRefresh(this, CMD_SIM_REFRESH);
         SatelliteController.getInstance()
