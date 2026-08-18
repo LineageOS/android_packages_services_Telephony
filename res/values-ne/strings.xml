@@ -528,7 +528,7 @@
     <string name="puk2_locked" msgid="6497760825455461057">"SIM कार्ड PUK2 बाट लक गरिएको छ। अनलक गर्न सेवा प्रदायकलाई सम्पर्क गर्नुहोस्।"</string>
     <string name="pin2_unblocked" msgid="4481107908727789303">"PIN2 अब ब्लक गरिएको छैन"</string>
     <string name="pin2_error_exception" msgid="8116103864600823641">"नेटवर्क वा SIM कार्ड त्रुटि।"</string>
-    <string name="doneButton" msgid="7371209609238460207">"सम्पन्न भयो"</string>
+    <string name="doneButton" msgid="7371209609238460207">"भयो"</string>
     <string name="voicemail_settings_number_label" msgid="1265118640154688162">"भ्वाइसमेल नम्बर"</string>
     <string name="card_title_dialing" msgid="8742182654254431781">"डायल गर्दै"</string>
     <string name="card_title_redialing" msgid="18130232613559964">"पुन: डायल गर्दै"</string>
@@ -650,10 +650,8 @@
     <string name="phone_in_ecm_notification_title" msgid="6825016389926367946">"आपत्‌कालीन कलब्याक मोड"</string>
     <string name="phone_in_ecm_call_notification_text" msgid="653972232922670335">"डेटा जडान अक्षम भयो"</string>
     <string name="phone_in_ecm_notification_complete_time" msgid="7341624337163082759">"<xliff:g id="COMPLETETIME">%s</xliff:g> सम्म डेटा कनेक्ट भएको छैन"</string>
-    <!-- no translation found for alert_dialog_exit_ecm (688793320796782136) -->
-    <skip />
-    <!-- no translation found for alert_dialog_not_available_in_ecm (3329354632010047680) -->
-    <skip />
+    <string name="alert_dialog_exit_ecm" msgid="688793320796782136">"फोन <xliff:g id="TIME_REMAINING">%1$s</xliff:g> सम्म आपत्‌कालीन कलब्याक मोडमा हुने छ। यो मोडमा हुँदा एप बिना नै डेटा कनेक्ट गरी प्रयोग गर्न सकिन्छ। के तपाईं अहिले नै बाहिरिन चाहनुहुन्छ?"</string>
+    <string name="alert_dialog_not_available_in_ecm" msgid="3329354632010047680">"चयन गरिएको कार्य आपत्‌कालीन कलब्याक मोडमा हुँदा उपलब्ध हुँदैन। फोन <xliff:g id="TIME_REMAINING">%1$s</xliff:g> सम्म यो मोडमा हुने छ। तपाईं अहिले नै बाहिरिन चाहनुहुन्छ?"</string>
     <string name="alert_dialog_in_ecm_call" msgid="1207545603149771978">"आपत्‌कालीन कल हुँदा चयन भएको कार्य उपलब्ध हुँदैन।"</string>
     <string name="progress_dialog_exiting_ecm" msgid="9159080081676927217">"आपत्‌कालीन कलब्याक मोडबाट निस्कदै"</string>
     <string name="alert_dialog_yes" msgid="3532525979632841417">"हो"</string>
@@ -661,8 +659,7 @@
     <string name="alert_dialog_dismiss" msgid="1336356286354517054">"खारेज गर्नुहोस्"</string>
     <string name="phone_in_ecm_call_notification_text_without_data_restriction_hint" msgid="3747860785153531225">"यो फोन आपत्‌कालीन कलब्याक मोडमा छ"</string>
     <string name="phone_in_ecm_notification_complete_time_without_data_restriction_hint" msgid="3690292264812050858">"<xliff:g id="COMPLETETIME">%s</xliff:g> सम्म"</string>
-    <!-- no translation found for alert_dialog_exit_ecm_without_data_restriction_hint (2589478191423222223) -->
-    <skip />
+    <string name="alert_dialog_exit_ecm_without_data_restriction_hint" msgid="2589478191423222223">"फोन <xliff:g id="TIME_REMAINING">%1$s</xliff:g> सम्म आपत्‌कालीन कलब्याक मोडमा हुने छ।\nतपाईं अहिले नै बाहिरिन चाहनुहुन्छ?"</string>
     <string name="voicemail_provider" msgid="4158806657253745294">"सेवा"</string>
     <string name="voicemail_settings" msgid="4451045613238972776">"सेटअप"</string>
     <string name="voicemail_number_not_set" msgid="8831561283386938155">"सेट गरिएको छैन"</string>
