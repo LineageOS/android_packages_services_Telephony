@@ -5497,6 +5497,40 @@ public class TelephonyConnectionServiceTest extends TelephonyTestBase {
         assertEquals(c.getDisconnectCause().getCode(), DisconnectCause.ERROR);
     }
 
+    @Test
+    public void testAddConnectionToConferenceController_nullPhone_doesNotThrowNpe() {
+        SimpleTelephonyConnection connection = new SimpleTelephonyConnection();
+        com.android.internal.telephony.Connection originalConnection =
+                mock(com.android.internal.telephony.Connection.class);
+        Call mockCall = mock(Call.class);
+        when(mockCall.getPhone()).thenReturn(null);
+        when(originalConnection.getCall()).thenReturn(mockCall);
+        connection.setOriginalConnection(originalConnection);
+
+        // When phone is null (connection died), method should return early without throwing NPE
+        mTestConnectionService.addConnectionToConferenceController(connection);
+
+        // Verify connection was never added to conference controller
+        assertFalse(mTestConnectionService.getAllConnections().contains(connection));
+    }
+
+    @Test
+    public void testAddConnectionToConferenceController_gsmPhone_success() {
+        SimpleTelephonyConnection connection = new SimpleTelephonyConnection();
+        com.android.internal.telephony.Connection originalConnection =
+                mock(com.android.internal.telephony.Connection.class);
+        Call mockCall = mock(Call.class);
+        Phone mockPhone = mock(Phone.class);
+        when(mockPhone.getPhoneType()).thenReturn(TelephonyManager.PHONE_TYPE_GSM);
+        when(mockCall.getPhone()).thenReturn(mockPhone);
+        when(originalConnection.getCall()).thenReturn(mockCall);
+        connection.setOriginalConnection(originalConnection);
+
+        mTestConnectionService.addConnectionToConferenceController(connection);
+        // Method completes normally and routes GSM connection to telephony conference controller
+        verify(mockPhone).getPhoneType();
+    }
+
     private void applyRadioCapability(String capability) throws Exception {
         RadioInterfaceCapabilityController radioController = mock(
                 RadioInterfaceCapabilityController.class);

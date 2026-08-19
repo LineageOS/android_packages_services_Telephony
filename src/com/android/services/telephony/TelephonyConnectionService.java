@@ -4663,7 +4663,12 @@ public class TelephonyConnectionService extends ConnectionService {
                 }
             }
         } else {
-            int phoneType = connection.getCall().getPhone().getPhoneType();
+            Phone phone = connection.getPhone();
+            if (phone == null) {
+                Log.d(this, "Connection died, no need to add to conference controller");
+                return;
+            }
+            int phoneType = phone.getPhoneType();
             if (mFeatureFlags.deleteCdma() || phoneType == TelephonyManager.PHONE_TYPE_GSM) {
                 Log.d(this, "Adding GSM connection to conference controller: " + connection);
                 mTelephonyConferenceController.add(connection);
