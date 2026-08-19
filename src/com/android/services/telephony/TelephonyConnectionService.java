@@ -1205,6 +1205,17 @@ public class TelephonyConnectionService extends ConnectionService {
 
             final Phone phone = getPhoneForAccount(request.getAccountHandle(),
                     false /* isEmergencyCall*/, null /* not an emergency call */);
+            // Prevent adding more participants via in-call MMI merge command ("3")
+            // if the conference is already at its maximum capacity.
+            if (mFeatureFlags.limitConferenceSizeViaMmi()
+                    && phone != null
+                    && isInCallMergeCommand(phone, number)
+                    && isConferenceFull(phone)) {
+                return Connection.createFailedConnection(
+                        mDisconnectCauseFactory.toTelecomDisconnectCause(
+                                android.telephony.DisconnectCause.MAXIMUM_NUMBER_OF_CALLS_REACHED,
+                                "Conference is full", phone.getPhoneId()));
+            }
             if (phone != null && CDMA_ACTIVATION_CODE_REGEX_PATTERN.matcher(number).matches()) {
                 // Obtain the configuration for the outgoing phone's SIM. If the outgoing number
                 // matches the *228 regex pattern, fail the call. This number is used for OTASP, and
@@ -5145,4 +5156,32 @@ public class TelephonyConnectionService extends ConnectionService {
     private void loge(String s) {
         Log.d(this, s);
     }
+
+    /**
+     * Checks if the dial string represents an in-call merge command (e.g., "3").
+     */
+    private boolean isInCallMergeCommand(Phone phone, String dialString) {
+        if (phone.getState() == PhoneConstants.State.IDLE) {
+            return false;
+        }
+        return "3".equals(dialString);
+    }
+
+    /**
+     * Checks whether the active IMS conference for the given phone is full.
+     */
+    private boolean isConferenceFull(Phone phone) {
+        PhoneAccountHandle phoneAccountHandle = mPhoneUtilsProxy.makePstnPhoneAccountHandle(phone);
+        for (Conference conference : getAllConferences()) {
+            if ((conference instanceof ImsConference)
+                    && ((ImsConference) conference).isFullConference()
+                    && Objects.equals(conference.getPhoneAccountHandle(), phoneAccountHandle)) {
+                // Do not send InCall MMI command "3", conference is full.
+                Log.d(this, "Don't send InCall MMI command 3, conference is full.");
+                return true;
+            }
+        }
+        return false;
+    }
 }
+
