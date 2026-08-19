@@ -1915,7 +1915,9 @@ abstract class TelephonyConnection extends Connection implements Holdable, Commu
             newExtras.putBoolean(Connection.EXTRA_DISABLE_ADD_CALL, true);
             putTelephonyExtras(newExtras);
         } else {
-            removeExtras(Connection.EXTRA_DISABLE_ADD_CALL);
+            ArrayList<String> toRemove = new ArrayList<>();
+            toRemove.add(Connection.EXTRA_DISABLE_ADD_CALL);
+            removeTelephonyExtras(toRemove);
         }
     }
 

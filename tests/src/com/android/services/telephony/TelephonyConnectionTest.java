@@ -14,6 +14,7 @@ import static junit.framework.TestCase.assertFalse;
 
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assume.assumeTrue;
+import static org.junit.Assume.assumeFalse;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -49,8 +50,6 @@ import com.android.internal.telephony.d2d.RtpTransport;
 import com.android.internal.telephony.gsm.SuppServiceNotification;
 import com.android.internal.telephony.imsphone.ImsPhoneConnection;
 import com.android.phone.R;
-
-import static org.junit.Assume.assumeFalse;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -674,5 +673,41 @@ public class TelephonyConnectionTest extends TelephonyTestBase {
                 c.getConnectionProperties() & Connection.PROPERTY_IS_RTT);
         assertEquals(Connection.CAPABILITY_SUPPORT_HOLD,
                 c.getConnectionCapabilities() & Connection.CAPABILITY_SUPPORT_HOLD);
+    }
+
+    /**
+     * Verifies that when refreshDisableAddCall removes EXTRA_DISABLE_ADD_CALL,
+     * removeTelephonyExtras is used so that registered TelephonyConnectionListeners
+     * are notified of the removed extra.
+     */
+    @Test
+    public void testRefreshDisableAddCall_removesExtra_notifiesListeners() {
+        TestTelephonyConnection c = new TestTelephonyConnection();
+        c.setIsImsConnection(true);
+        c.setOriginalConnection(mImsPhoneConnection);
+
+        // 1. Initially put EXTRA_DISABLE_ADD_CALL: true
+        Bundle extras = new Bundle();
+        extras.putBoolean(Connection.EXTRA_DISABLE_ADD_CALL, true);
+        c.putTelephonyExtras(extras);
+        assertTrue(c.getExtras().getBoolean(Connection.EXTRA_DISABLE_ADD_CALL));
+
+        // 2. Register a mock TelephonyConnectionListener
+        TelephonyConnection.TelephonyConnectionListener mockListener =
+                mock(TelephonyConnection.TelephonyConnectionListener.class);
+        c.addTelephonyConnectionListener(mockListener);
+
+        // 3. Configure so shouldSetDisableAddCallExtra() returns false
+        when(mImsPhoneConnection.shouldAllowAddCallDuringVideoCall()).thenReturn(true);
+
+        // 4. Trigger refreshDisableAddCall (via updateState)
+        c.updateState();
+
+        // 5. Verify the extra is removed and the listener was notified
+        assertFalse(c.getExtras() != null && c.getExtras().containsKey(
+                Connection.EXTRA_DISABLE_ADD_CALL));
+        ArgumentCaptor<java.util.List> captor = ArgumentCaptor.forClass(java.util.List.class);
+        verify(mockListener).onExtrasRemoved(eq(c), captor.capture());
+        assertTrue(captor.getValue().contains(Connection.EXTRA_DISABLE_ADD_CALL));
     }
 }
