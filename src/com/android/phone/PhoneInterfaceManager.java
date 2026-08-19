@@ -7599,6 +7599,11 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
     }
 
     private int getCarrierPrivilegeStatusForUidWithPermission(int subId, int uid) {
+        SubscriptionManagerService sms = SubscriptionManagerService.getInstance();
+        if (sms == null || !sms.isActiveSubId(subId)) {
+            return TelephonyManager.CARRIER_PRIVILEGE_STATUS_NO_ACCESS;
+        }
+
         Phone phone = getPhone(subId);
         if (phone == null) {
             loge("getCarrierPrivilegeStatusForUid: Invalid subId");
@@ -7622,6 +7627,12 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
         if (TextUtils.isEmpty(pkgName)) {
             return TelephonyManager.CARRIER_PRIVILEGE_STATUS_NO_ACCESS;
         }
+
+        SubscriptionManagerService sms = SubscriptionManagerService.getInstance();
+        if (sms == null || !sms.isActiveSubId(subId)) {
+            return TelephonyManager.CARRIER_PRIVILEGE_STATUS_NO_ACCESS;
+        }
+
         Phone phone = getPhone(subId);
         if (phone == null) {
             loge("checkCarrierPrivilegesForPackage: Invalid subId");

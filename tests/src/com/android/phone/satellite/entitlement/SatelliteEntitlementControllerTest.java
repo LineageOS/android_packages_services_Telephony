@@ -56,7 +56,10 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
 import android.app.AlarmManager;
+import android.content.BroadcastReceiver;
 import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
 import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.NetworkCapabilities;
@@ -79,6 +82,7 @@ import androidx.annotation.Nullable;
 import android.telephony.ServiceState;
 
 import com.android.TelephonyTestBase;
+import com.android.TestContext;
 import com.android.internal.telephony.CarrierPrivilegesTracker;
 import com.android.internal.telephony.ExponentialBackoff;
 import com.android.internal.telephony.HalVersion;
@@ -1557,6 +1561,59 @@ public class SatelliteEntitlementControllerTest extends TelephonyTestBase {
 
         verify(mAlarmManager).cancel(eq(alarmListenerCaptor.getValue()));
     }
+
+    @Test
+    public void testReceiverRegistration_isDeferredAsync() throws Exception {
+        Context mockContext = spy(new TestContext());
+        doReturn(Context.TELEPHONY_SERVICE).when(mockContext).getSystemServiceName(
+                TelephonyManager.class);
+        doReturn(mTelephonyManager).when(mockContext).getSystemService(Context.TELEPHONY_SERVICE);
+        doReturn(Context.CARRIER_CONFIG_SERVICE).when(mockContext).getSystemServiceName(
+                CarrierConfigManager.class);
+        doReturn(mCarrierConfigManager).when(mockContext).getSystemService(
+                Context.CARRIER_CONFIG_SERVICE);
+        doReturn(Context.CONNECTIVITY_SERVICE).when(mockContext).getSystemServiceName(
+                ConnectivityManager.class);
+        doReturn(mConnectivityManager).when(mockContext).getSystemService(
+                Context.CONNECTIVITY_SERVICE);
+        doReturn(Context.ALARM_SERVICE).when(mockContext).getSystemServiceName(
+                AlarmManager.class);
+        doReturn(mAlarmManager).when(mockContext).getSystemService(Context.ALARM_SERVICE);
+
+        TestSatelliteEntitlementController controller =
+                new TestSatelliteEntitlementController(
+                        mockContext,
+                        mTestableLooper.getLooper(),
+                        mSatelliteEntitlementApi,
+                        mMockFeatureFlags);
+
+        // Before processing looper messages, registerReceiver should not have been called yet
+        verify(mockContext, never()).registerReceiver(
+                any(BroadcastReceiver.class), any(IntentFilter.class), any(), any(), anyInt());
+
+        // Process looper messages to execute the deferred registration
+        mTestableLooper.processAllMessages();
+
+        ArgumentCaptor<BroadcastReceiver> receiverCaptor =
+                ArgumentCaptor.forClass(BroadcastReceiver.class);
+        ArgumentCaptor<IntentFilter> filterCaptor =
+                ArgumentCaptor.forClass(IntentFilter.class);
+
+        verify(mockContext).registerReceiver(
+                receiverCaptor.capture(),
+                filterCaptor.capture(),
+                eq(null),
+                any(Handler.class),
+                eq(Context.RECEIVER_NOT_EXPORTED));
+
+        assertNotNull(receiverCaptor.getValue());
+        assertEquals(1, filterCaptor.getValue().countActions());
+        assertTrue(filterCaptor.getValue().hasAction(Intent.ACTION_AIRPLANE_MODE_CHANGED));
+
+        controller.removeCallbacksAndMessages(null);
+    }
+
+
 
     private void setInternetConnected(boolean connected) {
         NetworkCapabilities networkCapabilities = new NetworkCapabilities.Builder().build();
