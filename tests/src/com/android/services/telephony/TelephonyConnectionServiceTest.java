@@ -4326,6 +4326,33 @@ public class TelephonyConnectionServiceTest extends TelephonyTestBase {
     }
 
     @Test
+    public void testDomainSelectionNormalCallInitiatesReselectionWithRttAttribute()
+            throws Exception {
+        setupForCallTest();
+
+        int preciseDisconnectCause = com.android.internal.telephony.CallFailCause.ERROR_UNSPECIFIED;
+        int disconnectCause = android.telephony.DisconnectCause.ERROR_UNSPECIFIED;
+        int selectedDomain = DOMAIN_CS;
+
+        TestTelephonyConnection c = setupForReDialForDomainSelection(
+                mPhone0, selectedDomain, preciseDisconnectCause, disconnectCause, false);
+
+        setupImsPhoneCall(mPhone0, Call.State.DIALING, true /* rttEnabled */);
+        c.setOriginalConnection(mImsPhoneConnection);
+
+        ImsReasonInfo reasonInfo = new ImsReasonInfo(
+                ImsReasonInfo.CODE_LOCAL_CALL_CS_RETRY_REQUIRED, 0, null);
+
+        assertTrue(mTestConnectionService.maybeReselectDomain(c, reasonInfo, true,
+                android.telephony.DisconnectCause.NOT_VALID));
+
+        ArgumentCaptor<DomainSelectionService.SelectionAttributes> attrCaptor =
+                ArgumentCaptor.forClass(DomainSelectionService.SelectionAttributes.class);
+        verify(mNormalCallDomainSelectionConnection).reselectDomain(attrCaptor.capture());
+        assertTrue(attrCaptor.getValue().isRttCall());
+    }
+
+    @Test
     public void testDomainSelectionListenOriginalConnectionConfigChange() throws Exception {
         setupForCallTest();
 
