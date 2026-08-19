@@ -8687,9 +8687,13 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
         }
         final long identity = Binder.clearCallingIdentity();
         try {
+            Context phoneContext = phone.getContext();
+            String opPackageName = phoneContext != null
+                    ? phoneContext.getOpPackageName() : mApp.getOpPackageName();
+            String attributionTag = phoneContext != null
+                    ? phoneContext.getAttributionTag() : mApp.getAttributionTag();
             SubscriptionInfo info = getSubscriptionManagerService().getActiveSubscriptionInfo(subId,
-                    phone.getContext().getOpPackageName(),
-                    phone.getContext().getAttributionTag());
+                    opPackageName, attributionTag);
             if (info == null) {
                 log("getSimLocaleForSubscriber, inactive subId: " + subId);
                 return null;
@@ -8729,8 +8733,8 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
 
     @VisibleForTesting
     String matchLocaleFromSupportedLocaleList(Phone phone, @NonNull Locale inputLocale) {
-        String[] supportedLocale = LocalePicker.getSupportedLocales(
-                phone.getContext());
+        Context context = phone.getContext() != null ? phone.getContext() : mApp;
+        String[] supportedLocale = LocalePicker.getSupportedLocales(context);
         for (String localeTag : supportedLocale) {
             if (LocaleList.matchesLanguageAndScript(inputLocale, Locale.forLanguageTag(localeTag))
                     && TextUtils.equals(inputLocale.getCountry(),
