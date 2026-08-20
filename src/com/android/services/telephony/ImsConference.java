@@ -1317,7 +1317,7 @@ public class ImsConference extends TelephonyConferenceBase implements Holdable {
         // Indicate whether this is an MT or MO call to Telecom; the participant has the cached
         // data from the time of merge.
         connection.setCallDirection(participant.getCallDirection());
-
+        connection.updateState(participant.getState());
         // Ensure important attributes of the parent get copied to child.
         connection.setConnectionProperties(applyHostPropertiesToChild(
                 connection.getConnectionProperties(), parent.getConnectionProperties()));
