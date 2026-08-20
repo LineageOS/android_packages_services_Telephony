@@ -62,6 +62,7 @@ import android.net.Uri;
 import android.os.AsyncResult;
 import android.os.Bundle;
 import android.os.Handler;
+import android.os.ParcelFileDescriptor;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
@@ -90,6 +91,7 @@ import androidx.test.filters.SmallTest;
 import androidx.test.runner.AndroidJUnit4;
 
 import com.android.TelephonyTestBase;
+import com.android.ims.ImsCall;
 import com.android.ims.ImsManager;
 import com.android.internal.telecom.IConnectionService;
 import com.android.internal.telephony.Call;
@@ -4326,6 +4328,33 @@ public class TelephonyConnectionServiceTest extends TelephonyTestBase {
     }
 
     @Test
+    public void testDomainSelectionNormalCallInitiatesReselectionWithRttAttribute()
+            throws Exception {
+        setupForCallTest();
+
+        int preciseDisconnectCause = com.android.internal.telephony.CallFailCause.ERROR_UNSPECIFIED;
+        int disconnectCause = android.telephony.DisconnectCause.ERROR_UNSPECIFIED;
+        int selectedDomain = DOMAIN_CS;
+
+        TestTelephonyConnection c = setupForReDialForDomainSelection(
+                mPhone0, selectedDomain, preciseDisconnectCause, disconnectCause, false);
+
+        setupImsPhoneCall(mPhone0, Call.State.DIALING, true /* rttEnabled */);
+        c.setOriginalConnection(mImsPhoneConnection);
+
+        ImsReasonInfo reasonInfo = new ImsReasonInfo(
+                ImsReasonInfo.CODE_LOCAL_CALL_CS_RETRY_REQUIRED, 0, null);
+
+        assertTrue(mTestConnectionService.maybeReselectDomain(c, reasonInfo, true,
+                android.telephony.DisconnectCause.NOT_VALID));
+
+        ArgumentCaptor<DomainSelectionService.SelectionAttributes> attrCaptor =
+                ArgumentCaptor.forClass(DomainSelectionService.SelectionAttributes.class);
+        verify(mNormalCallDomainSelectionConnection).reselectDomain(attrCaptor.capture());
+        assertTrue(attrCaptor.getValue().isRttCall());
+    }
+
+    @Test
     public void testDomainSelectionListenOriginalConnectionConfigChange() throws Exception {
         setupForCallTest();
 
@@ -5712,5 +5741,67 @@ public class TelephonyConnectionServiceTest extends TelephonyTestBase {
 
     private Executor getExecutor() {
         return Runnable::run;
+    }
+
+    private ConnectionRequest createRttConnectionRequest(
+            PhoneAccountHandle accountHandle, String address, String callId) throws Exception {
+        ParcelFileDescriptor[] pipe1 = ParcelFileDescriptor.createPipe();
+        ParcelFileDescriptor[] pipe2 = ParcelFileDescriptor.createPipe();
+        return new ConnectionRequest.Builder()
+                .setAccountHandle(accountHandle)
+                .setAddress(Uri.parse("tel:" + address))
+                .setExtras(new Bundle())
+                .setTelecomCallId(callId)
+                .setRttPipeFromInCall(pipe1[0])
+                .setRttPipeToInCall(pipe2[0])
+                .build();
+    }
+
+    /**
+     * Verifies that when an incoming call requests RTT and the underlying IMS call is null
+     * (e.g. race condition where the call was disconnected), no NullPointerException is thrown.
+     */
+    @Test
+    @SmallTest
+    public void testHandleIncomingRtt_nullImsCall_doesNotCrash() throws Exception {
+        setupForCallTest();
+        setupImsPhoneCall(mPhone0, Call.State.INCOMING, true);
+        doReturn(null).when(mImsPhoneConnection).getImsCall();
+        doReturn("16505551212").when(mImsPhoneConnection).getAddress();
+        when(mCall.getLatestConnection()).thenReturn(mImsPhoneConnection);
+
+        ConnectionRequest request = createRttConnectionRequest(
+                PHONE_ACCOUNT_HANDLE_1, "16505551212", "TC@RTT_NULL");
+
+        android.telecom.Connection connection =
+                mTestConnectionService.onCreateIncomingConnection(PHONE_ACCOUNT_HANDLE_1, request);
+
+        assertNotNull(connection);
+        verify(mImsPhoneConnection).setCurrentRttTextStream(eq(request.getRttTextStream()));
+    }
+
+    /**
+     * Verifies that when an incoming call requests RTT and the underlying IMS call is active,
+     * setAnswerWithRtt is invoked on the ImsCall.
+     */
+    @Test
+    @SmallTest
+    public void testHandleIncomingRtt_validImsCall_setsAnswerWithRtt() throws Exception {
+        setupForCallTest();
+        setupImsPhoneCall(mPhone0, Call.State.INCOMING, true);
+        ImsCall mockImsCall = mock(ImsCall.class);
+        doReturn(mockImsCall).when(mImsPhoneConnection).getImsCall();
+        doReturn("16505551212").when(mImsPhoneConnection).getAddress();
+        when(mCall.getLatestConnection()).thenReturn(mImsPhoneConnection);
+
+        ConnectionRequest request = createRttConnectionRequest(
+                PHONE_ACCOUNT_HANDLE_1, "16505551212", "TC@RTT_VALID");
+
+        android.telecom.Connection connection =
+                mTestConnectionService.onCreateIncomingConnection(PHONE_ACCOUNT_HANDLE_1, request);
+
+        assertNotNull(connection);
+        verify(mImsPhoneConnection).setCurrentRttTextStream(eq(request.getRttTextStream()));
+        verify(mockImsCall).setAnswerWithRtt();
     }
 }

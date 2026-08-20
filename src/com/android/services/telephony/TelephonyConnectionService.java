@@ -72,6 +72,7 @@ import android.util.Pair;
 import android.view.WindowManager;
 import android.widget.Toast;
 
+import com.android.ims.ImsCall;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.telephony.Call;
 import com.android.internal.telephony.CallFailCause;
@@ -1990,7 +1991,11 @@ public class TelephonyConnectionService extends ConnectionService {
         }
 
         Log.i(this, "Setting the call to be answered with RTT on.");
-        imsOriginalConnection.getImsCall().setAnswerWithRtt();
+        // Fix race condition issue. getImsCall() might be null.
+        ImsCall call = imsOriginalConnection.getImsCall();
+        if (call != null) {
+            call.setAnswerWithRtt();
+        }
     }
 
     /**
@@ -2956,6 +2961,7 @@ public class TelephonyConnectionService extends ConnectionService {
                 EmergencyCallDomainSelectionConnection.getSelectionAttributes(
                         phone.getPhoneId(), phone.getSubId(), needToTurnOnRadio,
                         request.getTelecomCallId(), number, isTestEmergencyNumber,
+                        request.isRequestingRtt(),
                         0, null, regResult);
 
         CompletableFuture<Integer> future =
@@ -3265,7 +3271,7 @@ public class TelephonyConnectionService extends ConnectionService {
                     EmergencyCallDomainSelectionConnection.getSelectionAttributes(
                             c.getPhone().getPhoneId(), c.getPhone().getSubId(), false,
                             c.getTelecomCallId(), c.getAddress().getSchemeSpecificPart(),
-                            false, callFailCause, reasonInfo, null);
+                            false, c.isRtt(), callFailCause, reasonInfo, null);
 
             CompletableFuture<Integer> future =
                     mEmergencyCallDomainSelectionConnection.reselectDomain(attr);
@@ -3440,7 +3446,7 @@ public class TelephonyConnectionService extends ConnectionService {
             SelectionAttributes selectionAttributes = NormalCallDomainSelectionConnection
                     .getSelectionAttributes(phone.getPhoneId(), phone.getSubId(),
                             c.getTelecomCallId(), number, VideoProfile.isVideo(videoState),
-                            originalConn.getPreciseDisconnectCause(), reasonInfo);
+                            c.isRtt(), originalConn.getPreciseDisconnectCause(), reasonInfo);
 
             CompletableFuture<Integer> future = mDomainSelectionConnection
                     .reselectDomain(selectionAttributes);
@@ -3648,6 +3654,7 @@ public class TelephonyConnectionService extends ConnectionService {
                                 phone.getSubId(), airplaneMode,
                                 c.getTelecomCallId(),
                                 c.getAddress().getSchemeSpecificPart(), isTestEmergencyNumber,
+                                c.isRtt(),
                                 0, null, mEmergencyStateTracker.getEmergencyRegistrationResult());
 
                 CompletableFuture<Integer> domainFuture =

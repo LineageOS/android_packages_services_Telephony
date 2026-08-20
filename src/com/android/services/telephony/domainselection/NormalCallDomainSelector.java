@@ -350,10 +350,15 @@ public class NormalCallDomainSelector extends DomainSelectorBase implements
         if (imsReasonInfo != null) {
             logd("PsDisconnectCause:" + imsReasonInfo.getCode());
             if (imsReasonInfo.getCode() == ImsReasonInfo.CODE_LOCAL_CALL_CS_RETRY_REQUIRED) {
-                logd("Redialing over CS");
-                // Don't check for ServiceState when CODE_LOCAL_CALL_CS_RETRY_REQUIRED is received
-                // as requested here b/380412925.
-                notifyCsSelected(false);
+                if (mSelectionAttributes.isRttCall()) {
+                    logd("Redialing over CS skipped because call is RTT");
+                    notifySelectionTerminated(DisconnectCause.NOT_VALID);
+                } else {
+                    logd("Redialing over CS");
+                    // Don't check for ServiceState when CODE_LOCAL_CALL_CS_RETRY_REQUIRED is
+                    // received as requested here b/380412925.
+                    notifyCsSelected(false);
+                }
             } else {
                 // Not a valid redial
                 logd("Redialing cancelled.");
