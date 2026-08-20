@@ -513,15 +513,10 @@ public class SatelliteAccessController extends Handler {
         mInternalSatelliteSupportedResultReceiver = new ResultReceiver(this) {
             @Override
             protected void onReceiveResult(int resultCode, Bundle resultData) {
-                if (mFeatureFlags.satelliteImproveMultiThreadDesign()) {
-                    SomeArgs args = SomeArgs.obtain();
-                    args.arg1 = resultCode;
-                    args.arg2 = resultData;
-                    sendMessage(obtainMessage(EVENT_IS_SATELLITE_SUPPORTED_DONE, args));
-                    return;
-                }
-
-                handleIsSatelliteSupportedResult(resultCode, resultData);
+                SomeArgs args = SomeArgs.obtain();
+                args.arg1 = resultCode;
+                args.arg2 = resultData;
+                sendMessage(obtainMessage(EVENT_IS_SATELLITE_SUPPORTED_DONE, args));
             }
         };
         mSatelliteController.incrementResultReceiverCount(
@@ -530,14 +525,10 @@ public class SatelliteAccessController extends Handler {
         mInternalSatelliteProvisionedResultReceiver = new ResultReceiver(this) {
             @Override
             protected void onReceiveResult(int resultCode, Bundle resultData) {
-                if (mFeatureFlags.satelliteImproveMultiThreadDesign()) {
-                    SomeArgs args = SomeArgs.obtain();
-                    args.arg1 = resultCode;
-                    args.arg2 = resultData;
-                    sendMessage(obtainMessage(EVENT_IS_SATELLITE_PROVISIONED_DONE, args));
-                    return;
-                }
-                handleIsSatelliteProvisionedResult(resultCode, resultData);
+                SomeArgs args = SomeArgs.obtain();
+                args.arg1 = resultCode;
+                args.arg2 = resultData;
+                sendMessage(obtainMessage(EVENT_IS_SATELLITE_PROVISIONED_DONE, args));
             }
         };
 
@@ -547,13 +538,9 @@ public class SatelliteAccessController extends Handler {
             @Override
             public void accept(boolean isSupported) {
                 logd("onSatelliteSupportedStateChanged: isSupported=" + isSupported);
-                if (mFeatureFlags.satelliteImproveMultiThreadDesign()) {
-                    SomeArgs args = SomeArgs.obtain();
-                    args.arg1 = isSupported;
-                    sendMessage(obtainMessage(EVENT_SATELLITE_SUPPORTED_STATE_CHANGED, args));
-                    return;
-                }
-                handleSatelliteSupportedStateChanged(isSupported);
+                SomeArgs args = SomeArgs.obtain();
+                args.arg1 = isSupported;
+                sendMessage(obtainMessage(EVENT_SATELLITE_SUPPORTED_STATE_CHANGED, args));
             }
         };
 
@@ -561,13 +548,9 @@ public class SatelliteAccessController extends Handler {
             @Override
             public void onSatelliteProvisionStateChanged(boolean isProvisioned) {
                 logd("onSatelliteProvisionStateChanged: isProvisioned=" + isProvisioned);
-                if (mFeatureFlags.satelliteImproveMultiThreadDesign()) {
-                    SomeArgs args = SomeArgs.obtain();
-                    args.arg1 = isProvisioned;
-                    sendMessage(obtainMessage(EVENT_SATELLITE_PROVISIONED_STATE_CHANGED, args));
-                    return;
-                }
-                handleSatelliteProvisionedStateChanged(isProvisioned);
+                SomeArgs args = SomeArgs.obtain();
+                args.arg1 = isProvisioned;
+                sendMessage(obtainMessage(EVENT_SATELLITE_PROVISIONED_STATE_CHANGED, args));
             }
 
             @Override
@@ -583,31 +566,23 @@ public class SatelliteAccessController extends Handler {
             protected void onReceiveResult(int resultCode, Bundle resultData) {
                 plogd("UpdateSystemSelectionChannels.onReceiveResult: resultCode=" + resultCode
                           + ", resultData=" + resultData);
-                if (mFeatureFlags.satelliteImproveMultiThreadDesign()) {
-                    SomeArgs args = SomeArgs.obtain();
-                    args.arg1 = resultCode;
-                    args.arg2 = resultData;
-                    sendMessage(obtainMessage(
-                            EVENT_SEND_UPDATE_SYSTEM_SELECTION_CHANNELS_RESULT, args));
-                    return;
-                }
-                sendUpdateSystemSelectionChannelsResult(resultCode, resultData);
+                SomeArgs args = SomeArgs.obtain();
+                args.arg1 = resultCode;
+                args.arg2 = resultData;
+                sendMessage(obtainMessage(
+                        EVENT_SEND_UPDATE_SYSTEM_SELECTION_CHANNELS_RESULT, args));
             }
         };
 
         mCarrierConfigManager = context.getSystemService(CarrierConfigManager.class);
         mCarrierConfigChangeListener = (slotIndex, subId, carrierId, specificCarrierId) -> {
-            if (mFeatureFlags.satelliteImproveMultiThreadDesign()) {
-                SomeArgs args = SomeArgs.obtain();
-                args.arg1 = context;
-                args.arg2 = slotIndex;
-                args.arg3 = subId;
-                args.arg4 = carrierId;
-                args.arg5 = specificCarrierId;
-                sendMessage(obtainMessage(EVENT_CARRIER_CONFIG_CHANGED, args));
-                return;
-            }
-            handleCarrierConfigChanged(context, slotIndex, subId, carrierId, specificCarrierId);
+            SomeArgs args = SomeArgs.obtain();
+            args.arg1 = context;
+            args.arg2 = slotIndex;
+            args.arg3 = subId;
+            args.arg4 = carrierId;
+            args.arg5 = specificCarrierId;
+            sendMessage(obtainMessage(EVENT_CARRIER_CONFIG_CHANGED, args));
         };
 
         if (mCarrierConfigManager != null) {
@@ -877,15 +852,10 @@ public class SatelliteAccessController extends Handler {
         plogd("requestIsCommunicationAllowedForCurrentLocation : shouldIgnoreAllowedStateCache= "
                 + shouldIgnoreAllowedStateCache);
 
-        if (mFeatureFlags.satelliteImproveMultiThreadDesign()) {
-            SomeArgs args = SomeArgs.obtain();
-            args.arg1 = result;
-            args.arg2 = shouldIgnoreAllowedStateCache;
-            sendMessage(obtainMessage(REQUEST_IS_COMMUNICATION_ALLOWED, args));
-            return;
-        }
-
-        handleRequestIsCommunicationAllowed(result, shouldIgnoreAllowedStateCache);
+        SomeArgs args = SomeArgs.obtain();
+        args.arg1 = result;
+        args.arg2 = shouldIgnoreAllowedStateCache;
+        sendMessage(obtainMessage(REQUEST_IS_COMMUNICATION_ALLOWED, args));
     }
 
     private void handleRequestIsCommunicationAllowed(
@@ -912,15 +882,10 @@ public class SatelliteAccessController extends Handler {
      */
     public void requestSatelliteAccessConfigurationForCurrentLocation(
             @NonNull ResultReceiver result) {
-        if (mFeatureFlags.satelliteImproveMultiThreadDesign()) {
-            SomeArgs args = SomeArgs.obtain();
-            args.arg1 = result;
-            sendMessage(obtainMessage(
-                    REQUEST_SATELLITE_ACCESS_CONFIGURATION_FOR_CURRENT_LOCATION, args));
-            return;
-        }
-
-        handleRequestSatelliteAccessConfigurationForCurrentLocation(result);
+        SomeArgs args = SomeArgs.obtain();
+        args.arg1 = result;
+        sendMessage(obtainMessage(
+                REQUEST_SATELLITE_ACCESS_CONFIGURATION_FOR_CURRENT_LOCATION, args));
     }
 
     private void handleRequestSatelliteAccessConfigurationForCurrentLocation(
@@ -1038,14 +1003,9 @@ public class SatelliteAccessController extends Handler {
      */
     public void updateSystemSelectionChannels(@NonNull ResultReceiver result) {
         plogd("updateSystemSelectionChannels");
-        if (mFeatureFlags.satelliteImproveMultiThreadDesign()) {
-            SomeArgs args = SomeArgs.obtain();
-            args.arg1 = result;
-            sendMessage(obtainMessage(REQUEST_UPDATE_SYSTEM_SELECTION_CHANNELS, args));
-            return;
-        }
-
-        handleRequestUpdateSystemSelectionChannels(result);
+        SomeArgs args = SomeArgs.obtain();
+        args.arg1 = result;
+        sendMessage(obtainMessage(REQUEST_UPDATE_SYSTEM_SELECTION_CHANNELS, args));
     }
 
     private void handleRequestUpdateSystemSelectionChannels(@NonNull ResultReceiver result) {
@@ -2293,12 +2253,7 @@ public class SatelliteAccessController extends Handler {
                     String action = intent.getAction();
                     if (ACTION_DEFAULT_SMS_PACKAGE_CHANGED_INTERNAL.equals(action)
                             || Intent.ACTION_PACKAGE_CHANGED.equals(action)) {
-                        if (mFeatureFlags.satelliteImproveMultiThreadDesign()) {
-                            sendRequestAsync(EVENT_ACTION_PACKAGE_CHANGED, context);
-                            return;
-                        }
-
-                        evaluatePossibleChangeInDefaultSmsApp(context);
+                        sendRequestAsync(EVENT_ACTION_PACKAGE_CHANGED, context);
                     }
                 }
             };
