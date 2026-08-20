@@ -1344,7 +1344,9 @@ public class TelephonyConnectionServiceTest extends TelephonyTestBase {
      */
     @Test
     @SmallTest
+    @DisableFlags(Flags.FLAG_PREVENT_RADIO_ON_WHEN_APM_ON)
     public void testCreateOutgoingEmerge_exitingApm_disconnected() {
+        doReturn(false).when(mFeatureFlags).preventRadioOnWhenApmOn();
         when(mDeviceState.isAirplaneModeOn(any())).thenReturn(true);
         Phone testPhone = setupConnectionServiceInApm();
 
@@ -1363,6 +1365,37 @@ public class TelephonyConnectionServiceTest extends TelephonyTestBase {
         callback.getValue().onComplete(null, true);
         for (Phone phone : mPhoneFactoryProxy.getPhones()) {
             verify(phone).setRadioPower(true, false, false, true);
+        }
+    }
+
+    /**
+     * Test that when preventRadioOnWhenApmOn flag is enabled, disconnecting an emergency call
+     * while APM is ON returns true for isOkToCall and does NOT turn on radio in handleOnComplete.
+     */
+    @Test
+    @SmallTest
+    @EnableFlags(Flags.FLAG_PREVENT_RADIO_ON_WHEN_APM_ON)
+    public void testCreateOutgoingEmergency_exitingApm_disconnected_preventRadioOn() {
+        doReturn(true).when(mFeatureFlags).preventRadioOnWhenApmOn();
+        when(mDeviceState.isAirplaneModeOn(any())).thenReturn(true);
+        Phone testPhone = setupConnectionServiceInApm();
+
+        ArgumentCaptor<RadioOnStateListener.Callback> callback =
+                ArgumentCaptor.forClass(RadioOnStateListener.Callback.class);
+        verify(mRadioOnHelper).triggerRadioOnAndListen(callback.capture(), eq(true),
+                eq(testPhone), eq(false), eq(0));
+
+        mConnection.setDisconnected(null);
+        // With flag enabled and connection disconnected, isOkToCall returns true early
+        // even when radio is not on and domain selection is disabled.
+        assertTrue(callback.getValue()
+                .isOkToCall(testPhone, ServiceState.STATE_OUT_OF_SERVICE, false));
+
+        callback.getValue().onComplete(null, true);
+        // Verify radio is NOT turned on for any phone because APM is ON.
+        for (Phone phone : mPhoneFactoryProxy.getPhones()) {
+            verify(phone, never()).setRadioPower(anyBoolean(), anyBoolean(), anyBoolean(),
+                    anyBoolean());
         }
     }
 

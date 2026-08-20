@@ -1383,6 +1383,14 @@ public class TelephonyConnectionService extends ConnectionService {
 
                 @Override
                 public boolean isOkToCall(Phone phone, int serviceState, boolean imsVoiceCapable) {
+                    if (mFeatureFlags.preventRadioOnWhenApmOn()) {
+                        if (resultConnection != null
+                                && resultConnection.getState()
+                                        == Connection.STATE_DISCONNECTED) {
+                            // Dialing is discarded.
+                            return true;
+                        }
+                    }
                     // HAL 1.4 introduced a new variant of dial for emergency calls, which includes
                     // an isTesting parameter. For HAL 1.4+, do not wait for IN_SERVICE, this will
                     // be handled at the RIL/vendor level by emergencyDial(...).
@@ -1390,10 +1398,13 @@ public class TelephonyConnectionService extends ConnectionService {
                             && phone.getHalVersion(HAL_SERVICE_VOICE)
                             .less(RIL.RADIO_HAL_VERSION_1_4);
                     if (mDomainSelectionResolver.isDomainSelectionSupported()) {
-                        if (resultConnection != null
-                                && resultConnection.getState() == Connection.STATE_DISCONNECTED) {
-                            // Dialing is discarded.
-                            return true;
+                        if (!mFeatureFlags.preventRadioOnWhenApmOn()) {
+                            if (resultConnection != null
+                                    && resultConnection.getState()
+                                            == Connection.STATE_DISCONNECTED) {
+                                // Dialing is discarded.
+                                return true;
+                            }
                         }
                         if (isEmergencyNumber && phone == phoneForEmergency) {
                             // Since the domain selection service is enabled,
@@ -1627,8 +1638,11 @@ public class TelephonyConnectionService extends ConnectionService {
             Log.i(this, "Call disconnected before the outgoing call was placed. Skipping call "
                     + "placement.");
             if (isEmergencyNumber) {
-                if (mDomainSelectionResolver.isDomainSelectionSupported()
-                        && mDeviceState.isAirplaneModeOn(this)) {
+                boolean apmCheck = mFeatureFlags.preventRadioOnWhenApmOn()
+                        ? mDeviceState.isAirplaneModeOn(this)
+                        : (mDomainSelectionResolver.isDomainSelectionSupported()
+                                && mDeviceState.isAirplaneModeOn(this));
+                if (apmCheck) {
                     mIsEmergencyCallPending = false;
                     return;
                 }
