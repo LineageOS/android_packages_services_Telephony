@@ -386,14 +386,7 @@ public class SatelliteEntitlementController extends Handler {
 
     private void handleAirplaneModeChange(boolean airplaneMode) {
         logd("handleAirplaneModeChange: airplaneMode=" + airplaneMode);
-        if (mFeatureFlags.satelliteImproveMultiThreadDesign()) {
-            sendMessage(obtainMessage(AIRPLANE_MODE_CHANGED, airplaneMode));
-            return;
-        }
-
-        if (!airplaneMode) {
-            resetEntitlementQueryCounts(Intent.ACTION_AIRPLANE_MODE_CHANGED);
-        }
+        sendMessage(obtainMessage(AIRPLANE_MODE_CHANGED, airplaneMode));
     }
 
     private void handleSimRefresh() {
