@@ -1695,26 +1695,51 @@ public class TelephonyConnectionService extends ConnectionService {
         if (phone.getPhoneType() != originalPhoneType) {
             Connection repConnection = getTelephonyConnection(request, numberToDial,
                     isEmergencyNumber, handle, phone);
-            // If there was a failure, the resulting connection will not be a TelephonyConnection,
-            // so don't place the call, just return!
-            if (repConnection instanceof TelephonyConnection) {
-                placeOutgoingConnection((TelephonyConnection) repConnection, phone, request);
+            if (mFeatureFlags.addExistingConnectionBeforePlaceOutgoingConnection()) {
+                if (repConnection instanceof TelephonyConnection) {
+                    boolean noActiveSimCard = SubscriptionManagerService.getInstance()
+                            .getActiveSubInfoCount(phone.getContext().getOpPackageName(),
+                                    phone.getContext().getAttributionTag(),
+                                    true/*isForAllProfile*/) == 0;
+                    // If there's no active sim card and the device is in emergency mode,
+                    // use E account.
+                    addExistingConnection(mPhoneUtilsProxy.makePstnPhoneAccountHandleWithPrefix(
+                            phone, "", isEmergencyNumber && noActiveSimCard),
+                            repConnection);
+                    // Remove the old connection from Telecom after.
+                    closeOrDestroyConnection(connectionToEvaluate,
+                            mDisconnectCauseFactory.toTelecomDisconnectCause(
+                                    android.telephony.DisconnectCause.OUTGOING_CANCELED,
+                                    "Reconnecting outgoing Emergency Call.",
+                                    phone.getPhoneId()));
+                    placeOutgoingConnection((TelephonyConnection) repConnection, phone, request);
+                } else {
+                    closeOrDestroyConnection(connectionToEvaluate,
+                            repConnection.getDisconnectCause());
+                }
+            } else {
+                // If there was a failure, the resulting connection will not be a
+                // TelephonyConnection, so don't place the call, just return!
+                if (repConnection instanceof TelephonyConnection) {
+                    placeOutgoingConnection((TelephonyConnection) repConnection, phone, request);
+                }
+                // Notify Telecom of the new Connection type.
+                // TODO: Switch out the underlying connection instead of creating a new
+                // one and causing UI Jank.
+                boolean noActiveSimCard = SubscriptionManagerService.getInstance()
+                        .getActiveSubInfoCount(phone.getContext().getOpPackageName(),
+                                phone.getContext().getAttributionTag(),
+                                true/*isForAllProfile*/) == 0;
+                // If there's no active sim card and the device is in emergency mode, use E account.
+                addExistingConnection(mPhoneUtilsProxy.makePstnPhoneAccountHandleWithPrefix(
+                        phone, "", isEmergencyNumber && noActiveSimCard), repConnection);
+                // Remove the old connection from Telecom after.
+                closeOrDestroyConnection(connectionToEvaluate,
+                        mDisconnectCauseFactory.toTelecomDisconnectCause(
+                                android.telephony.DisconnectCause.OUTGOING_CANCELED,
+                                "Reconnecting outgoing Emergency Call.",
+                                phone.getPhoneId()));
             }
-            // Notify Telecom of the new Connection type.
-            // TODO: Switch out the underlying connection instead of creating a new
-            // one and causing UI Jank.
-            boolean noActiveSimCard = SubscriptionManagerService.getInstance()
-                    .getActiveSubInfoCount(phone.getContext().getOpPackageName(),
-                            phone.getContext().getAttributionTag(), true/*isForAllProfile*/) == 0;
-            // If there's no active sim card and the device is in emergency mode, use E account.
-            addExistingConnection(mPhoneUtilsProxy.makePstnPhoneAccountHandleWithPrefix(
-                    phone, "", isEmergencyNumber && noActiveSimCard), repConnection);
-            // Remove the old connection from Telecom after.
-            closeOrDestroyConnection(connectionToEvaluate,
-                    mDisconnectCauseFactory.toTelecomDisconnectCause(
-                            android.telephony.DisconnectCause.OUTGOING_CANCELED,
-                            "Reconnecting outgoing Emergency Call.",
-                            phone.getPhoneId()));
         } else {
             placeOutgoingConnection((TelephonyConnection) connectionToEvaluate, phone, request);
         }
