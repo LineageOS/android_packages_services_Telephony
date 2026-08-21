@@ -278,7 +278,6 @@ public class SatelliteEntitlementControllerTest extends TelephonyTestBase {
 
         doReturn(mSatelliteEntitlementResult).when(
                 mSatelliteEntitlementApi).checkEntitlementStatus();
-        doReturn(true).when(mMockFeatureFlags).satelliteImproveMultiThreadDesign();
     }
 
     @After

@@ -2581,11 +2581,23 @@ abstract class TelephonyConnection extends Connection implements Holdable, Commu
                     mOriginalConnectionExtras.putAll(extras);
 
                     // Remap any string extras that have a remapping defined.
-                    for (String key : mOriginalConnectionExtras.keySet()) {
-                        if (sExtrasMap.containsKey(key)) {
-                            String newKey = sExtrasMap.get(key);
-                            mOriginalConnectionExtras.putString(newKey, extras.getString(key));
-                            mOriginalConnectionExtras.remove(key);
+                    if (Flags.safeUpdateConnectionExtras()) {
+                        for (Map.Entry<String, String> entry : sExtrasMap.entrySet()) {
+                            String oldKey = entry.getKey();
+                            if (mOriginalConnectionExtras.containsKey(oldKey)) {
+                                String newKey = entry.getValue();
+                                mOriginalConnectionExtras.putString(newKey,
+                                        extras.getString(oldKey));
+                                mOriginalConnectionExtras.remove(oldKey);
+                            }
+                        }
+                    } else {
+                        for (String key : mOriginalConnectionExtras.keySet()) {
+                            if (sExtrasMap.containsKey(key)) {
+                                String newKey = sExtrasMap.get(key);
+                                mOriginalConnectionExtras.putString(newKey, extras.getString(key));
+                                mOriginalConnectionExtras.remove(key);
+                            }
                         }
                     }
 

@@ -23,6 +23,8 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.any;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.reset;
@@ -45,6 +47,7 @@ import android.telecom.VideoProfile;
 import android.telephony.TelephonyManager;
 import android.testing.AndroidTestingRunner;
 
+import androidx.test.InstrumentationRegistry;
 import androidx.test.filters.SmallTest;
 
 import com.android.TelephonyTestBase;
@@ -61,7 +64,9 @@ import org.mockito.Mock;
 
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @RunWith(AndroidTestingRunner.class)
 public class ImsConferenceTest extends TelephonyTestBase {
@@ -139,6 +144,58 @@ public class ImsConferenceTest extends TelephonyTestBase {
             assertEquals(TelephonyManager.NETWORK_TYPE_IWLAN, c.getExtras().getInt(
                     TelecomManager.EXTRA_CALL_NETWORK_TYPE));
         }
+    }
+
+    @Test
+    @SmallTest
+    public void testConferenceParticipantConnectionStatePropagation() {
+        doReturn(InstrumentationRegistry.getTargetContext().getContentResolver())
+                .when(mContext).getContentResolver();
+        when(mMockTelecomAccountRegistry.isUsingSimCallManager(any(PhoneAccountHandle.class)))
+                .thenReturn(false);
+
+        ImsConference imsConference = new ImsConference(mMockTelecomAccountRegistry,
+                mMockTelephonyConnectionServiceProxy, mConferenceHost,
+                null /* phoneAccountHandle */, () -> true /* featureFlagProxy */,
+                new ImsConference.CarrierConfiguration.Builder().build());
+
+        ConferenceParticipant participant1 = new ConferenceParticipant(
+                Uri.parse("tel:6505551212"),
+                "A",
+                Uri.parse("sip:6505551212@testims.com"),
+                Connection.STATE_ACTIVE,
+                Call.Details.DIRECTION_OUTGOING);
+        ConferenceParticipant participant2 = new ConferenceParticipant(
+                Uri.parse("tel:6505551213"),
+                "B",
+                Uri.parse("sip:6505551213@testims.com"),
+                Connection.STATE_HOLDING,
+                Call.Details.DIRECTION_INCOMING);
+
+        final Map<Uri, Integer> statesAtCallTime = new HashMap<>();
+        doAnswer(invocation -> {
+            Connection connection = invocation.getArgument(1);
+            if (connection instanceof ConferenceParticipantConnection) {
+                ConferenceParticipantConnection cpConn =
+                        (ConferenceParticipantConnection) connection;
+                statesAtCallTime.put(cpConn.getUserEntity(), cpConn.getState());
+            }
+            return null;
+        }).when(mMockTelephonyConnectionServiceProxy).addExistingConnection(
+                any(PhoneAccountHandle.class), any(Connection.class), eq(imsConference));
+
+        imsConference.handleConferenceParticipantsUpdate(mConferenceHost,
+                Arrays.asList(participant1, participant2));
+
+        assertEquals(2, imsConference.getNumberOfParticipants());
+
+        verify(mMockTelephonyConnectionServiceProxy, times(2)).addExistingConnection(
+                any(PhoneAccountHandle.class), any(Connection.class), eq(imsConference));
+
+        assertEquals(Integer.valueOf(Connection.STATE_ACTIVE),
+                statesAtCallTime.get(participant1.getHandle()));
+        assertEquals(Integer.valueOf(Connection.STATE_HOLDING),
+                statesAtCallTime.get(participant2.getHandle()));
     }
 
     /**

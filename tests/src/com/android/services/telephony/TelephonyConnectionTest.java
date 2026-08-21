@@ -37,6 +37,7 @@ import android.telephony.CarrierConfigManager;
 import android.telephony.ServiceState;
 import android.telephony.DisconnectCause;
 import android.telephony.emergency.EmergencyNumber;
+import android.telephony.ims.ImsCallProfile;
 import android.telephony.ims.ImsReasonInfo;
 
 import androidx.test.runner.AndroidJUnit4;
@@ -632,6 +633,61 @@ public class TelephonyConnectionTest extends TelephonyTestBase {
         // Extra should be removed now
         assertFalse(c.getExtras() != null && c.getExtras().containsKey(
                 Connection.EXTRA_ANSWERING_DROPS_FG_CALL));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_SAFE_UPDATE_CONNECTION_EXTRAS)
+    public void testUpdateExtras_safeRemappingWithoutCrash() {
+        TestTelephonyConnection c = new TestTelephonyConnection();
+        c.setOriginalConnection(mImsPhoneConnection);
+
+        Bundle extras = new Bundle();
+        extras.putString(ImsCallProfile.EXTRA_CHILD_NUMBER, "12345");
+        extras.putString(ImsCallProfile.EXTRA_DISPLAY_TEXT, "Test Subject");
+        extras.putString(ImsCallProfile.EXTRA_ADDITIONAL_SIP_INVITE_FIELDS, "sip:invite");
+        extras.putString("custom_key", "custom_val");
+
+        // Should not throw ArrayIndexOutOfBoundsException or ConcurrentModificationException
+        c.updateExtras(extras);
+
+        Bundle connectionExtras = c.getExtras();
+        assertNotNull(connectionExtras);
+        assertEquals("12345", connectionExtras.getString(Connection.EXTRA_CHILD_ADDRESS));
+        assertEquals("Test Subject", connectionExtras.getString(Connection.EXTRA_CALL_SUBJECT));
+        assertEquals("sip:invite", connectionExtras.getString(Connection.EXTRA_SIP_INVITE));
+        assertEquals("custom_val", connectionExtras.getString("custom_key"));
+        assertFalse(connectionExtras.containsKey(ImsCallProfile.EXTRA_CHILD_NUMBER));
+        assertFalse(connectionExtras.containsKey(ImsCallProfile.EXTRA_DISPLAY_TEXT));
+        assertFalse(connectionExtras.containsKey(
+                ImsCallProfile.EXTRA_ADDITIONAL_SIP_INVITE_FIELDS));
+    }
+
+    @Test
+    public void testSetOriginalConnection_clearsExtrasSynchronously() {
+        TestTelephonyConnection c = new TestTelephonyConnection();
+        c.getCarrierConfigBundle().putBoolean(
+                CarrierConfigManager.KEY_SUPPORT_ADD_CONFERENCE_PARTICIPANTS_BOOL, true);
+        c.setOriginalConnection(mImsPhoneConnection);
+
+        Bundle extras = new Bundle();
+        extras.putBoolean(ImsCallProfile.EXTRA_CONFERENCE_AVAIL, false);
+        extras.putBoolean(ImsCallProfile.EXTRA_EXTENDING_TO_CONFERENCE_SUPPORTED, false);
+        c.updateExtras(extras);
+
+        // When extras indicate extending to conference is not supported,
+        // add-participant capability is disabled
+        assertEquals(0, c.getConnectionCapabilities() & Connection.CAPABILITY_ADD_PARTICIPANT);
+
+        // Setting a new original connection should synchronously clear extras
+        ImsPhoneConnection newConn = mock(ImsPhoneConnection.class);
+        when(newConn.getState()).thenReturn(Call.State.ACTIVE);
+        when(newConn.getPhoneType()).thenReturn(PhoneConstants.PHONE_TYPE_IMS);
+
+        c.setOriginalConnection(newConn);
+        // Verify mOriginalConnectionExtras was cleared and did not retain stale false state,
+        // restoring carrier capability
+        assertEquals(Connection.CAPABILITY_ADD_PARTICIPANT,
+                c.getConnectionCapabilities() & Connection.CAPABILITY_ADD_PARTICIPANT);
     }
 
     private EmergencyNumber getEmergencyNumber(int eccCategory) {
