@@ -5837,4 +5837,111 @@ public class TelephonyConnectionServiceTest extends TelephonyTestBase {
         verify(mImsPhoneConnection).setCurrentRttTextStream(eq(request.getRttTextStream()));
         verify(mockImsCall).setAnswerWithRtt();
     }
+
+    /**
+     * Verifies that when phone type changes during emergency call reconnect and the flag is
+     * enabled, the replacement connection is added before placing the outgoing connection
+     * and the original connection is disconnected.
+     */
+    @Test
+    @SmallTest
+    @EnableFlags(Flags.FLAG_ADD_EXISTING_CONNECTION_BEFORE_PLACE_OUTGOING_CONNECTION)
+    public void testAdjustAndPlaceOutgoingConnection_phoneTypeChanged_flagEnabled() {
+        when(mDeviceState.isAirplaneModeOn(any())).thenReturn(true);
+        doReturn(true).when(mFeatureFlags).addExistingConnectionBeforePlaceOutgoingConnection();
+        doReturn(false).when(mFeatureFlags).deleteCdma();
+        Phone testPhone = setupConnectionServiceInApm();
+
+        ArgumentCaptor<RadioOnStateListener.Callback> callback =
+                ArgumentCaptor.forClass(RadioOnStateListener.Callback.class);
+        verify(mRadioOnHelper).triggerRadioOnAndListen(callback.capture(), eq(true),
+                eq(testPhone), eq(false), eq(0));
+
+        when(mSST.isRadioOn()).thenReturn(true);
+        // Change the phone type so that it differs from the original phone type (GSM_PHONE).
+        doReturn(PhoneConstants.PHONE_TYPE_CDMA).when(testPhone).getPhoneType();
+        doAnswer(invocation -> null).when(mContext).startActivityAsUser(any(), any());
+
+        callback.getValue().onComplete(null, true);
+
+        try {
+            verify(testPhone).dial(anyString(), any(), any());
+        } catch (CallStateException e) {
+            fail();
+        }
+        // Original connection should be disconnected.
+        assertTrue(mConnection.getState() == android.telecom.Connection.STATE_DISCONNECTED);
+        assertEquals(android.telephony.DisconnectCause.OUTGOING_CANCELED,
+                ((TelephonyConnection) mConnection).getDisconnectCause()
+                        .getTelephonyDisconnectCause());
+    }
+
+    /**
+     * Verifies that when phone type changes during emergency call reconnect and the flag is
+     * disabled, the legacy reconnect behavior is maintained.
+     */
+    @Test
+    @SmallTest
+    @DisableFlags(Flags.FLAG_ADD_EXISTING_CONNECTION_BEFORE_PLACE_OUTGOING_CONNECTION)
+    public void testAdjustAndPlaceOutgoingConnection_phoneTypeChanged_flagDisabled() {
+        when(mDeviceState.isAirplaneModeOn(any())).thenReturn(true);
+        doReturn(false).when(mFeatureFlags).addExistingConnectionBeforePlaceOutgoingConnection();
+        doReturn(false).when(mFeatureFlags).deleteCdma();
+        Phone testPhone = setupConnectionServiceInApm();
+
+        ArgumentCaptor<RadioOnStateListener.Callback> callback =
+                ArgumentCaptor.forClass(RadioOnStateListener.Callback.class);
+        verify(mRadioOnHelper).triggerRadioOnAndListen(callback.capture(), eq(true),
+                eq(testPhone), eq(false), eq(0));
+
+        when(mSST.isRadioOn()).thenReturn(true);
+        doReturn(PhoneConstants.PHONE_TYPE_CDMA).when(testPhone).getPhoneType();
+        doAnswer(invocation -> null).when(mContext).startActivityAsUser(any(), any());
+
+        callback.getValue().onComplete(null, true);
+
+        try {
+            verify(testPhone).dial(anyString(), any(), any());
+        } catch (CallStateException e) {
+            fail();
+        }
+        assertTrue(mConnection.getState() == android.telecom.Connection.STATE_DISCONNECTED);
+    }
+
+    /**
+     * Verifies that when phone type changes during emergency call reconnect but creating the
+     * replacement connection fails (e.g. invalid phone type), the original connection is
+     * closed with the failure disconnect cause and no outgoing connection is placed.
+     */
+    @Test
+    @SmallTest
+    @EnableFlags(Flags.FLAG_ADD_EXISTING_CONNECTION_BEFORE_PLACE_OUTGOING_CONNECTION)
+    public void testAdjustAndPlaceOutgoingConnection_failedConnection_flagEnabled() {
+        when(mDeviceState.isAirplaneModeOn(any())).thenReturn(true);
+        doReturn(true).when(mFeatureFlags).addExistingConnectionBeforePlaceOutgoingConnection();
+        doReturn(false).when(mFeatureFlags).deleteCdma();
+        Phone testPhone = setupConnectionServiceInApm();
+
+        ArgumentCaptor<RadioOnStateListener.Callback> callback =
+                ArgumentCaptor.forClass(RadioOnStateListener.Callback.class);
+        verify(mRadioOnHelper).triggerRadioOnAndListen(callback.capture(), eq(true),
+                eq(testPhone), eq(false), eq(0));
+
+        when(mSST.isRadioOn()).thenReturn(true);
+        // Change the phone type to PHONE_TYPE_NONE so that createConnectionFor returns null.
+        doReturn(PhoneConstants.PHONE_TYPE_NONE).when(testPhone).getPhoneType();
+        when(mDisconnectCauseFactory.toTelecomDisconnectCause(anyInt(), anyString(), anyInt()))
+                .thenReturn(new android.telecom.DisconnectCause(
+                        android.telecom.DisconnectCause.ERROR, "Invalid phone type"));
+
+        callback.getValue().onComplete(null, true);
+
+        try {
+            verify(testPhone, never()).dial(anyString(), any(), any());
+        } catch (CallStateException e) {
+            fail();
+        }
+        assertTrue(mConnection.getState() == android.telecom.Connection.STATE_DISCONNECTED);
+    }
 }
+
