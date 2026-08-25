@@ -25,6 +25,7 @@ import static android.provider.Telephony.ServiceStateTable.DUPLEX_MODE;
 import static android.provider.Telephony.ServiceStateTable.VOICE_OPERATOR_NUMERIC;
 import static android.provider.Telephony.ServiceStateTable.VOICE_REG_STATE;
 import static android.provider.Telephony.ServiceStateTable.getUriForSubscriptionId;
+import static android.provider.Telephony.ServiceStateTable.getUriForSubscriptionIdAndField;
 import static android.telephony.NetworkRegistrationInfo.REGISTRATION_STATE_HOME;
 
 import static com.android.phone.ServiceStateProvider.ENFORCE_LOCATION_PERMISSION_CHECK;
@@ -48,6 +49,7 @@ import static org.mockito.Mockito.when;
 import android.Manifest;
 import android.app.AppOpsManager;
 import android.compat.testing.PlatformCompatChangeRule;
+import android.content.ContentValues;
 import android.content.Context;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
@@ -57,6 +59,7 @@ import android.database.Cursor;
 import android.location.LocationManager;
 import android.net.Uri;
 import android.os.Build;
+import android.os.Parcel;
 import android.os.UserHandle;
 import android.telephony.AccessNetworkConstants;
 import android.telephony.NetworkRegistrationInfo;
@@ -250,6 +253,124 @@ public class ServiceStateProviderTest {
 
         verifyServiceStateForSubId(getUriForSubscriptionId(1), mTestServiceStateForSubId1,
                 true /*hasLocation*/);
+    }
+
+    /**
+     * Helper to create ContentValues containing a marshalled ServiceState for testing insert.
+     */
+    private static ContentValues getContentValues(ServiceState state) {
+        ContentValues values = new ContentValues();
+        final Parcel p = Parcel.obtain();
+        state.writeToParcel(p, 0);
+        values.put(ServiceStateProvider.SERVICE_STATE, p.marshall());
+        p.recycle();
+        return values;
+    }
+
+    /**
+     * Verify that querying with a 2-segment URI and null projection returns ONLY the
+     * requested field column for the specified subId.
+     */
+    @Test
+    @SmallTest
+    public void testGetServiceStateForSubIdAndField_returnsOnlyRequestedField() {
+        setLocationPermissions(true);
+
+        Uri uri = getUriForSubscriptionIdAndField(1, VOICE_REG_STATE);
+        try (Cursor cursor = mContentResolver.query(uri, null, null, null, null)) {
+            assertNotNull(cursor);
+            assertEquals(1, cursor.getColumnCount());
+            assertEquals(VOICE_REG_STATE, cursor.getColumnName(0));
+            assertTrue(cursor.moveToFirst());
+            assertEquals(mTestServiceStateForSubId1.getState(), cursor.getInt(0));
+        }
+    }
+
+    /**
+     * Verify that querying with a 2-segment URI and an explicit projection returns the
+     * requested projection columns.
+     */
+    @Test
+    @SmallTest
+    public void testGetServiceStateForSubIdAndField_withExplicitProjection() {
+        setLocationPermissions(true);
+
+        Uri uri = getUriForSubscriptionIdAndField(1, VOICE_REG_STATE);
+        String[] projection = new String[]{VOICE_REG_STATE, DATA_REG_STATE};
+        try (Cursor cursor = mContentResolver.query(uri, projection, null, null, null)) {
+            assertNotNull(cursor);
+            assertEquals(2, cursor.getColumnCount());
+            assertTrue(cursor.moveToFirst());
+            assertEquals(mTestServiceStateForSubId1.getState(), cursor.getInt(0));
+            assertEquals(mTestServiceStateForSubId1.getDataRegistrationState(), cursor.getInt(1));
+        }
+    }
+
+    /**
+     * Verify that querying a 2-segment URI with an invalid field name throws
+     * IllegalArgumentException.
+     */
+    @Test
+    @SmallTest
+    public void testQuery_withInvalidFieldInUri_throwsException() {
+        Uri uri = Uri.parse("content://service-state/1/invalid_field_name");
+        assertThrows(IllegalArgumentException.class, () -> {
+            mContentResolver.query(uri, null, null, null, null);
+        });
+    }
+
+    /**
+     * Verify that querying a URI with more than 2 segments throws IllegalArgumentException.
+     */
+    @Test
+    @SmallTest
+    public void testQuery_withTooManySegmentsInUri_throwsException() {
+        Uri uri = Uri.parse("content://service-state/1/voice_reg_state/extra_segment");
+        assertThrows(IllegalArgumentException.class, () -> {
+            mContentResolver.query(uri, null, null, null, null);
+        });
+    }
+
+    /**
+     * Verify that querying with an unparseable subId string gracefully defaults to returning
+     * the default subscription's state.
+     */
+    @Test
+    @SmallTest
+    public void testQuery_withInvalidSubId_returnsDefaultSubState() {
+        setLocationPermissions(true);
+
+        verifyServiceStateForSubId(
+                Uri.parse("content://service-state/invalid_sub"),
+                mTestServiceState, true /*hasLocation*/);
+    }
+
+    /**
+     * Verify that calling insert without a subId throws NumberFormatException.
+     */
+    @Test
+    @SmallTest
+    public void testInsert_withNoSubId_throwsException() {
+        assertThrows(NumberFormatException.class, () -> {
+            mContentResolver.insert(
+                    ServiceStateTable.CONTENT_URI,
+                    getContentValues(mTestServiceState));
+        });
+    }
+
+    /**
+     * Verify that calling insert with a 2-segment URI throws NumberFormatException, rejecting
+     * field-level inserts.
+     */
+    @Test
+    @SmallTest
+    public void testInsert_withSubIdAndField_throwsException() {
+        Uri uri = getUriForSubscriptionIdAndField(1, VOICE_REG_STATE);
+        assertThrows(NumberFormatException.class, () -> {
+            mContentResolver.insert(
+                    uri,
+                    getContentValues(mTestServiceStateForSubId1));
+        });
     }
 
     /**
