@@ -1448,6 +1448,17 @@ public class ImsConference extends TelephonyConferenceBase implements Holdable {
             // be a SIP URI or a TEL URI.
             String hostNumber = extractPhoneNumber(hostHandle);
 
+            // A SIP URI may include some digits in domain's parameters.
+            // For example: sip:310260123456789@ims.mnc260.mcc310.3gppnetwork.org
+            // In this case, PhoneNumberUtils.compare() cannot filter host number correctly.
+            // Since the phone number is in the user field, we get the user name from
+            // the URI for comparing, ignoring parameters in the domain name.
+            if (Flags.stripDomainForConferenceHostFiltering()) {
+                if (PhoneNumberUtils.isUriNumber(hostNumber)) {
+                    hostNumber = PhoneNumberUtils.getUsernameFromUriNumber(hostNumber);
+                }
+            }
+
             // Use a loose comparison of the phone numbers.  This ensures that numbers that differ
             // by special characters are counted as equal.
             // E.g. +16505551212 would be the same as 16505551212

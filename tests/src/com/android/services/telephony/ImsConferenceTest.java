@@ -1054,6 +1054,27 @@ public class ImsConferenceTest extends TelephonyTestBase {
     }
 
     /**
+     * Verifies that an ImsConference can handle SIP URIs where domain contains digits (e.g. MNC/MCC)
+     * when {@link Flags#FLAG_STRIP_DOMAIN_FOR_CONFERENCE_HOST_FILTERING} is enabled.
+     */
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_STRIP_DOMAIN_FOR_CONFERENCE_HOST_FILTERING)
+    public void testIsParticipantHost_stripDomainFromSipUriWithDigits() {
+        // Assume P-Associated-Uri is a SIP URI with digits in domain (e.g. mnc/mcc),
+        // and CEP participant is a tel URI or sip URI.
+        assertTrue(ImsConference.isParticipantHost(new Uri[] {
+                        Uri.parse("sip:310260123456789@ims.mnc260.mcc310.3gppnetwork.org")},
+                Uri.parse("tel:310260123456789")));
+        assertTrue(ImsConference.isParticipantHost(new Uri[] {
+                        Uri.parse("sip:310260123456789@ims.mnc260.mcc310.3gppnetwork.org")},
+                Uri.parse("sip:310260123456789@ims.mnc260.mcc310.3gppnetwork.org")));
+        assertTrue(ImsConference.isParticipantHost(new Uri[] {
+                        Uri.fromParts("sip",
+                                "310260123456789@ims.mnc260.mcc310.3gppnetwork.org", null)},
+                Uri.parse("tel:310260123456789")));
+    }
+
+    /**
      * Verifies that ImsConference correctly suppresses the WiFi status hints
      * if the call is a Cross-SIM call, even if the underlying connection is WiFi.
      */
