@@ -5122,6 +5122,111 @@ public class TelephonyConnectionServiceTest extends TelephonyTestBase {
                         createConnectionRequest(PHONE_ACCOUNT_HANDLE_1, "1234", "TC@2")));
     }
 
+    private ImsConference createImsConference(PhoneAccountHandle phoneAccountHandle,
+            boolean isFullConference) {
+        com.android.internal.telephony.Connection mockOriginalConn =
+                mock(com.android.internal.telephony.Connection.class);
+        when(mockOriginalConn.getState()).thenReturn(Call.State.ACTIVE);
+        TestTelephonyConnection hostConn = new TestTelephonyConnection();
+        hostConn.setOriginalConnection(mockOriginalConn);
+        return new ImsConference(
+                mock(TelecomAccountRegistry.class),
+                mock(TelephonyConnectionServiceProxy.class),
+                hostConn,
+                phoneAccountHandle,
+                () -> true,
+                new ImsConference.CarrierConfiguration.Builder().build()) {
+            @Override
+            public boolean isFullConference() {
+                return isFullConference;
+            }
+        };
+    }
+
+    @Test
+    public void testCreateOutgoingConnection_mmiMergeCommand_flagEnabled_diffPhoneAccount()
+            throws Exception {
+        setupForCallTest();
+        // Enable flag and setup an active call on Phone 0
+        doReturn(true).when(mFeatureFlags).limitConferenceSizeViaMmi();
+        when(mPhone0.getState()).thenReturn(PhoneConstants.State.OFFHOOK);
+        doReturn(PHONE_ACCOUNT_HANDLE_1).when(mPhoneUtilsProxy).makePstnPhoneAccountHandle(mPhone0);
+        doReturn(mInternalConnection).when(mPhone0).dial(anyString(), any(), any());
+
+        // Setup a full IMS conference associated with a different phone account (Phone 1)
+        ImsConference mockImsConference = createImsConference(PHONE_ACCOUNT_HANDLE_2, true);
+        mTestConnectionService.addConference(mockImsConference);
+
+        // When conference belongs to a different phone account, dialing MMI "3" proceeds
+        mConnection = mTestConnectionService.onCreateOutgoingConnection(PHONE_ACCOUNT_HANDLE_1,
+                createConnectionRequest(PHONE_ACCOUNT_HANDLE_1, "3", "TC@2"));
+        assertNotNull(mConnection);
+        verify(mPhone0).dial(eq("3"), any(), any());
+    }
+
+    @Test
+    public void testCreateOutgoingConnection_mmiMergeCommand_flagEnabled_conferenceNotFull()
+            throws Exception {
+        setupForCallTest();
+        // Enable flag and setup an active call on Phone 0
+        doReturn(true).when(mFeatureFlags).limitConferenceSizeViaMmi();
+        when(mPhone0.getState()).thenReturn(PhoneConstants.State.OFFHOOK);
+        doReturn(PHONE_ACCOUNT_HANDLE_1).when(mPhoneUtilsProxy).makePstnPhoneAccountHandle(mPhone0);
+        doReturn(mInternalConnection).when(mPhone0).dial(anyString(), any(), any());
+
+        // Setup an IMS conference that is NOT full
+        ImsConference mockImsConference = createImsConference(PHONE_ACCOUNT_HANDLE_1, false);
+        mTestConnectionService.addConference(mockImsConference);
+
+        // When conference is not full, dialing MMI "3" proceeds without failure
+        mConnection = mTestConnectionService.onCreateOutgoingConnection(PHONE_ACCOUNT_HANDLE_1,
+                createConnectionRequest(PHONE_ACCOUNT_HANDLE_1, "3", "TC@2"));
+        assertNotNull(mConnection);
+        verify(mPhone0).dial(eq("3"), any(), any());
+    }
+
+    @Test
+    public void testCreateOutgoingConnection_mmiMergeCommand_flagDisabled_conferenceFull()
+            throws Exception {
+        setupForCallTest();
+        // Disable flag and setup an active call on Phone 0
+        doReturn(false).when(mFeatureFlags).limitConferenceSizeViaMmi();
+        when(mPhone0.getState()).thenReturn(PhoneConstants.State.OFFHOOK);
+        doReturn(PHONE_ACCOUNT_HANDLE_1).when(mPhoneUtilsProxy).makePstnPhoneAccountHandle(mPhone0);
+        doReturn(mInternalConnection).when(mPhone0).dial(anyString(), any(), any());
+
+        // Setup a full IMS conference matching Phone 0 account
+        ImsConference mockImsConference = createImsConference(PHONE_ACCOUNT_HANDLE_1, true);
+        mTestConnectionService.addConference(mockImsConference);
+
+        // When flag is disabled, dialing MMI "3" proceeds as before without rejecting
+        mConnection = mTestConnectionService.onCreateOutgoingConnection(PHONE_ACCOUNT_HANDLE_1,
+                createConnectionRequest(PHONE_ACCOUNT_HANDLE_1, "3", "TC@2"));
+        assertNotNull(mConnection);
+        verify(mPhone0).dial(eq("3"), any(), any());
+    }
+
+    @Test
+    public void testCreateOutgoingConnection_mmiMergeCommand_flagEnabled_phoneIdle()
+            throws Exception {
+        setupForCallTest();
+        // Enable flag with phone in IDLE state
+        doReturn(true).when(mFeatureFlags).limitConferenceSizeViaMmi();
+        when(mPhone0.getState()).thenReturn(PhoneConstants.State.IDLE);
+        doReturn(PHONE_ACCOUNT_HANDLE_1).when(mPhoneUtilsProxy).makePstnPhoneAccountHandle(mPhone0);
+        doReturn(mInternalConnection).when(mPhone0).dial(anyString(), any(), any());
+
+        // Setup a full IMS conference matching Phone 0 account
+        ImsConference mockImsConference = createImsConference(PHONE_ACCOUNT_HANDLE_1, true);
+        mTestConnectionService.addConference(mockImsConference);
+
+        // When phone is IDLE, "3" is not an in-call merge command and proceeds
+        mConnection = mTestConnectionService.onCreateOutgoingConnection(PHONE_ACCOUNT_HANDLE_1,
+                createConnectionRequest(PHONE_ACCOUNT_HANDLE_1, "3", "TC@2"));
+        assertNotNull(mConnection);
+        verify(mPhone0).dial(eq("3"), any(), any());
+    }
+
     @Test
     public void testIsAvailableForEmergencyCallsNotForCrossSim() {
         Phone mockPhone = Mockito.mock(Phone.class);
@@ -5390,6 +5495,40 @@ public class TelephonyConnectionServiceTest extends TelephonyTestBase {
         verify(mEmergencyCallDomainSelectionConnection).cancelSelection();
         verify(mEmergencyStateTracker).endCall(any());
         assertEquals(c.getDisconnectCause().getCode(), DisconnectCause.ERROR);
+    }
+
+    @Test
+    public void testAddConnectionToConferenceController_nullPhone_doesNotThrowNpe() {
+        SimpleTelephonyConnection connection = new SimpleTelephonyConnection();
+        com.android.internal.telephony.Connection originalConnection =
+                mock(com.android.internal.telephony.Connection.class);
+        Call mockCall = mock(Call.class);
+        when(mockCall.getPhone()).thenReturn(null);
+        when(originalConnection.getCall()).thenReturn(mockCall);
+        connection.setOriginalConnection(originalConnection);
+
+        // When phone is null (connection died), method should return early without throwing NPE
+        mTestConnectionService.addConnectionToConferenceController(connection);
+
+        // Verify connection was never added to conference controller
+        assertFalse(mTestConnectionService.getAllConnections().contains(connection));
+    }
+
+    @Test
+    public void testAddConnectionToConferenceController_gsmPhone_success() {
+        SimpleTelephonyConnection connection = new SimpleTelephonyConnection();
+        com.android.internal.telephony.Connection originalConnection =
+                mock(com.android.internal.telephony.Connection.class);
+        Call mockCall = mock(Call.class);
+        Phone mockPhone = mock(Phone.class);
+        when(mockPhone.getPhoneType()).thenReturn(TelephonyManager.PHONE_TYPE_GSM);
+        when(mockCall.getPhone()).thenReturn(mockPhone);
+        when(originalConnection.getCall()).thenReturn(mockCall);
+        connection.setOriginalConnection(originalConnection);
+
+        mTestConnectionService.addConnectionToConferenceController(connection);
+        // Method completes normally and routes GSM connection to telephony conference controller
+        verify(mockPhone).getPhoneType();
     }
 
     private void applyRadioCapability(String capability) throws Exception {

@@ -493,7 +493,7 @@
     <string name="simContacts_title" msgid="2714029230160136647">"Seleccionar contactos para importar"</string>
     <string name="simContacts_airplaneMode" msgid="4654884030631503808">"Desactiva el modo Avión para importar contactos de la tarjeta SIM."</string>
     <string name="enable_pin" msgid="967674051730845376">"Habilitar/Inhabilitar PIN de tarjeta SIM"</string>
-    <string name="change_pin" msgid="3657869530942905790">"Cambiar PIN de tarjeta SIM"</string>
+    <string name="change_pin" msgid="3657869530942905790">"Cambiar PIN de la SIM"</string>
     <string name="enter_pin_text" msgid="3182311451978663356">"PIN de la tarjeta SIM:"</string>
     <string name="oldPinLabel" msgid="8618515202411987721">"PIN antiguo"</string>
     <string name="newPinLabel" msgid="3585899083055354732">"PIN nuevo"</string>
