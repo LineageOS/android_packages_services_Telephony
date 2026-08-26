@@ -7584,6 +7584,35 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
         return getCarrierPrivilegeStatusForUidWithPermission(subId, Binder.getCallingUid());
     }
 
+    /**
+     * Has the calling application been granted carrier privileges for the specified segment by the
+     * carrier.
+     *
+     * @param subId The subscription to use.
+     * @param segment The carrier privilege segment to check access for.
+     * @return Carrier privilege status defined in {@link TelephonyManager}.
+     */
+    @Override
+    public int getCarrierPrivilegeStatusWithSegment(int subId, int segment) {
+        if (!mApp.getResources().getBoolean(
+                    com.android.internal.R.bool.config_force_phone_globals_creation)) {
+            enforceTelephonyFeatureWithException(getCurrentPackageName(),
+                    PackageManager.FEATURE_TELEPHONY_SUBSCRIPTION,
+                    "getCarrierPrivilegeStatusWithSegment");
+        }
+
+        // No permission needed; this only lets the caller inspect their own status.
+        return getCarrierPrivilegeStatusForUidWithSegmentAndPermission(
+                subId, Binder.getCallingUid(), segment);
+    }
+
+    /**
+     * Checks carrier privileges for the given UID on the specified subscription.
+     *
+     * @param subId The subscription to use.
+     * @param uid The UID to check.
+     * @return Carrier privilege status defined in {@link TelephonyManager}.
+     */
     @Override
     public int getCarrierPrivilegeStatusForUid(int subId, int uid) {
         enforceReadPrivilegedPermission("getCarrierPrivilegeStatusForUid");
@@ -7617,6 +7646,33 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
         return cpt.getCarrierPrivilegeStatusForUid(uid);
     }
 
+    private int getCarrierPrivilegeStatusForUidWithSegmentAndPermission(
+            int subId, int uid, int segment) {
+        SubscriptionManagerService sms = SubscriptionManagerService.getInstance();
+        if (sms == null || !sms.isActiveSubId(subId)) {
+            return TelephonyManager.CARRIER_PRIVILEGE_STATUS_NO_ACCESS;
+        }
+
+        Phone phone = getPhone(subId);
+        if (phone == null) {
+            loge("getCarrierPrivilegeStatusForUidWithSegment: Invalid subId");
+            return TelephonyManager.CARRIER_PRIVILEGE_STATUS_NO_ACCESS;
+        }
+        CarrierPrivilegesTracker cpt = phone.getCarrierPrivilegesTracker();
+        if (cpt == null) {
+            loge("getCarrierPrivilegeStatusForUidWithSegment: No CarrierPrivilegesTracker");
+            return TelephonyManager.CARRIER_PRIVILEGE_STATUS_RULES_NOT_LOADED;
+        }
+        return cpt.getCarrierPrivilegeStatusForUid(uid, segment);
+    }
+
+    /**
+     * Checks carrier privileges for the given package on the specified subscription.
+     *
+     * @param subId The subscription to use.
+     * @param pkgName The package name to check.
+     * @return Carrier privilege status defined in {@link TelephonyManager}.
+     */
     @Override
     public int checkCarrierPrivilegesForPackage(int subId, String pkgName) {
         enforceReadPrivilegedPermission("checkCarrierPrivilegesForPackage");
@@ -7644,6 +7700,46 @@ public class PhoneInterfaceManager extends ITelephony.Stub {
             return TelephonyManager.CARRIER_PRIVILEGE_STATUS_RULES_NOT_LOADED;
         }
         return cpt.getCarrierPrivilegeStatusForPackage(pkgName);
+    }
+
+    /**
+     * Checks carrier privileges for the given package and segment on the specified subscription.
+     *
+     * @param subId The subscription to use.
+     * @param pkgName The package name to check.
+     * @param segment The carrier privilege access rule segment to check against.
+     * @return Carrier privilege status defined in {@link TelephonyManager}.
+     */
+    @Override
+    @RequiresPermission(android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE)
+    public int checkCarrierPrivilegesForPackageWithSegment(
+            int subId, String pkgName, int segment) {
+        enforceReadPrivilegedPermission("checkCarrierPrivilegesForPackageWithSegment");
+
+        enforceTelephonyFeatureWithException(getCurrentPackageName(),
+                PackageManager.FEATURE_TELEPHONY_SUBSCRIPTION,
+                "checkCarrierPrivilegesForPackageWithSegment");
+
+        if (TextUtils.isEmpty(pkgName)) {
+            return TelephonyManager.CARRIER_PRIVILEGE_STATUS_NO_ACCESS;
+        }
+
+        SubscriptionManagerService sms = SubscriptionManagerService.getInstance();
+        if (sms == null || !sms.isActiveSubId(subId)) {
+            return TelephonyManager.CARRIER_PRIVILEGE_STATUS_NO_ACCESS;
+        }
+
+        Phone phone = getPhone(subId);
+        if (phone == null) {
+            loge("checkCarrierPrivilegesForPackageWithSegment: Invalid subId");
+            return TelephonyManager.CARRIER_PRIVILEGE_STATUS_NO_ACCESS;
+        }
+        CarrierPrivilegesTracker cpt = phone.getCarrierPrivilegesTracker();
+        if (cpt == null) {
+            loge("checkCarrierPrivilegesForPackageWithSegment: No CarrierPrivilegesTracker");
+            return TelephonyManager.CARRIER_PRIVILEGE_STATUS_RULES_NOT_LOADED;
+        }
+        return cpt.getCarrierPrivilegeStatusForPackage(pkgName, segment);
     }
 
     @Override

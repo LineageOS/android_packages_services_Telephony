@@ -111,6 +111,10 @@ public class TelephonyShellCommand extends BasicShellCommandHandler {
             "set-carrier-service-package-override";
     private static final String CLEAR_CARRIER_SERVICE_PACKAGE_OVERRIDE =
             "clear-carrier-service-package-override";
+    private static final String SET_CARRIER_PRIVILEGE_SEGMENTS_OVERRIDE =
+            "set-carrier-privilege-segments-override";
+    private static final String CLEAR_CARRIER_PRIVILEGE_SEGMENTS_OVERRIDE =
+            "clear-carrier-privilege-segments-override";
     private final String QUOTES = "\"";
 
     private static final String CALL_COMPOSER_TEST_MODE = "test-mode";
@@ -435,6 +439,10 @@ public class TelephonyShellCommand extends BasicShellCommandHandler {
                 return setCarrierServicePackageOverride();
             case CLEAR_CARRIER_SERVICE_PACKAGE_OVERRIDE:
                 return clearCarrierServicePackageOverride();
+            case SET_CARRIER_PRIVILEGE_SEGMENTS_OVERRIDE:
+                return setCarrierPrivilegeSegmentsOverride();
+            case CLEAR_CARRIER_PRIVILEGE_SEGMENTS_OVERRIDE:
+                return clearCarrierPrivilegeSegmentsOverride();
             case DOMAIN_SELECTION_SUBCOMMAND:
                 return handleDomainSelectionCommand();
             case SET_SATELLITE_SERVICE_PACKAGE_NAME:
@@ -534,6 +542,10 @@ public class TelephonyShellCommand extends BasicShellCommandHandler {
         pw.println("    Prepare for unattended reboot.");
         pw.println("  has-carrier-privileges [package]");
         pw.println("    Query carrier privilege status for a package. Prints true or false.");
+        pw.println("  set-carrier-privilege-segments-override [-s SUB_ID] PACKAGE SEGMENTS");
+        pw.println("    Override carrier privilege segments for a package (e.g. 1,2).");
+        pw.println("  clear-carrier-privilege-segments-override [-s SUB_ID]");
+        pw.println("    Clear carrier privilege segments override.");
         pw.println("  get-allowed-network-types-for-users");
         pw.println("    Get the Allowed Network Types.");
         pw.println("  set-allowed-network-types-for-users");
@@ -4638,6 +4650,140 @@ public class TelephonyShellCommand extends BasicShellCommandHandler {
                     "clear-carrier-service-package-override -s "
                             + subId
                             + ", error"
+                            + e.getMessage());
+            errPw.println("Exception: " + e.getMessage());
+            return -1;
+        }
+        return 0;
+    }
+
+    // set-carrier-privilege-segments-override
+    private int setCarrierPrivilegeSegmentsOverride() {
+        if (!checkShellUid()) {
+            return -1;
+        }
+
+        PrintWriter errPw = getErrPrintWriter();
+        int subId = SubscriptionManager.getDefaultSubscriptionId();
+
+        String opt;
+        while ((opt = getNextOption()) != null) {
+            switch (opt) {
+                case "-s" -> {
+                    try {
+                        subId = Integer.parseInt(getNextArgRequired());
+                    } catch (NumberFormatException e) {
+                        errPw.println(
+                                "set-carrier-privilege-segments-override requires an integer"
+                                        + " as a subscription ID.");
+                        return -1;
+                    }
+                }
+            }
+        }
+
+        String packageName = getNextArg();
+        if (packageName == null) {
+            errPw.println(
+                    "set-carrier-privilege-segments-override requires an override package name.");
+            return -1;
+        }
+
+        String segmentsStr = getNextArg();
+        if (segmentsStr == null) {
+            errPw.println(
+                    "set-carrier-privilege-segments-override requires segment list.");
+            return -1;
+        }
+
+        int[] segments;
+        try {
+            segments = Arrays.stream(segmentsStr.split(","))
+                    .map(String::trim)
+                    .filter(s -> !s.isEmpty())
+                    .mapToInt(Integer::parseInt)
+                    .toArray();
+        } catch (NumberFormatException e) {
+            errPw.println("Invalid segments format: " + segmentsStr);
+            return -1;
+        }
+
+        try {
+            Phone phone = PhoneFactory.getPhone(SubscriptionManager.getPhoneId(subId));
+            if (phone == null || phone.getCarrierPrivilegesTracker() == null) {
+                errPw.println("No CPT found for subId: " + subId);
+                return -1;
+            }
+            phone.getCarrierPrivilegesTracker().setTestOverrideCarrierPrivilegeSegments(
+                    packageName, segments);
+
+            if (VDBG) {
+                Log.v(
+                        LOG_TAG,
+                        "set-carrier-privilege-segments-override -s "
+                                + subId
+                                + " "
+                                + packageName
+                                + " "
+                                + segmentsStr);
+            }
+        } catch (Exception e) {
+            Log.w(
+                    LOG_TAG,
+                    "set-carrier-privilege-segments-override -s "
+                            + subId
+                            + " "
+                            + packageName
+                            + ", error "
+                            + e.getMessage());
+            errPw.println("Exception: " + e.getMessage());
+            return -1;
+        }
+        return 0;
+    }
+
+    // clear-carrier-privilege-segments-override
+    private int clearCarrierPrivilegeSegmentsOverride() {
+        if (!checkShellUid()) {
+            return -1;
+        }
+
+        PrintWriter errPw = getErrPrintWriter();
+        int subId = SubscriptionManager.getDefaultSubscriptionId();
+
+        String opt;
+        while ((opt = getNextOption()) != null) {
+            switch (opt) {
+                case "-s" -> {
+                    try {
+                        subId = Integer.parseInt(getNextArgRequired());
+                    } catch (NumberFormatException e) {
+                        errPw.println(
+                                "clear-carrier-privilege-segments-override requires an integer"
+                                        + " as a subscription ID.");
+                        return -1;
+                    }
+                }
+            }
+        }
+
+        try {
+            Phone phone = PhoneFactory.getPhone(SubscriptionManager.getPhoneId(subId));
+            if (phone == null || phone.getCarrierPrivilegesTracker() == null) {
+                errPw.println("No CPT found for subId: " + subId);
+                return -1;
+            }
+            phone.getCarrierPrivilegesTracker().clearTestOverrideCarrierPrivilegeSegments();
+
+            if (VDBG) {
+                Log.v(LOG_TAG, "clear-carrier-privilege-segments-override -s " + subId);
+            }
+        } catch (Exception e) {
+            Log.w(
+                    LOG_TAG,
+                    "clear-carrier-privilege-segments-override -s "
+                            + subId
+                            + ", error "
                             + e.getMessage());
             errPw.println("Exception: " + e.getMessage());
             return -1;
