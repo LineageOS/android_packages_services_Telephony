@@ -624,7 +624,7 @@
     <item msgid="6044210222666533564">"长"</item>
   </string-array>
     <string name="network_info_message" msgid="7599413947016532355">"网络消息"</string>
-    <string name="network_error_message" msgid="4271579424089326618">"错误消息"</string>
+    <string name="network_error_message" msgid="4271579424089326618">"出错提示"</string>
     <string name="ota_title_activate" msgid="4049645324841263423">"激活您的手机"</string>
     <string name="ota_touch_activate" msgid="838764494319694754">"需要拨打特别号码才能激活您的手机服务。\n\n在按下“激活”后，按照语音提示激活您的手机。"</string>
     <string name="ota_hfa_activation_title" msgid="3300556778212729671">"正在激活…"</string>
