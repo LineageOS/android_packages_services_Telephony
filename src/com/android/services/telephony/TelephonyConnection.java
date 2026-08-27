@@ -68,6 +68,7 @@ import com.android.ims.ImsCall;
 import com.android.ims.ImsException;
 import com.android.ims.internal.ConferenceParticipant;
 import com.android.internal.annotations.VisibleForTesting;
+import com.android.phone.Constants;
 import com.android.internal.os.SomeArgs;
 import com.android.internal.telephony.Call;
 import com.android.internal.telephony.CallFailCause;
@@ -1005,6 +1006,44 @@ abstract class TelephonyConnection extends Connection implements Holdable, Commu
      */
     private boolean mIsDomainReselectionInProgress;
 
+    private int mTelecomTelemetryId = -1;
+
+    public void setTelecomTelemetryId(int telecomTelemetryId) {
+        mTelecomTelemetryId = telecomTelemetryId;
+        if (mOriginalConnection != null) {
+            mOriginalConnection.setTelecomTelemetryId(telecomTelemetryId);
+        }
+    }
+
+    /**
+     * @return The telecom telemetry ID associated with this connection, or -1 if unavailable.
+     */
+    public int getTelecomTelemetryId() {
+        if (mTelecomTelemetryId != -1) {
+            return mTelecomTelemetryId;
+        }
+
+      if (android.telecom.flags.Flags.callMetricsApi()) {
+            int id = getTelemetryId();
+            if (id != -1) {
+                mTelecomTelemetryId = id;
+                return mTelecomTelemetryId;
+            }
+        }
+
+        // Although getTelemetryId() already checks the extras, we need to do it here before flags
+        // are enabled.
+        Bundle extras = getExtras();
+        if (extras != null) {
+            int id = extras.getInt(Constants.EXTRA_TELEMETRY_ID, -1);
+            if (id != -1) {
+                mTelecomTelemetryId = id;
+                return mTelecomTelemetryId;
+            }
+        }
+        return -1;
+    }
+
     protected TelephonyConnection(com.android.internal.telephony.Connection originalConnection,
             String callId, int callDirection) {
         setCallDirection(callDirection);
@@ -1744,6 +1783,11 @@ abstract class TelephonyConnection extends Connection implements Holdable, Commu
         mOriginalConnectionExtras.clear();
         mOriginalConnection = originalConnection;
         mOriginalConnection.setTelecomCallId(getTelecomCallId());
+        int telemetryId = getTelecomTelemetryId();
+        if (telemetryId != -1) {
+            mTelecomTelemetryId = telemetryId;
+            mOriginalConnection.setTelecomTelemetryId(telemetryId);
+        }
         registerForCallEvents(getPhone());
 
         mOriginalConnection.addPostDialListener(mPostDialListener);
