@@ -80,6 +80,7 @@ import android.content.pm.ServiceInfo;
 import android.content.res.Resources;
 import android.media.AudioManager;
 import android.os.AsyncResult;
+import android.os.Binder;
 import android.os.Bundle;
 import android.os.Message;
 import android.os.ParcelableException;
@@ -96,6 +97,7 @@ import android.preference.PreferenceManager;
 import android.provider.Settings;
 import android.service.carrier.CarrierIdentifier;
 import android.telephony.CarrierConfigManager;
+import android.telephony.CarrierPrivilegeAccessRule;
 import android.telephony.CarrierRestrictionRules;
 import android.telephony.ISignalStrengthOutcomeReceiver;
 import android.telephony.IccOpenLogicalChannelResponse;
@@ -3747,7 +3749,6 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
             replaceInstance(PhoneFactory.class, "sPhones", null, originalPhones);
         }
     }
-
     @Test
     public void testGetSimLocaleForSubscriber_nullPhoneContext() throws Exception {
         int subId = 1;
@@ -3797,6 +3798,197 @@ public class PhoneInterfaceManagerTest extends TelephonyTestBase {
         // Assert we got NO_ACCESS and CPT was never queried (halting fallback)
         assertEquals(TelephonyManager.CARRIER_PRIVILEGE_STATUS_NO_ACCESS, result);
         verify(cpt, never()).getCarrierPrivilegeStatusForUid(anyInt());
+    }
+
+    @Test
+    public void testGetCarrierPrivilegeStatusWithSegment_invalidSubId_returnsNoAccess() {
+        int invalidSubId = SubscriptionManager.INVALID_SUBSCRIPTION_ID;
+        doReturn(false).when(mSubscriptionManagerService).isActiveSubId(invalidSubId);
+        int status = mPhoneInterfaceManager.getCarrierPrivilegeStatusWithSegment(
+                invalidSubId, CarrierPrivilegeAccessRule.SEGMENT_READ_DEVICE_IDENTIFIERS);
+        assertEquals(TelephonyManager.CARRIER_PRIVILEGE_STATUS_NO_ACCESS, status);
+    }
+
+    @Test
+    public void testGetCarrierPrivilegeStatusWithSegment_nullTracker_returnsRulesNotLoaded() {
+        doReturn(null).when(mPhone).getCarrierPrivilegesTracker();
+        int status = mPhoneInterfaceManager.getCarrierPrivilegeStatusWithSegment(
+                SUB_ID, CarrierPrivilegeAccessRule.SEGMENT_READ_DEVICE_IDENTIFIERS);
+        assertEquals(TelephonyManager.CARRIER_PRIVILEGE_STATUS_RULES_NOT_LOADED, status);
+    }
+
+    @Test
+    public void testGetCarrierPrivilegeStatusWithSegment_hasAccess() {
+        CarrierPrivilegesTracker cpt = mock(CarrierPrivilegesTracker.class);
+        doReturn(cpt).when(mPhone).getCarrierPrivilegesTracker();
+        doReturn(TelephonyManager.CARRIER_PRIVILEGE_STATUS_HAS_ACCESS)
+                .when(cpt)
+                .getCarrierPrivilegeStatusForUid(
+                        eq(Binder.getCallingUid()),
+                        eq(CarrierPrivilegeAccessRule.SEGMENT_READ_DEVICE_IDENTIFIERS));
+
+        int status = mPhoneInterfaceManager.getCarrierPrivilegeStatusWithSegment(
+                SUB_ID, CarrierPrivilegeAccessRule.SEGMENT_READ_DEVICE_IDENTIFIERS);
+
+        assertEquals(TelephonyManager.CARRIER_PRIVILEGE_STATUS_HAS_ACCESS, status);
+        verify(cpt).getCarrierPrivilegeStatusForUid(
+                eq(Binder.getCallingUid()),
+                eq(CarrierPrivilegeAccessRule.SEGMENT_READ_DEVICE_IDENTIFIERS));
+    }
+
+    @Test
+    public void testGetCarrierPrivilegeStatusWithSegment_noAccess() {
+        CarrierPrivilegesTracker cpt = mock(CarrierPrivilegesTracker.class);
+        doReturn(cpt).when(mPhone).getCarrierPrivilegesTracker();
+        doReturn(TelephonyManager.CARRIER_PRIVILEGE_STATUS_NO_ACCESS)
+                .when(cpt)
+                .getCarrierPrivilegeStatusForUid(
+                        eq(Binder.getCallingUid()),
+                        eq(CarrierPrivilegeAccessRule.SEGMENT_READ_IMS_STATE));
+
+        int status = mPhoneInterfaceManager.getCarrierPrivilegeStatusWithSegment(
+                SUB_ID, CarrierPrivilegeAccessRule.SEGMENT_READ_IMS_STATE);
+
+        assertEquals(TelephonyManager.CARRIER_PRIVILEGE_STATUS_NO_ACCESS, status);
+        verify(cpt).getCarrierPrivilegeStatusForUid(
+                eq(Binder.getCallingUid()),
+                eq(CarrierPrivilegeAccessRule.SEGMENT_READ_IMS_STATE));
+    }
+
+    @Test
+    public void testGetCarrierPrivilegeStatusWithSegment_multipleSegments() {
+        CarrierPrivilegesTracker cpt = mock(CarrierPrivilegesTracker.class);
+        doReturn(cpt).when(mPhone).getCarrierPrivilegesTracker();
+        int callingUid = Binder.getCallingUid();
+
+        doReturn(TelephonyManager.CARRIER_PRIVILEGE_STATUS_HAS_ACCESS)
+                .when(cpt)
+                .getCarrierPrivilegeStatusForUid(
+                        callingUid, CarrierPrivilegeAccessRule.SEGMENT_READ_DEVICE_IDENTIFIERS);
+        doReturn(TelephonyManager.CARRIER_PRIVILEGE_STATUS_NO_ACCESS)
+                .when(cpt)
+                .getCarrierPrivilegeStatusForUid(
+                        callingUid, CarrierPrivilegeAccessRule.SEGMENT_READ_IMS_STATE);
+        doReturn(TelephonyManager.CARRIER_PRIVILEGE_STATUS_HAS_ACCESS)
+                .when(cpt)
+                .getCarrierPrivilegeStatusForUid(
+                        callingUid,
+                        CarrierPrivilegeAccessRule.SEGMENT_MANAGE_SUBSCRIPTION_PLANS);
+
+        assertEquals(
+                TelephonyManager.CARRIER_PRIVILEGE_STATUS_HAS_ACCESS,
+                mPhoneInterfaceManager.getCarrierPrivilegeStatusWithSegment(
+                        SUB_ID, CarrierPrivilegeAccessRule.SEGMENT_READ_DEVICE_IDENTIFIERS));
+        assertEquals(
+                TelephonyManager.CARRIER_PRIVILEGE_STATUS_NO_ACCESS,
+                mPhoneInterfaceManager.getCarrierPrivilegeStatusWithSegment(
+                        SUB_ID, CarrierPrivilegeAccessRule.SEGMENT_READ_IMS_STATE));
+        assertEquals(
+                TelephonyManager.CARRIER_PRIVILEGE_STATUS_HAS_ACCESS,
+                mPhoneInterfaceManager.getCarrierPrivilegeStatusWithSegment(
+                        SUB_ID, CarrierPrivilegeAccessRule.SEGMENT_MANAGE_SUBSCRIPTION_PLANS));
+    }
+
+    @Test
+    public void testCheckCarrierPrivilegesForPackageWithSegment_invalidSubId_returnsNoAccess() {
+        int invalidSubId = SubscriptionManager.INVALID_SUBSCRIPTION_ID;
+        doReturn(false).when(mSubscriptionManagerService).isActiveSubId(invalidSubId);
+        int status = mPhoneInterfaceManager.checkCarrierPrivilegesForPackageWithSegment(
+                invalidSubId, "com.example.app",
+                CarrierPrivilegeAccessRule.SEGMENT_READ_DEVICE_IDENTIFIERS);
+        assertEquals(TelephonyManager.CARRIER_PRIVILEGE_STATUS_NO_ACCESS, status);
+    }
+
+    @Test
+    public void testCheckCarrierPrivilegesForPackageWithSegment_emptyPackage_returnsNoAccess() {
+        int status = mPhoneInterfaceManager.checkCarrierPrivilegesForPackageWithSegment(
+                SUB_ID, "", CarrierPrivilegeAccessRule.SEGMENT_READ_DEVICE_IDENTIFIERS);
+        assertEquals(TelephonyManager.CARRIER_PRIVILEGE_STATUS_NO_ACCESS, status);
+    }
+
+    @Test
+    public void testCheckCarrierPrivilegesForPackageWithSegment_nullTracker_rulesNotLoaded() {
+        doReturn(null).when(mPhone).getCarrierPrivilegesTracker();
+        int status = mPhoneInterfaceManager.checkCarrierPrivilegesForPackageWithSegment(
+                SUB_ID, "com.example.app",
+                CarrierPrivilegeAccessRule.SEGMENT_READ_DEVICE_IDENTIFIERS);
+        assertEquals(TelephonyManager.CARRIER_PRIVILEGE_STATUS_RULES_NOT_LOADED, status);
+    }
+
+    @Test
+    public void testCheckCarrierPrivilegesForPackageWithSegment_hasAccess() {
+        CarrierPrivilegesTracker cpt = mock(CarrierPrivilegesTracker.class);
+        doReturn(cpt).when(mPhone).getCarrierPrivilegesTracker();
+        String testPkg = "com.example.app";
+        doReturn(TelephonyManager.CARRIER_PRIVILEGE_STATUS_HAS_ACCESS)
+                .when(cpt)
+                .getCarrierPrivilegeStatusForPackage(
+                        eq(testPkg),
+                        eq(CarrierPrivilegeAccessRule.SEGMENT_READ_DEVICE_IDENTIFIERS));
+
+        int status = mPhoneInterfaceManager.checkCarrierPrivilegesForPackageWithSegment(
+                SUB_ID, testPkg, CarrierPrivilegeAccessRule.SEGMENT_READ_DEVICE_IDENTIFIERS);
+
+        assertEquals(TelephonyManager.CARRIER_PRIVILEGE_STATUS_HAS_ACCESS, status);
+        verify(cpt).getCarrierPrivilegeStatusForPackage(
+                eq(testPkg),
+                eq(CarrierPrivilegeAccessRule.SEGMENT_READ_DEVICE_IDENTIFIERS));
+    }
+
+    @Test
+    public void testCheckCarrierPrivilegesForPackageWithSegment_noAccess() {
+        CarrierPrivilegesTracker cpt = mock(CarrierPrivilegesTracker.class);
+        doReturn(cpt).when(mPhone).getCarrierPrivilegesTracker();
+        String testPkg = "com.example.app";
+        doReturn(TelephonyManager.CARRIER_PRIVILEGE_STATUS_NO_ACCESS)
+                .when(cpt)
+                .getCarrierPrivilegeStatusForPackage(
+                        eq(testPkg),
+                        eq(CarrierPrivilegeAccessRule.SEGMENT_READ_IMS_STATE));
+
+        int status = mPhoneInterfaceManager.checkCarrierPrivilegesForPackageWithSegment(
+                SUB_ID, testPkg, CarrierPrivilegeAccessRule.SEGMENT_READ_IMS_STATE);
+
+        assertEquals(TelephonyManager.CARRIER_PRIVILEGE_STATUS_NO_ACCESS, status);
+        verify(cpt).getCarrierPrivilegeStatusForPackage(
+                eq(testPkg),
+                eq(CarrierPrivilegeAccessRule.SEGMENT_READ_IMS_STATE));
+    }
+
+    @Test
+    public void testCheckCarrierPrivilegesForPackageWithSegment_multipleSegments() {
+        CarrierPrivilegesTracker cpt = mock(CarrierPrivilegesTracker.class);
+        doReturn(cpt).when(mPhone).getCarrierPrivilegesTracker();
+        String testPkg = "com.example.app";
+
+        doReturn(TelephonyManager.CARRIER_PRIVILEGE_STATUS_HAS_ACCESS)
+                .when(cpt)
+                .getCarrierPrivilegeStatusForPackage(
+                        testPkg, CarrierPrivilegeAccessRule.SEGMENT_READ_DEVICE_IDENTIFIERS);
+        doReturn(TelephonyManager.CARRIER_PRIVILEGE_STATUS_NO_ACCESS)
+                .when(cpt)
+                .getCarrierPrivilegeStatusForPackage(
+                        testPkg, CarrierPrivilegeAccessRule.SEGMENT_READ_IMS_STATE);
+        doReturn(TelephonyManager.CARRIER_PRIVILEGE_STATUS_HAS_ACCESS)
+                .when(cpt)
+                .getCarrierPrivilegeStatusForPackage(
+                        testPkg, CarrierPrivilegeAccessRule.SEGMENT_MANAGE_SUBSCRIPTION_PLANS);
+
+        assertEquals(
+                TelephonyManager.CARRIER_PRIVILEGE_STATUS_HAS_ACCESS,
+                mPhoneInterfaceManager.checkCarrierPrivilegesForPackageWithSegment(
+                        SUB_ID, testPkg,
+                        CarrierPrivilegeAccessRule.SEGMENT_READ_DEVICE_IDENTIFIERS));
+        assertEquals(
+                TelephonyManager.CARRIER_PRIVILEGE_STATUS_NO_ACCESS,
+                mPhoneInterfaceManager.checkCarrierPrivilegesForPackageWithSegment(
+                        SUB_ID, testPkg,
+                        CarrierPrivilegeAccessRule.SEGMENT_READ_IMS_STATE));
+        assertEquals(
+                TelephonyManager.CARRIER_PRIVILEGE_STATUS_HAS_ACCESS,
+                mPhoneInterfaceManager.checkCarrierPrivilegesForPackageWithSegment(
+                        SUB_ID, testPkg,
+                        CarrierPrivilegeAccessRule.SEGMENT_MANAGE_SUBSCRIPTION_PLANS));
     }
 }
 
