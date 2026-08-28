@@ -61,6 +61,7 @@ import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 
+import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.telephony.Phone;
 import com.android.internal.telephony.PhoneFactory;
 import com.android.internal.telephony.RILConstants;
@@ -86,7 +87,7 @@ public class PhoneInformationV2FragmentSatellite extends Fragment {
     private Switch mMockSatelliteDataSwitch;
     private RadioGroup mMockSatelliteData;
     private Button mEsosButton;
-    private Button mSatelliteEnableNonEmergencyModeButton;
+    @VisibleForTesting Button mSatelliteEnableNonEmergencyModeButton;
     private Button mEsosDemoButton;
     private Button mNbIotConfigViewerButton;
     private LinearLayout mPhoneButton0, mPhoneButton1;
@@ -94,7 +95,7 @@ public class PhoneInformationV2FragmentSatellite extends Fragment {
     private TextView mPhoneTitle1;
     private String mActionEsos;
     private String mActionEsosDemo;
-    private int mSubId = SubscriptionManager.INVALID_SUBSCRIPTION_ID;
+    @VisibleForTesting int mSubId = SubscriptionManager.INVALID_SUBSCRIPTION_ID;
     private int mPhoneId = SubscriptionManager.INVALID_PHONE_INDEX;
     private final PersistableBundle[] mCarrierSatelliteOriginalBundle = new PersistableBundle[2];
     private final PersistableBundle[] mSatelliteDataOriginalBundle = new PersistableBundle[2];
@@ -103,7 +104,7 @@ public class PhoneInformationV2FragmentSatellite extends Fragment {
     private TelephonyManager mTelephonyManager;
     private CarrierConfigManager mCarrierConfigManager;
     private static String[] sPhoneIndexLabels = new String[0];
-    private Context mContext;
+    @VisibleForTesting Context mContext;
 
     @Override
     public void onAttach(@NonNull Context context) {
@@ -236,15 +237,8 @@ public class PhoneInformationV2FragmentSatellite extends Fragment {
                     UserHandle.CURRENT));
             log("mActionEsosDemo is visible");
         }
-        if (PhoneInformationUtil.shouldHideNonEmergencyMode(mContext, mSubId)) {
-            mSatelliteEnableNonEmergencyModeButton.setVisibility(View.GONE);
-        } else {
-            mSatelliteEnableNonEmergencyModeButton.setOnClickListener(v -> {
-                if (PhoneInformationUtil.mNonEsosIntent != null) {
-                    mContext.sendBroadcast(PhoneInformationUtil.mNonEsosIntent);
-                }
-            });
-        }
+
+        updateNonEmergencyModeButtonVisibility();
 
         mNbIotConfigViewerButton.setOnClickListener(v -> {
             Intent intent = new Intent(Intent.ACTION_VIEW);
@@ -364,6 +358,28 @@ public class PhoneInformationV2FragmentSatellite extends Fragment {
         super.onDestroy();
     }
 
+    @VisibleForTesting
+    public void setNonEmergencyModeButtonDependenciesForTesting(
+            Button button, Context context, int subId) {
+        mSatelliteEnableNonEmergencyModeButton = button;
+        mContext = context;
+        mSubId = subId;
+    }
+
+    @VisibleForTesting
+    public void updateNonEmergencyModeButtonVisibility() {
+        if (PhoneInformationUtil.shouldHideNonEmergencyMode(mContext, mSubId)) {
+            mSatelliteEnableNonEmergencyModeButton.setVisibility(View.GONE);
+        } else {
+            mSatelliteEnableNonEmergencyModeButton.setVisibility(View.VISIBLE);
+            mSatelliteEnableNonEmergencyModeButton.setOnClickListener(v -> {
+                if (PhoneInformationUtil.mNonEsosIntent != null) {
+                    mContext.sendBroadcast(PhoneInformationUtil.mNonEsosIntent);
+                }
+            });
+        }
+    }
+
     private void updateAllFields() {
         // set phone index
         if (mPhoneId == -1) mPhoneId = 0;
@@ -386,6 +402,7 @@ public class PhoneInformationV2FragmentSatellite extends Fragment {
         enableSatelliteBandControls(mViewModel.getOriginalSystemChannels(mPhoneId) == null);
         mManualOverrideBand.setOnItemSelectedListener(mManualOverrideBandSelectedListener);
         mForceCampSatelliteButton.setOnClickListener(mForceCampSatelliteConnectHandler);
+        updateNonEmergencyModeButtonVisibility();
     }
 
     @Override
