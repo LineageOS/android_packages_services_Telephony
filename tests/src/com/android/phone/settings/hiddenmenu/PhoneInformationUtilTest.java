@@ -29,8 +29,12 @@ import static org.mockito.Mockito.when;
 
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
 import android.content.res.Resources;
+import android.os.PersistableBundle;
 import android.telephony.AccessNetworkConstants;
+import android.telephony.CarrierConfigManager;
 import android.telephony.DataSpecificRegistrationInfo;
 import android.telephony.NetworkRegistrationInfo;
 import android.telephony.ServiceState;
@@ -42,6 +46,9 @@ import android.view.MenuItem;
 import android.widget.TextView;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
+
+import java.util.Collections;
+import java.util.List;
 
 import com.android.phone.R;
 
@@ -84,6 +91,9 @@ public class PhoneInformationUtilTest {
 
     @Mock
     private ServiceState mServiceState;
+
+    @Mock
+    private CarrierConfigManager mCarrierConfigManager;
 
     @Before
     public void setUp() {
@@ -354,5 +364,42 @@ public class PhoneInformationUtilTest {
         assertEquals("com.android.phone", intent.getComponent().getPackageName());
         assertEquals("com.android.phone.SimContacts",
                 intent.getComponent().getClassName());
+    }
+
+    @Test
+    public void testShouldHideNonEmergencyMode_NullCarrierConfig_ReturnsTrue() {
+        when(mContext.getSystemServiceName(CarrierConfigManager.class))
+                .thenReturn(Context.CARRIER_CONFIG_SERVICE);
+        when(mContext.getSystemService(Context.CARRIER_CONFIG_SERVICE)).thenReturn(null);
+
+        assertTrue(PhoneInformationUtil.shouldHideNonEmergencyMode(mContext, 1));
+    }
+
+    @Test
+    public void testShouldHideNonEmergencyMode_EsosNotSupported_ReturnsTrue() {
+        when(mContext.getSystemServiceName(CarrierConfigManager.class))
+                .thenReturn(Context.CARRIER_CONFIG_SERVICE);
+        when(mContext.getSystemService(Context.CARRIER_CONFIG_SERVICE))
+                .thenReturn(mCarrierConfigManager);
+        PersistableBundle bundle = new PersistableBundle();
+        bundle.putBoolean(CarrierConfigManager.KEY_SATELLITE_ESOS_SUPPORTED_BOOL, false);
+        bundle.putBoolean(CarrierConfigManager.KEY_SATELLITE_ATTACH_SUPPORTED_BOOL, true);
+        when(mCarrierConfigManager.getConfigForSubId(eq(1), any(), any())).thenReturn(bundle);
+
+        assertTrue(PhoneInformationUtil.shouldHideNonEmergencyMode(mContext, 1));
+    }
+
+    @Test
+    public void testShouldHideNonEmergencyMode_AttachNotSupported_ReturnsTrue() {
+        when(mContext.getSystemServiceName(CarrierConfigManager.class))
+                .thenReturn(Context.CARRIER_CONFIG_SERVICE);
+        when(mContext.getSystemService(Context.CARRIER_CONFIG_SERVICE))
+                .thenReturn(mCarrierConfigManager);
+        PersistableBundle bundle = new PersistableBundle();
+        bundle.putBoolean(CarrierConfigManager.KEY_SATELLITE_ESOS_SUPPORTED_BOOL, true);
+        bundle.putBoolean(CarrierConfigManager.KEY_SATELLITE_ATTACH_SUPPORTED_BOOL, false);
+        when(mCarrierConfigManager.getConfigForSubId(eq(1), any(), any())).thenReturn(bundle);
+
+        assertTrue(PhoneInformationUtil.shouldHideNonEmergencyMode(mContext, 1));
     }
 }

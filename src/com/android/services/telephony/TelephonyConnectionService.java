@@ -74,6 +74,7 @@ import android.widget.Toast;
 
 import com.android.ims.ImsCall;
 import com.android.internal.annotations.VisibleForTesting;
+import com.android.phone.Constants;
 import com.android.internal.telephony.Call;
 import com.android.internal.telephony.CallFailCause;
 import com.android.internal.telephony.CallStateException;
@@ -131,6 +132,8 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
+import java.util.function.Function;
+import java.util.function.ToIntFunction;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
@@ -1089,6 +1092,12 @@ public class TelephonyConnectionService extends ConnectionService {
                     new DisconnectCause(DisconnectCause.ERROR, "IMPL_RETURNED_NULL_CONNECTION"),
                     request.getAccountHandle());
         }
+        if (connection instanceof TelephonyConnection) {
+            int telemetryId = getTelemetryId(request);
+            if (telemetryId != -1) {
+                ((TelephonyConnection) connection).setTelecomTelemetryId(telemetryId);
+            }
+        }
 
         final Phone phone = getPhoneForAccount(request.getAccountHandle(),
                 false /* isEmergencyCall*/, null /* not an emergency call */);
@@ -1116,6 +1125,12 @@ public class TelephonyConnectionService extends ConnectionService {
             return Conference.createFailedConference(
                     new DisconnectCause(DisconnectCause.ERROR, "IMPL_RETURNED_NULL_CONNECTION"),
                     request.getAccountHandle());
+        }
+        if (connection instanceof TelephonyConnection) {
+            int telemetryId = getTelemetryId(request);
+            if (telemetryId != -1) {
+                ((TelephonyConnection) connection).setTelecomTelemetryId(telemetryId);
+            }
         }
 
         final Phone phone = getPhoneForAccount(request.getAccountHandle(),
@@ -1921,6 +1936,10 @@ public class TelephonyConnectionService extends ConnectionService {
             connection.setPhoneAccountHandle(accountHandle);
         }
         connection.setAddress(handle, PhoneConstants.PRESENTATION_ALLOWED);
+        int telemetryId = getTelemetryId(request);
+        if (telemetryId != -1) {
+            connection.setTelecomTelemetryId(telemetryId);
+        }
         connection.setTelephonyConnectionInitializing();
         connection.setTelephonyVideoState(request.getVideoState());
         connection.setRttTextStream(request.getRttTextStream());
@@ -1998,6 +2017,13 @@ public class TelephonyConnectionService extends ConnectionService {
             return Connection.createCanceledConnection();
         }
 
+        if (originalConnection != null) {
+            int telemetryId = getTelemetryId(request);
+            if (telemetryId != -1) {
+                originalConnection.setTelecomTelemetryId(telemetryId);
+            }
+        }
+
         TelephonyConnection connection =
                 createConnectionFor(phone, originalConnection, false /* isOutgoing */,
                         request.getAccountHandle(), request.getTelecomCallId(),
@@ -2066,6 +2092,14 @@ public class TelephonyConnectionService extends ConnectionService {
                     && mTelephonyConferenceController.shouldRecalculate()) {
                 mTelephonyConferenceController.recalculate();
             }
+            com.android.internal.telephony.Connection originalConnection =
+                    telephonyConnection.getOriginalConnection();
+            if (originalConnection != null) {
+                int telemetryId = getTelemetryId(telephonyConnection);
+                if (telemetryId != -1) {
+                    originalConnection.setTelecomTelemetryId(telemetryId);
+                }
+            }
         }
     }
 
@@ -2114,6 +2148,13 @@ public class TelephonyConnectionService extends ConnectionService {
             return;
         }
 
+        if (originalConnection != null) {
+            int telemetryId = getTelemetryId(request);
+            if (telemetryId != -1) {
+                originalConnection.setTelecomTelemetryId(telemetryId);
+            }
+        }
+
         TelephonyConnection connection =
                 createConnectionFor(phone, originalConnection, false /* isOutgoing */,
                         request.getAccountHandle(), request.getTelecomCallId());
@@ -2142,7 +2183,17 @@ public class TelephonyConnectionService extends ConnectionService {
             ImsConference imsConference = (ImsConference)conference;
             TelephonyConnection telephonyConnection =
                     (TelephonyConnection)(imsConference.getConferenceHost());
-            maybeSendInternationalCallEvent(telephonyConnection);
+            if (telephonyConnection != null) {
+                maybeSendInternationalCallEvent(telephonyConnection);
+                com.android.internal.telephony.Connection originalConnection =
+                        telephonyConnection.getOriginalConnection();
+                if (originalConnection != null) {
+                    int telemetryId = getTelemetryId(conference);
+                    if (telemetryId != -1) {
+                        originalConnection.setTelecomTelemetryId(telemetryId);
+                    }
+                }
+            }
         }
     }
 
@@ -2234,6 +2285,13 @@ public class TelephonyConnectionService extends ConnectionService {
         if (unknownConnection == null) {
             Log.i(this, "onCreateUnknownConnection, did not find previously unknown connection.");
             return Connection.createCanceledConnection();
+        }
+
+        if (unknownConnection != null) {
+            int telemetryId = getTelemetryId(request);
+            if (telemetryId != -1) {
+                unknownConnection.setTelecomTelemetryId(telemetryId);
+            }
         }
 
         TelephonyConnection connection =
@@ -5181,6 +5239,58 @@ public class TelephonyConnectionService extends ConnectionService {
     public void setFeatureFlags(FeatureFlags featureFlags,
             com.android.server.telecom.flags.FeatureFlags telecomFlags) {
         mFeatureFlags = featureFlags;
+    }
+
+    private static <T> int getTelemetryId(
+            @Nullable T target,
+            ToIntFunction<T> telemetryIdGetter,
+            Function<T, Bundle> extrasGetter) {
+        if (target == null) {
+            Log.d(LOG_TAG, "getTelemetryId: target is null");
+            return -1;
+        }
+
+        int id = telemetryIdGetter.applyAsInt(target);
+        if (id != -1) {
+            Log.d(LOG_TAG, "getTelemetryId: target " + target + " telemetryIdGetter " + id);
+            return id;
+        }
+
+        Bundle extras = extrasGetter.apply(target);
+        Log.d(LOG_TAG, "getTelemetryId: target " + target + " extras " + extras);
+        return extras != null ? extras.getInt(Constants.EXTRA_TELEMETRY_ID, -1) : -1;
+    }
+
+    private static int getTelemetryId(ConnectionRequest request) {
+        if (android.telecom.flags.Flags.callMetricsApi()) {
+            return getTelemetryId(request, ConnectionRequest::getTelemetryId,
+                    ConnectionRequest::getExtras);
+        } else {
+            return getTelemetryId(request, ignored -> -1, ConnectionRequest::getExtras);
+        }
+    }
+
+    private static int getTelemetryId(Connection connection) {
+        if (connection instanceof TelephonyConnection) {
+            int id = ((TelephonyConnection) connection).getTelecomTelemetryId();
+            if (id != -1) {
+                Log.d(LOG_TAG, "getTelemetryId: connection " + connection + " telemetryId " + id);
+                return id;
+            }
+        }
+        if (android.telecom.flags.Flags.callMetricsApi()) {
+            return getTelemetryId(connection, Connection::getTelemetryId, Connection::getExtras);
+        } else {
+            return getTelemetryId(connection, ignored -> -1, Connection::getExtras);
+        }
+    }
+
+    private static int getTelemetryId(Conference conference) {
+        if (android.telecom.flags.Flags.callMetricsApi()) {
+            return getTelemetryId(conference, Conference::getTelemetryId, Conference::getExtras);
+        } else {
+            return getTelemetryId(conference, ignored -> -1, Conference::getExtras);
+        }
     }
 
     private void loge(String s) {
