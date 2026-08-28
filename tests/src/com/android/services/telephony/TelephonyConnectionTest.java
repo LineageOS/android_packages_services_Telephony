@@ -43,6 +43,7 @@ import android.telephony.ims.ImsReasonInfo;
 import androidx.test.runner.AndroidJUnit4;
 
 import com.android.TelephonyTestBase;
+import com.android.phone.Constants;
 import com.android.internal.telephony.flags.Flags;
 import com.android.internal.telephony.Call;
 import com.android.internal.telephony.PhoneConstants;
@@ -765,5 +766,27 @@ public class TelephonyConnectionTest extends TelephonyTestBase {
         ArgumentCaptor<java.util.List> captor = ArgumentCaptor.forClass(java.util.List.class);
         verify(mockListener).onExtrasRemoved(eq(c), captor.capture());
         assertTrue(captor.getValue().contains(Connection.EXTRA_DISABLE_ADD_CALL));
+    }
+
+    @Test
+    public void testSetTelecomTelemetryId() {
+        TestTelephonyConnection c = new TestTelephonyConnection();
+        c.setTelecomTelemetryId(1234);
+        c.setOriginalConnection(mImsPhoneConnection);
+
+        verify(mImsPhoneConnection).setTelecomTelemetryId(1234);
+    }
+
+    @Test
+    public void testSetOriginalConnection_readsTelemetryIdFromExtras() {
+        mSetFlagsRule.disableFlags(android.telecom.flags.Flags.FLAG_CALL_METRICS_API);
+        TestTelephonyConnection c = new TestTelephonyConnection();
+        Bundle extras = new Bundle();
+        extras.putInt(Constants.EXTRA_TELEMETRY_ID, 5678);
+        c.setExtras(extras);
+        c.setOriginalConnection(mImsPhoneConnection);
+
+        assertEquals(5678, c.getTelecomTelemetryId());
+        verify(mImsPhoneConnection).setTelecomTelemetryId(5678);
     }
 }

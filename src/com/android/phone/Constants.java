@@ -130,4 +130,9 @@ public class Constants {
     // OutgoingCallBroadcaster, OtaUtils, etc.)
     //
 
+    /**
+     * Extra key used by Telecom to propagate telemetry ID via extras.
+     * Copied from {@link android.telecom.Connection#EXTRA_TELEMETRY_ID} which is @hide.
+     */
+    public static final String EXTRA_TELEMETRY_ID = "android.telecom.extra.TELEMETRY_ID";
 }
