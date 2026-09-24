@@ -500,7 +500,7 @@
     <string name="confirmPinLabel" msgid="7783531218662473778">"Staðfestu nýja PIN-númerið"</string>
     <string name="badPin" msgid="4549286285015892321">"Gamla PIN-númerið sem þú slóst inn er ekki rétt. Reyndu aftur."</string>
     <string name="mismatchPin" msgid="1467254768290323845">"PIN-númerin sem þú slóst inn eru ekki eins. Reyndu aftur."</string>
-    <string name="invalidPin" msgid="7363723429414001979">"Sláðu in PIN-númer sem er 4 til 8 tölustafir."</string>
+    <string name="invalidPin" msgid="7363723429414001979">"Sláðu inn PIN-númer sem er 4 til 8 tölustafir."</string>
     <string name="disable_sim_pin" msgid="3112303905548613752">"Hreinsa PIN-númer SIM-korts"</string>
     <string name="enable_sim_pin" msgid="445461050748318980">"Stilla PIN-númer SIM-korts"</string>
     <string name="enable_in_progress" msgid="4135305985717272592">"Stillir PIN-númer…"</string>

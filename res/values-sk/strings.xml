@@ -493,7 +493,7 @@
     <string name="simContacts_title" msgid="2714029230160136647">"Vybrať kontakty na import"</string>
     <string name="simContacts_airplaneMode" msgid="4654884030631503808">"Ak chcete importovať kontakty zo SIM karty, vypnite režim v lietadle."</string>
     <string name="enable_pin" msgid="967674051730845376">"Povoliť alebo zakázať kód PIN SIM karty"</string>
-    <string name="change_pin" msgid="3657869530942905790">"Zmeniť PIN SIM karty"</string>
+    <string name="change_pin" msgid="3657869530942905790">"Zmeňte PIN SIM karty"</string>
     <string name="enter_pin_text" msgid="3182311451978663356">"Kód PIN SIM karty:"</string>
     <string name="oldPinLabel" msgid="8618515202411987721">"Pôvodný kód PIN"</string>
     <string name="newPinLabel" msgid="3585899083055354732">"Nový kód PIN"</string>
