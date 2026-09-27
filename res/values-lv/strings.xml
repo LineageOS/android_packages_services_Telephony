@@ -500,7 +500,7 @@
     <string name="confirmPinLabel" msgid="7783531218662473778">"Apstiprināt jauno PIN"</string>
     <string name="badPin" msgid="4549286285015892321">"Ievadītais iepriekšējais PIN nav pareizs. Mēģiniet vēlreiz."</string>
     <string name="mismatchPin" msgid="1467254768290323845">"Ievadītie PIN neatbilst. Mēģiniet vēlreiz."</string>
-    <string name="invalidPin" msgid="7363723429414001979">"Ierakstiet PIN, kas sastāv no 4 līdz 8 cipariem."</string>
+    <string name="invalidPin" msgid="7363723429414001979">"Ievadiet 4–8 ciparu PIN kodu."</string>
     <string name="disable_sim_pin" msgid="3112303905548613752">"SIM kartes PIN notīrīšana"</string>
     <string name="enable_sim_pin" msgid="445461050748318980">"SIM kartes PIN iestatīšana"</string>
     <string name="enable_in_progress" msgid="4135305985717272592">"Notiek PIN iestatīšana…"</string>
