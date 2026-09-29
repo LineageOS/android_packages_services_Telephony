@@ -62,6 +62,7 @@ import android.telephony.NetworkRegistrationInfo;
 import android.telephony.PhoneNumberUtils;
 import android.telephony.RadioAccessFamily;
 import android.telephony.ServiceState;
+import android.telephony.SubscriptionInfo;
 import android.telephony.SubscriptionManager;
 import android.telephony.TelephonyManager;
 import android.telephony.emergency.EmergencyNumber;
@@ -135,6 +136,7 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.ToIntFunction;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import javax.annotation.Nullable;
@@ -307,6 +309,8 @@ public class TelephonyConnectionService extends ConnectionService {
         public boolean isLocked = false;
         // Is the emergency number associated with the slot
         public boolean hasDialedEmergencyNumber = false;
+        // Is the slot's subscription data only (private network)
+        public boolean isDataOnly = false;
         //SimState.
         public int simState;
 
@@ -333,6 +337,7 @@ public class TelephonyConnectionService extends ConnectionService {
         int getDefaultDataPhoneId();
         int getSimStateForSlotIdx(int slotId);
         int getPhoneId(int subId);
+        @Nullable SubscriptionInfo getActiveSubscriptionInfo(int subId);
     }
 
     private SubscriptionManagerProxy mSubscriptionManagerProxy = new SubscriptionManagerProxy() {
@@ -354,6 +359,14 @@ public class TelephonyConnectionService extends ConnectionService {
         @Override
         public int getPhoneId(int subId) {
             return SubscriptionManager.getPhoneId(subId);
+        }
+
+        @Override
+        public SubscriptionInfo getActiveSubscriptionInfo(int subId) {
+            SubscriptionManager subscriptionManager =
+                    getSystemService(SubscriptionManager.class);
+            return subscriptionManager == null
+                    ? null : subscriptionManager.getActiveSubscriptionInfo(subId);
         }
 
     };
@@ -4443,7 +4456,8 @@ public class TelephonyConnectionService extends ConnectionService {
      *  4) Prioritize phones that have the dialed emergency number as part of their emergency
      *     number list
      *  5) If there is a PUK locked SIM, compare the SIMs that are not PUK locked. If all the SIMs
-     *     are locked, skip to condition 6).
+     *     are locked, skip to condition 6). Then prefer SIMs whose subscription is not data only
+     *     (private network).
      *  6) The Phone with more Capabilities.
      *  7) The First Phone that has a SIM card in it (Starting from Slot 0...N)
      *  8) The Default Phone (Currently set as Slot 0)
@@ -4501,6 +4515,7 @@ public class TelephonyConnectionService extends ConnectionService {
             // Store the RAF Capabilities for sorting later.
             int radioAccessFamily = phone.getRadioAccessFamily();
             SlotStatus status = new SlotStatus(i, radioAccessFamily, phone.getSubId());
+            status.isDataOnly = isDataOnlyPhone(phone);
             phoneSlotStatus.add(status);
             Log.i(this, "getFirstPhoneForEmergencyCall, RAF:" +
                 Integer.toHexString(radioAccessFamily) + " saved for Phone Id:" + i + " subId:"
@@ -4576,6 +4591,14 @@ public class TelephonyConnectionService extends ConnectionService {
                         if (o2.isLocked && !o1.isLocked) {
                             return 1;
                         }
+                        // Prefer slots whose subscription is not data only, since a data only
+                        // subscription cannot carry an emergency call.
+                        if (o1.isDataOnly && !o2.isDataOnly) {
+                            return -1;
+                        }
+                        if (o2.isDataOnly && !o1.isDataOnly) {
+                            return 1;
+                        }
                         // Prefer slots where the number is considered emergency.
                         if (!o1.hasDialedEmergencyNumber && o2.hasDialedEmergencyNumber) {
                             return -1;
@@ -4633,17 +4656,32 @@ public class TelephonyConnectionService extends ConnectionService {
     @VisibleForTesting
     public boolean isAvailableForEmergencyCalls(Phone phone,
             @EmergencyNumber.EmergencyCallRouting int routing) {
+        if (isDataOnlyPhone(phone)) {
+            // A private network is data only and has no PSTN interconnect, so it can never
+            // carry an emergency call. Never prefer it over another Phone.
+            Log.d(this, "isAvailableForEmergencyCalls: skipping over phone " + phone
+                    + " as it is a private network");
+            return false;
+        }
+
         if (isCallDisallowedDueToSatellite(phone) && isTerrestrialNetworkAvailable()) {
             // Phone is connected to satellite due to which it is not preferred for emergency call.
             return false;
         }
 
         if (phone.getImsRegistrationTech() == ImsRegistrationImplBase.REGISTRATION_TECH_CROSS_SIM) {
-            // When a Phone is registered to Cross-SIM calling, there must always be a Phone on the
-            // other sub which is registered to cellular, so that must be selected.
-            Log.d(this, "isAvailableForEmergencyCalls: skipping over phone "
-                    + phone + " as it is registered to CROSS_SIM");
-            return false;
+            // When a Phone is registered to Cross-SIM calling, there is normally a Phone on the
+            // other sub which is registered to cellular, so that must be selected. That does not
+            // hold when every other sub is a private network, which is data only and cannot carry
+            // an emergency call. In that case this Phone is the best candidate available.
+            if (hasOnlyDataOnlyPeers(phone)) {
+                Log.i(this, "isAvailableForEmergencyCalls: retaining phone " + phone
+                        + " registered to CROSS_SIM as all other subs are private networks");
+            } else {
+                Log.d(this, "isAvailableForEmergencyCalls: skipping over phone "
+                        + phone + " as it is registered to CROSS_SIM");
+                return false;
+            }
         }
 
         // In service phones are always appropriate for emergency calls.
@@ -4656,6 +4694,47 @@ public class TelephonyConnectionService extends ConnectionService {
         // placed on an emergency-only phone.
         return (routing != EmergencyNumber.EMERGENCY_CALL_ROUTING_NORMAL
                 && phone.getServiceState().isEmergencyOnly());
+    }
+
+    /**
+     * Determines whether the subscription associated with the given phone is data only, i.e. a
+     * private network (Non-Public Network) which has no PSTN interconnect and cannot route
+     * emergency calls.
+     *
+     * @param phone the phone to check
+     * @return {@code true} if the phone's subscription is data only
+     */
+    private boolean isDataOnlyPhone(@Nullable Phone phone) {
+        if (phone == null) {
+            return false;
+        }
+        SubscriptionInfo info = mSubscriptionManagerProxy.getActiveSubscriptionInfo(
+                phone.getSubId());
+        return info != null && info.isPrivateNetwork();
+    }
+
+    /**
+     * Determines whether every other phone with an active subscription is data only.
+     *
+     * @param self the phone to exclude from the check
+     * @return {@code true} if at least one other phone has an active subscription and all such
+     *         phones are data only
+     */
+    private boolean hasOnlyDataOnlyPeers(@Nullable Phone self) {
+        if (self == null) {
+            return false;
+        }
+        Phone[] phones = mPhoneFactoryProxy.getPhones();
+        if (phones == null) {
+            return false;
+        }
+        // A slot without an active subscription cannot carry a call, so it is not a peer.
+        List<Phone> peers = Arrays.stream(phones)
+                .filter(peer -> peer != null && peer.getPhoneId() != self.getPhoneId()
+                        && SubscriptionManager.isValidSubscriptionId(peer.getSubId()))
+                .collect(Collectors.toList());
+        // Require at least one peer so that a single SIM device does not vacuously qualify.
+        return !peers.isEmpty() && peers.stream().allMatch(this::isDataOnlyPhone);
     }
 
     private boolean isTerrestrialNetworkAvailable() {
