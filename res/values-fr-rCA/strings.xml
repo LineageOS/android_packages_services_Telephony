@@ -797,7 +797,7 @@
     <string name="call_barring_deactivate_all" msgid="7837931580047157328">"Tout désactiver"</string>
     <string name="call_barring_deactivate_all_description" msgid="4474119585042121604">"Désactiver tous les paramètres d\'interdiction d\'appel"</string>
     <string name="call_barring_deactivate_success" msgid="3545644320298275337">"Interdiction d\'appel désactivée"</string>
-    <string name="call_barring_change_pwd" msgid="1730691950940338387">"Modifiez le mot de passe"</string>
+    <string name="call_barring_change_pwd" msgid="1730691950940338387">"Modifier le mot de passe"</string>
     <string name="call_barring_change_pwd_description" msgid="1274245130382054227">"Modifiez le mot de passe d\'interdiction d\'appel"</string>
     <string name="call_barring_change_pwd_description_disabled" msgid="2911647051915343920">"Impossible de modifier le mot de passe d\'interdiction d\'appel"</string>
     <string name="call_barring_pwd_not_match" msgid="7638198747579019826">"Les mots de passe ne concordent pas"</string>
