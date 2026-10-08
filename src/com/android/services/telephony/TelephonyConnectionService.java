@@ -4457,7 +4457,7 @@ public class TelephonyConnectionService extends ConnectionService {
      *     number list
      *  5) If there is a PUK locked SIM, compare the SIMs that are not PUK locked. If all the SIMs
      *     are locked, skip to condition 6). Then prefer SIMs whose subscription is not data only
-     *     (private network).
+     *     (private network or opportunistic subscription).
      *  6) The Phone with more Capabilities.
      *  7) The First Phone that has a SIM card in it (Starting from Slot 0...N)
      *  8) The Default Phone (Currently set as Slot 0)
@@ -4657,10 +4657,10 @@ public class TelephonyConnectionService extends ConnectionService {
     public boolean isAvailableForEmergencyCalls(Phone phone,
             @EmergencyNumber.EmergencyCallRouting int routing) {
         if (isDataOnlyPhone(phone)) {
-            // A private network is data only and has no PSTN interconnect, so it can never
-            // carry an emergency call. Never prefer it over another Phone.
+            // A private network or opportunistic subscription is data only and cannot carry an
+            // emergency call. Never prefer it over another Phone.
             Log.d(this, "isAvailableForEmergencyCalls: skipping over phone " + phone
-                    + " as it is a private network");
+                    + " as it is data only");
             return false;
         }
 
@@ -4672,11 +4672,11 @@ public class TelephonyConnectionService extends ConnectionService {
         if (phone.getImsRegistrationTech() == ImsRegistrationImplBase.REGISTRATION_TECH_CROSS_SIM) {
             // When a Phone is registered to Cross-SIM calling, there is normally a Phone on the
             // other sub which is registered to cellular, so that must be selected. That does not
-            // hold when every other sub is a private network, which is data only and cannot carry
-            // an emergency call. In that case this Phone is the best candidate available.
+            // hold when every other sub is data only (private network or opportunistic) and cannot
+            // carry an emergency call. In that case this Phone is the best candidate available.
             if (hasOnlyDataOnlyPeers(phone)) {
                 Log.i(this, "isAvailableForEmergencyCalls: retaining phone " + phone
-                        + " registered to CROSS_SIM as all other subs are private networks");
+                        + " registered to CROSS_SIM as all other subs are data only");
             } else {
                 Log.d(this, "isAvailableForEmergencyCalls: skipping over phone "
                         + phone + " as it is registered to CROSS_SIM");
@@ -4698,7 +4698,7 @@ public class TelephonyConnectionService extends ConnectionService {
 
     /**
      * Determines whether the subscription associated with the given phone is data only, i.e. a
-     * private network (Non-Public Network) which has no PSTN interconnect and cannot route
+     * private network (Non-Public Network) or an opportunistic subscription, which cannot route
      * emergency calls.
      *
      * @param phone the phone to check
@@ -4710,7 +4710,7 @@ public class TelephonyConnectionService extends ConnectionService {
         }
         SubscriptionInfo info = mSubscriptionManagerProxy.getActiveSubscriptionInfo(
                 phone.getSubId());
-        return info != null && info.isPrivateNetwork();
+        return info != null && (info.isPrivateNetwork() || info.isOpportunistic());
     }
 
     /**
