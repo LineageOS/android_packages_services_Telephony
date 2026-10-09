@@ -80,6 +80,7 @@ import android.telephony.DomainSelectionService;
 import android.telephony.NetworkRegistrationInfo;
 import android.telephony.RadioAccessFamily;
 import android.telephony.ServiceState;
+import android.telephony.SubscriptionInfo;
 import android.telephony.SubscriptionManager;
 import android.telephony.TelephonyManager;
 import android.telephony.emergency.EmergencyNumber;
@@ -237,6 +238,10 @@ public class TelephonyConnectionServiceTest extends TelephonyTestBase {
     private static final long TIMEOUT_MS = 100;
     private static final int SLOT_0_PHONE_ID = 0;
     private static final int SLOT_1_PHONE_ID = 1;
+    private static final int SLOT_2_PHONE_ID = 2;
+    private static final int PUBLIC_SUB_ID = 1;
+    private static final int CBRS_SUB_ID = 2;
+    private static final int PRIVATE_NETWORK_SUB_ID = 3;
 
     private static final ComponentName TEST_COMPONENT_NAME = new ComponentName(
             "com.android.phone.tests", TelephonyConnectionServiceTest.class.getName());
@@ -5240,6 +5245,278 @@ public class TelephonyConnectionServiceTest extends TelephonyTestBase {
                 EmergencyNumber.EMERGENCY_CALL_ROUTING_UNKNOWN));
     }
 
+    /**
+     * A private network is data only and has no PSTN interconnect, so it must never be preferred
+     * for an emergency call even when it reports IN_SERVICE.
+     */
+    @Test
+    @SmallTest
+    public void testIsAvailableForEmergencyCallsNotForPrivateNetwork() {
+        Phone privatePhone = makeTestPhone(SLOT_0_PHONE_ID, ServiceState.STATE_IN_SERVICE,
+                false /*isEmergencyOnly*/);
+        setSubscriptionPrivateNetwork(privatePhone, PRIVATE_NETWORK_SUB_ID, true);
+
+        assertFalse(mTestConnectionService.isAvailableForEmergencyCalls(privatePhone,
+                EmergencyNumber.EMERGENCY_CALL_ROUTING_EMERGENCY));
+        assertFalse(mTestConnectionService.isAvailableForEmergencyCalls(privatePhone,
+                EmergencyNumber.EMERGENCY_CALL_ROUTING_NORMAL));
+        assertFalse(mTestConnectionService.isAvailableForEmergencyCalls(privatePhone,
+                EmergencyNumber.EMERGENCY_CALL_ROUTING_UNKNOWN));
+    }
+
+    /**
+     * CBRS subscriptions are opportunistic subscriptions, not private networks, so they must keep
+     * their existing emergency call behaviour.
+     */
+    @Test
+    @SmallTest
+    public void testIsAvailableForEmergencyCallsForCbrsSubscription() {
+        Phone cbrsPhone = makeTestPhone(SLOT_0_PHONE_ID, ServiceState.STATE_IN_SERVICE,
+                false /*isEmergencyOnly*/);
+        setSubscriptionPrivateNetwork(cbrsPhone, CBRS_SUB_ID, false);
+
+        assertTrue(mTestConnectionService.isAvailableForEmergencyCalls(cbrsPhone,
+                EmergencyNumber.EMERGENCY_CALL_ROUTING_EMERGENCY));
+        assertTrue(mTestConnectionService.isAvailableForEmergencyCalls(cbrsPhone,
+                EmergencyNumber.EMERGENCY_CALL_ROUTING_NORMAL));
+    }
+
+    /**
+     * A Phone registered to cross-SIM calling is normally skipped because the sub on the other
+     * slot carries the call over cellular. When every other sub is a private network there is no
+     * such sub, so the cross-SIM Phone must be retained.
+     */
+    @Test
+    @SmallTest
+    public void testIsAvailableForEmergencyCallsCrossSimWithOnlyPrivateNetworkPeers() {
+        Phone privatePhone = makeTestPhone(SLOT_0_PHONE_ID, ServiceState.STATE_IN_SERVICE,
+                false /*isEmergencyOnly*/);
+        setSubscriptionPrivateNetwork(privatePhone, PRIVATE_NETWORK_SUB_ID, true);
+        Phone crossSimPhone = makeTestPhone(SLOT_1_PHONE_ID, ServiceState.STATE_IN_SERVICE,
+                false /*isEmergencyOnly*/);
+        setSubscriptionPrivateNetwork(crossSimPhone, PUBLIC_SUB_ID, false);
+        when(crossSimPhone.getImsRegistrationTech()).thenReturn(
+                ImsRegistrationImplBase.REGISTRATION_TECH_CROSS_SIM);
+        setPhones(List.of(privatePhone, crossSimPhone));
+
+        assertTrue(mTestConnectionService.isAvailableForEmergencyCalls(crossSimPhone,
+                EmergencyNumber.EMERGENCY_CALL_ROUTING_EMERGENCY));
+    }
+
+    /**
+     * A cross-SIM Phone is still skipped when another sub (here a CBRS sub) can carry the call
+     * over cellular.
+     */
+    @Test
+    @SmallTest
+    public void testIsAvailableForEmergencyCallsCrossSimWithNonPrivateNetworkPeer() {
+        Phone cbrsPhone = makeTestPhone(SLOT_0_PHONE_ID, ServiceState.STATE_IN_SERVICE,
+                false /*isEmergencyOnly*/);
+        setSubscriptionPrivateNetwork(cbrsPhone, CBRS_SUB_ID, false);
+        Phone crossSimPhone = makeTestPhone(SLOT_1_PHONE_ID, ServiceState.STATE_IN_SERVICE,
+                false /*isEmergencyOnly*/);
+        setSubscriptionPrivateNetwork(crossSimPhone, PUBLIC_SUB_ID, false);
+        when(crossSimPhone.getImsRegistrationTech()).thenReturn(
+                ImsRegistrationImplBase.REGISTRATION_TECH_CROSS_SIM);
+        setPhones(List.of(cbrsPhone, crossSimPhone));
+
+        assertFalse(mTestConnectionService.isAvailableForEmergencyCalls(crossSimPhone,
+                EmergencyNumber.EMERGENCY_CALL_ROUTING_EMERGENCY));
+    }
+
+    /**
+     * Prerequisites:
+     * - MSIM device, slot 0 holds a private network sub and is the default voice sub
+     * - Slot 1 holds a public sub which is registered to cross-SIM calling
+     *
+     * Result: getFirstPhoneForEmergencyCall returns the slot 1 phone (b/492151987).
+     */
+    @Test
+    @SmallTest
+    public void testPrivateNetworkDefaultVoiceSimNotUsedForEmergencyCall() {
+        Phone privatePhone = makeTestPhone(SLOT_0_PHONE_ID, ServiceState.STATE_IN_SERVICE,
+                false /*isEmergencyOnly*/);
+        setSubscriptionPrivateNetwork(privatePhone, PRIVATE_NETWORK_SUB_ID, true);
+        Phone crossSimPhone = makeTestPhone(SLOT_1_PHONE_ID, ServiceState.STATE_IN_SERVICE,
+                false /*isEmergencyOnly*/);
+        setSubscriptionPrivateNetwork(crossSimPhone, PUBLIC_SUB_ID, false);
+        when(crossSimPhone.getImsRegistrationTech()).thenReturn(
+                ImsRegistrationImplBase.REGISTRATION_TECH_CROSS_SIM);
+        setPhones(List.of(privatePhone, crossSimPhone));
+        setDefaultPhone(privatePhone);
+        setupDeviceConfig(privatePhone, crossSimPhone, SLOT_0_PHONE_ID);
+
+        Phone resultPhone = mTestConnectionService.getFirstPhoneForEmergencyCall();
+
+        assertEquals(crossSimPhone, resultPhone);
+    }
+
+    /**
+     * Prerequisites:
+     * - Single SIM device whose only sub is a private network
+     *
+     * Result: getFirstPhoneForEmergencyCall still returns that phone; the private network veto
+     * only applies while a better candidate may exist.
+     */
+    @Test
+    @SmallTest
+    public void testPrivateNetworkOnlySimStillUsedForEmergencyCall() {
+        Phone privatePhone = makeTestPhone(SLOT_0_PHONE_ID, ServiceState.STATE_IN_SERVICE,
+                false /*isEmergencyOnly*/);
+        setSubscriptionPrivateNetwork(privatePhone, PRIVATE_NETWORK_SUB_ID, true);
+        setPhones(List.of(privatePhone));
+        setDefaultPhone(privatePhone);
+        when(mTelephonyManagerProxy.getPhoneCount()).thenReturn(1);
+        when(mPhoneFactoryProxy.getPhone(eq(SLOT_0_PHONE_ID))).thenReturn(privatePhone);
+        when(mSubscriptionManagerProxy.getDefaultVoicePhoneId()).thenReturn(SLOT_0_PHONE_ID);
+
+        Phone resultPhone = mTestConnectionService.getFirstPhoneForEmergencyCall();
+
+        assertEquals(privatePhone, resultPhone);
+    }
+
+    /**
+     * Prerequisites:
+     * - MSIM device, slot 0 holds a private network sub and is the default voice sub
+     * - Slot 1 holds a public sub which is cellular out of service and registered to cross-SIM
+     *   calling over slot 0 data
+     * - Both slots have the same capability
+     *
+     * Result: getFirstPhoneForEmergencyCall returns the slot 1 phone. No phone is available, so
+     * selection falls through to the capability sort, which must not break the tie in favour of
+     * the private network sub in slot 0 (b/492151987).
+     */
+    @Test
+    @SmallTest
+    public void testPrivateNetworkNotUsedForEmergencyCallWhenCrossSimOutOfService() {
+        Phone crossSimPhone = setupPrivateNetworkAndOutOfServiceCrossSimPhones().get(1);
+
+        Phone resultPhone = mTestConnectionService.getFirstPhoneForEmergencyCall();
+
+        assertEquals(crossSimPhone, resultPhone);
+    }
+
+    /**
+     * An opportunistic subscription is data only and must not be preferred for an emergency call
+     * even when it reports IN_SERVICE (b/570161069).
+     */
+    @Test
+    @SmallTest
+    public void testIsAvailableForEmergencyCallsNotForOpportunisticSubscription() {
+        Phone opportunisticPhone = makeTestPhone(SLOT_0_PHONE_ID, ServiceState.STATE_IN_SERVICE,
+                false /*isEmergencyOnly*/);
+        setActiveSubscription(opportunisticPhone, CBRS_SUB_ID, false /*isPrivateNetwork*/,
+                true /*isOpportunistic*/);
+
+        assertFalse(mTestConnectionService.isAvailableForEmergencyCalls(opportunisticPhone,
+                EmergencyNumber.EMERGENCY_CALL_ROUTING_EMERGENCY));
+        assertFalse(mTestConnectionService.isAvailableForEmergencyCalls(opportunisticPhone,
+                EmergencyNumber.EMERGENCY_CALL_ROUTING_NORMAL));
+        assertFalse(mTestConnectionService.isAvailableForEmergencyCalls(opportunisticPhone,
+                EmergencyNumber.EMERGENCY_CALL_ROUTING_UNKNOWN));
+    }
+
+    /**
+     * A Phone registered to cross-SIM calling is retained when every other active subscription is
+     * opportunistic (data only) and cannot carry an emergency call (b/570161069).
+     */
+    @Test
+    @SmallTest
+    public void testIsAvailableForEmergencyCallsCrossSimWithOnlyOpportunisticPeers() {
+        Phone opportunisticPhone = makeTestPhone(SLOT_0_PHONE_ID, ServiceState.STATE_IN_SERVICE,
+                false /*isEmergencyOnly*/);
+        setActiveSubscription(opportunisticPhone, CBRS_SUB_ID, false /*isPrivateNetwork*/,
+                true /*isOpportunistic*/);
+        Phone crossSimPhone = makeTestPhone(SLOT_1_PHONE_ID, ServiceState.STATE_IN_SERVICE,
+                false /*isEmergencyOnly*/);
+        setActiveSubscription(crossSimPhone, PUBLIC_SUB_ID, false /*isPrivateNetwork*/,
+                false /*isOpportunistic*/);
+        when(crossSimPhone.getImsRegistrationTech()).thenReturn(
+                ImsRegistrationImplBase.REGISTRATION_TECH_CROSS_SIM);
+        setPhones(List.of(opportunisticPhone, crossSimPhone));
+
+        assertTrue(mTestConnectionService.isAvailableForEmergencyCalls(crossSimPhone,
+                EmergencyNumber.EMERGENCY_CALL_ROUTING_EMERGENCY));
+    }
+
+    /**
+     * Prerequisites:
+     * - MSIM device, slot 0 holds an IN_SERVICE opportunistic data eSIM and is the default voice
+     *   slot
+     * - Slot 1 holds a public sub which is cellular out of service and registered to cross-SIM
+     *   calling over slot 0 data
+     * - Both slots have the same capability
+     *
+     * Result: getFirstPhoneForEmergencyCall returns slot 1 (public cross-SIM phone) rather than
+     * breaking the tie in favor of the opportunistic data-only SIM on slot 0 (b/570161069).
+     */
+    @Test
+    @SmallTest
+    public void testOpportunisticSimNotUsedForEmergencyCallWhenCrossSimOutOfService() {
+        Phone crossSimPhone = setupDataOnlyAndOutOfServiceCrossSimPhones(
+                CBRS_SUB_ID, false /*isPrivateNetwork*/, true /*isOpportunistic*/).get(1);
+
+        Phone resultPhone = mTestConnectionService.getFirstPhoneForEmergencyCall();
+
+        assertEquals(crossSimPhone, resultPhone);
+    }
+
+    /**
+     * Prerequisites:
+     * - MSIM device, slot 0 holds the default voice primary SIM which is cellular out of service
+     *   and not registered to cross-SIM calling
+     * - Slot 1 holds an IN_SERVICE opportunistic data eSIM
+     *
+     * Result: getFirstPhoneForEmergencyCall returns slot 0 (primary voice phone) rather than
+     * selecting the IN_SERVICE opportunistic data-only SIM on slot 1 (b/570161069).
+     */
+    @Test
+    @SmallTest
+    public void testOpportunisticSimNotUsedForEmergencyCallWhenPrimaryOutOfService() {
+        Phone primaryPhone = makeTestPhone(SLOT_0_PHONE_ID,
+                ServiceState.STATE_OUT_OF_SERVICE, false /*isEmergencyOnly*/);
+        setActiveSubscription(primaryPhone, PUBLIC_SUB_ID, false /*isPrivateNetwork*/,
+                false /*isOpportunistic*/);
+        Phone opportunisticPhone = makeTestPhone(SLOT_1_PHONE_ID, ServiceState.STATE_IN_SERVICE,
+                false /*isEmergencyOnly*/);
+        setActiveSubscription(opportunisticPhone, CBRS_SUB_ID, false /*isPrivateNetwork*/,
+                true /*isOpportunistic*/);
+        setPhones(List.of(primaryPhone, opportunisticPhone));
+        setupDeviceConfig(primaryPhone, opportunisticPhone, SLOT_0_PHONE_ID);
+        setPhoneSlotState(SLOT_0_PHONE_ID, TelephonyManager.SIM_STATE_READY);
+        setPhoneSlotState(SLOT_1_PHONE_ID, TelephonyManager.SIM_STATE_READY);
+        setPhoneRadioAccessFamily(primaryPhone, RadioAccessFamily.RAF_LTE);
+        setPhoneRadioAccessFamily(opportunisticPhone, RadioAccessFamily.RAF_LTE);
+
+        Phone resultPhone = mTestConnectionService.getFirstPhoneForEmergencyCall();
+
+        assertEquals(primaryPhone, resultPhone);
+    }
+
+    /**
+     * A slot without an active subscription cannot carry a call, so it must not count as a
+     * non-private peer that forces the cross-SIM Phone to be skipped.
+     */
+    @Test
+    @SmallTest
+    public void testIsAvailableForEmergencyCallsCrossSimIgnoresInactivePeerSlot() {
+        Phone privatePhone = makeTestPhone(SLOT_0_PHONE_ID, ServiceState.STATE_IN_SERVICE,
+                false /*isEmergencyOnly*/);
+        setSubscriptionPrivateNetwork(privatePhone, PRIVATE_NETWORK_SUB_ID, true);
+        Phone crossSimPhone = makeTestPhone(SLOT_1_PHONE_ID, ServiceState.STATE_IN_SERVICE,
+                false /*isEmergencyOnly*/);
+        setSubscriptionPrivateNetwork(crossSimPhone, PUBLIC_SUB_ID, false);
+        when(crossSimPhone.getImsRegistrationTech()).thenReturn(
+                ImsRegistrationImplBase.REGISTRATION_TECH_CROSS_SIM);
+        Phone inactivePhone = makeTestPhone(SLOT_2_PHONE_ID, ServiceState.STATE_OUT_OF_SERVICE,
+                false /*isEmergencyOnly*/);
+        when(inactivePhone.getSubId()).thenReturn(SubscriptionManager.INVALID_SUBSCRIPTION_ID);
+        setPhones(List.of(privatePhone, crossSimPhone, inactivePhone));
+
+        assertTrue(mTestConnectionService.isAvailableForEmergencyCalls(crossSimPhone,
+                EmergencyNumber.EMERGENCY_CALL_ROUTING_EMERGENCY));
+    }
+
     @Test
     public void testIsAvailableForEmergencyCallsUsingNonTerrestrialNetwork_enableFlag() {
         // Call is not supported while using satellite
@@ -5890,6 +6167,63 @@ public class TelephonyConnectionServiceTest extends TelephonyTestBase {
     private void setPhones(List<Phone> phones) {
         when(mPhoneFactoryProxy.getPhones()).thenReturn(phones.toArray(new Phone[phones.size()]));
         when(mPhoneFactoryProxy.getDefaultPhone()).thenReturn(phones.get(0));
+    }
+
+    /** Associates {@code phone} with an active subscription with the given NPN state. */
+    private void setSubscriptionPrivateNetwork(Phone phone, int subId, boolean isPrivateNetwork) {
+        setActiveSubscription(phone, subId, isPrivateNetwork, false /*isOpportunistic*/);
+    }
+
+    /**
+     * Associates {@code phone} with an active subscription with the given NPN and opportunistic
+     * states.
+     */
+    private void setActiveSubscription(
+            Phone phone, int subId, boolean isPrivateNetwork, boolean isOpportunistic) {
+        when(phone.getSubId()).thenReturn(subId);
+        SubscriptionInfo info = mock(SubscriptionInfo.class);
+        when(info.isPrivateNetwork()).thenReturn(isPrivateNetwork);
+        when(info.isOpportunistic()).thenReturn(isOpportunistic);
+        when(mSubscriptionManagerProxy.getActiveSubscriptionInfo(subId)).thenReturn(info);
+    }
+
+    /**
+     * Sets up slot 0 as the default voice private network sub and slot 1 as a public sub that is
+     * cellular out of service and registered to cross-SIM calling. Both slots have the same
+     * capability.
+     *
+     * @return the slot 0 private network phone followed by the slot 1 cross-SIM phone
+     */
+    private List<Phone> setupPrivateNetworkAndOutOfServiceCrossSimPhones() {
+        return setupDataOnlyAndOutOfServiceCrossSimPhones(
+                PRIVATE_NETWORK_SUB_ID, true /*isPrivateNetwork*/, false /*isOpportunistic*/);
+    }
+
+    /**
+     * Sets up slot 0 as the default voice data-only sub (NPN or opportunistic) and slot 1 as a
+     * public sub that is cellular out of service and registered to cross-SIM calling. Both slots
+     * have the same capability.
+     *
+     * @return the slot 0 data-only phone followed by the slot 1 cross-SIM phone
+     */
+    private List<Phone> setupDataOnlyAndOutOfServiceCrossSimPhones(
+            int dataOnlySubId, boolean isPrivateNetwork, boolean isOpportunistic) {
+        Phone dataOnlyPhone = makeTestPhone(SLOT_0_PHONE_ID, ServiceState.STATE_IN_SERVICE,
+                false /*isEmergencyOnly*/);
+        setActiveSubscription(dataOnlyPhone, dataOnlySubId, isPrivateNetwork, isOpportunistic);
+        Phone crossSimPhone = makeTestPhone(SLOT_1_PHONE_ID, ServiceState.STATE_OUT_OF_SERVICE,
+                false /*isEmergencyOnly*/);
+        setActiveSubscription(crossSimPhone, PUBLIC_SUB_ID, false /*isPrivateNetwork*/,
+                false /*isOpportunistic*/);
+        when(crossSimPhone.getImsRegistrationTech()).thenReturn(
+                ImsRegistrationImplBase.REGISTRATION_TECH_CROSS_SIM);
+        setPhones(List.of(dataOnlyPhone, crossSimPhone));
+        setupDeviceConfig(dataOnlyPhone, crossSimPhone, SLOT_0_PHONE_ID);
+        setPhoneSlotState(SLOT_0_PHONE_ID, TelephonyManager.SIM_STATE_READY);
+        setPhoneSlotState(SLOT_1_PHONE_ID, TelephonyManager.SIM_STATE_READY);
+        setPhoneRadioAccessFamily(dataOnlyPhone, RadioAccessFamily.RAF_LTE);
+        setPhoneRadioAccessFamily(crossSimPhone, RadioAccessFamily.RAF_LTE);
+        return List.of(dataOnlyPhone, crossSimPhone);
     }
 
     private void setPhonesDialConnection(Phone phone, Connection c) {
