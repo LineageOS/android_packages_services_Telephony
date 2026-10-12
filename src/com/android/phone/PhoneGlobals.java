@@ -747,6 +747,11 @@ public class PhoneGlobals extends ContextWrapper {
     }
 
     private void registerSettingsObserver() {
+        // mSettingsObserver is null on devices that don't declare FEATURE_TELEPHONY
+        // (but force PhoneGlobals creation via config_force_phone_globals_creation).
+        if (mSettingsObserver == null) {
+            return;
+        }
         mSettingsObserver.unobserve();
         String dataRoamingSetting = Settings.Global.DATA_ROAMING;
         String mobileDataSetting = Settings.Global.MOBILE_DATA;
