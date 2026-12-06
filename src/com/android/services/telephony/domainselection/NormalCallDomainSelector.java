@@ -17,6 +17,8 @@
 package com.android.services.telephony.domainselection;
 
 import static android.telephony.DomainSelectionService.SELECTOR_TYPE_CALLING;
+import static android.telephony.TelephonyManager.NETWORK_TYPE_LTE;
+import static android.telephony.TelephonyManager.NETWORK_TYPE_NR;
 
 import android.annotation.NonNull;
 import android.content.Context;
@@ -24,6 +26,7 @@ import android.os.Looper;
 import android.os.Message;
 import android.os.PersistableBundle;
 import android.telecom.TelecomManager;
+import android.telephony.AccessNetworkConstants;
 import android.telephony.Annotation.DisconnectCauses;
 import android.telephony.CarrierConfigManager;
 import android.telephony.DisconnectCause;
@@ -266,8 +269,8 @@ public class NormalCallDomainSelector extends DomainSelectorBase implements
     }
 
     private void notifyCsSelected(boolean checkServiceState) {
-        if (checkServiceState && isOutOfService()) {
-            loge("Cannot place call in current ServiceState: " + mServiceState.getState());
+        if (checkServiceState && !isCsVoiceCapable()) {
+            loge("Cannot place call in current state: " + mServiceState.getState());
             notifySelectionTerminated(DisconnectCause.OUT_OF_SERVICE);
             return;
         }
@@ -302,10 +305,19 @@ public class NormalCallDomainSelector extends DomainSelectorBase implements
         }
     }
 
-    private boolean isOutOfService() {
-        return (mServiceState.getState() == ServiceState.STATE_OUT_OF_SERVICE
-                || mServiceState.getState() == ServiceState.STATE_POWER_OFF
-                || mServiceState.getState() == ServiceState.STATE_EMERGENCY_ONLY);
+    private boolean isCsVoiceCapable() {
+        return mServiceState.getState() == ServiceState.STATE_IN_SERVICE
+                || isCsVoiceCapableOnPsOnlyNetwork();
+    }
+
+    private boolean isCsVoiceCapableOnPsOnlyNetwork() {
+        final NetworkRegistrationInfo regInfo = mServiceState.getNetworkRegistrationInfo(
+                NetworkRegistrationInfo.DOMAIN_PS, AccessNetworkConstants.TRANSPORT_TYPE_WWAN);
+
+        return regInfo != null
+                && regInfo.isRegistered()
+                && (regInfo.getAccessNetworkTechnology() == NETWORK_TYPE_LTE
+                        || regInfo.getAccessNetworkTechnology() == NETWORK_TYPE_NR);
     }
 
     private boolean isWpsCallSupportedByIms() {
@@ -338,10 +350,15 @@ public class NormalCallDomainSelector extends DomainSelectorBase implements
         if (imsReasonInfo != null) {
             logd("PsDisconnectCause:" + imsReasonInfo.getCode());
             if (imsReasonInfo.getCode() == ImsReasonInfo.CODE_LOCAL_CALL_CS_RETRY_REQUIRED) {
-                logd("Redialing over CS");
-                // Don't check for ServiceState when CODE_LOCAL_CALL_CS_RETRY_REQUIRED is received
-                // as requested here b/380412925.
-                notifyCsSelected(false);
+                if (mSelectionAttributes.isRttCall()) {
+                    logd("Redialing over CS skipped because call is RTT");
+                    notifySelectionTerminated(DisconnectCause.NOT_VALID);
+                } else {
+                    logd("Redialing over CS");
+                    // Don't check for ServiceState when CODE_LOCAL_CALL_CS_RETRY_REQUIRED is
+                    // received as requested here b/380412925.
+                    notifyCsSelected(false);
+                }
             } else {
                 // Not a valid redial
                 logd("Redialing cancelled.");

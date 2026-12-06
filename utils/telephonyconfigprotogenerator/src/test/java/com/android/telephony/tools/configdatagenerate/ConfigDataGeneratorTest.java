@@ -664,8 +664,8 @@ public class ConfigDataGeneratorTest {
 
         ServiceProto serviceProtoValid = new ServiceProto(CARRIER_ID_VALID,
                 new ProviderCapabilityProto[]{new ProviderCapabilityProto(PLMN_VALID_45005,
-                        new int[]{SERVICE_TYPE_MMS}, null)},
-                null, null, null, null, null, null);
+                        new int[]{SERVICE_TYPE_MMS}, null, null)},
+                null, null, null, null, null, null, null, null);
         RegionProto regionProtoValid = new RegionProto(
                 getS2CellFile(true),
                 new String[]{COUNTRY_CODE_US},
@@ -695,25 +695,29 @@ public class ConfigDataGeneratorTest {
         Map<ServiceProto, Boolean> serviceProtoMap = new LinkedHashMap<>();
 
         serviceProtoMap.put(null, true);
-        serviceProtoMap.put(new ServiceProto(null, null, null, null, null, null, null, null),
+        serviceProtoMap.put(new ServiceProto(
+                null, null, null, null, null, null, null, null, null, null),
                 false);
         serviceProtoMap.put(new ServiceProto(null, new ProviderCapabilityProto[]{
-                new ProviderCapabilityProto(PLMN_VALID_45005, new int[]{SERVICE_TYPE_MMS}, null)},
-                null, null, null, null, null, null),
+                new ProviderCapabilityProto(
+                        PLMN_VALID_45005, new int[]{SERVICE_TYPE_MMS}, null, null)},
+                null, null, null, null, null, null, null, null),
                 false);
-        serviceProtoMap.put(new ServiceProto(1, null, null, null, null, null, null, null), false);
+        serviceProtoMap.put(new ServiceProto(
+                1, null, null, null, null, null, null, null, null, null), false);
         serviceProtoMap.put(new ServiceProto(1, new ProviderCapabilityProto[]{
-                new ProviderCapabilityProto(null, null, null)},
-                null, null, null, null, null, null), false);
+                new ProviderCapabilityProto(null, null, null, null)},
+                null, null, null, null, null, null, null, null), false);
         serviceProtoMap.put(new ServiceProto(1, new ProviderCapabilityProto[]{
-                new ProviderCapabilityProto(null, new int[]{SERVICE_TYPE_MMS}, null)},
-                null, null, null, null, null, null), false);
+                new ProviderCapabilityProto(null, new int[]{SERVICE_TYPE_MMS}, null, null)},
+                null, null, null, null, null, null, null, null), false);
         serviceProtoMap.put(new ServiceProto(1, new ProviderCapabilityProto[]{
-                new ProviderCapabilityProto(PLMN_VALID_45005, null, null)},
-                null, null, null, null, null, null), false);
+                new ProviderCapabilityProto(PLMN_VALID_45005, null, null, null)},
+                null, null, null, null, null, null, null, null), false);
         serviceProtoMap.put(new ServiceProto(1, new ProviderCapabilityProto[]{
-                new ProviderCapabilityProto(PLMN_VALID_45005, new int[]{SERVICE_TYPE_MMS}, null)},
-                null, null, null, null, null, null), true);
+                new ProviderCapabilityProto(
+                        PLMN_VALID_45005, new int[]{SERVICE_TYPE_MMS}, null, null)},
+                null, null, null, null, null, null, null, null), true);
 
         RoamingConfigProto roamingConfigProtoValid =
                 new RoamingConfigProto(SATELLITE_DATA_SUPPORT_BANDWIDTH_CONSTRAINED,
@@ -775,8 +779,8 @@ public class ConfigDataGeneratorTest {
         ServiceProto serviceProtoValid = new ServiceProto(
                 CARRIER_ID_VALID,
                 new ProviderCapabilityProto[]{new ProviderCapabilityProto(PLMN_VALID_45005,
-                        new int[]{SERVICE_TYPE_MMS}, null)},
-                null, null, null, null, null, null);
+                        new int[]{SERVICE_TYPE_MMS}, null, null)},
+                null, null, null, null, null, null, null, null);
 
         int iterationCount = 1;
         Set<RegionProto> keys = regionProtoMap.keySet();

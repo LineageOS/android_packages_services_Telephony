@@ -41,6 +41,7 @@
          the broadcasts to those same receivers. -->
     <uses-permission android:name="android.permission.CONTROL_INCALL_EXPERIENCE" />
     <uses-permission android:name="android.permission.DOWNLOAD_WITHOUT_NOTIFICATION" />
+    <uses-permission android:name="android.permission.CONTROL_SIM_AUTO_PIN_MANAGEMENT" />
     <uses-permission android:name="android.permission.WRITE_SETTINGS" />
     <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />
     <uses-permission android:name="android.permission.READ_CONTACTS" />
@@ -71,6 +72,8 @@
     <uses-permission android:name="android.permission.DEVICE_POWER" />
     <uses-permission android:name="android.permission.DISABLE_KEYGUARD" />
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.QUERY_ADMIN_POLICY" />
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK"/>
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.LOCATION_BYPASS" />
@@ -201,6 +204,11 @@
     <!-- Needed to send SMS/MMS over different transport by the Default Messaging App. -->
     <uses-permission android:name="android.permission.BIND_ALTERNATIVE_MESSAGE_TRANSPORT_SERVICE"/>
 
+    <!-- Needed for removing automatic SIM PIN on LSKF removal. -->
+    <uses-permission android:name="android.permission.CONFIGURE_FACTORY_RESET_PROTECTION"/>
+    <uses-permission android:name="android.permission.ACCESS_KEYGUARD_SECURE_STORAGE"/>
+    <uses-permission android:name="android.permission.CONTROL_SIM_AUTO_PIN_MANAGEMENT"/>
+
     <application android:name="PhoneApp"
             android:persistent="true"
             android:label="@string/phoneAppLabel"
@@ -215,6 +223,7 @@
                 android:authorities="icc"
                 android:multiprocess="true"
                 android:exported="true"
+                android:singleUser="true"
                 android:readPermission="android.permission.READ_CONTACTS"
                 android:writePermission="android.permission.WRITE_CONTACTS" />
 
@@ -222,6 +231,7 @@
             android:authorities="com.android.simphonebook"
             android:multiprocess="true"
             android:exported="true"
+            android:singleUser="true"
             android:readPermission="android.permission.READ_CONTACTS"
             android:writePermission="android.permission.WRITE_CONTACTS" />
 
@@ -618,6 +628,17 @@
             androidprv:systemUserOnly="true">
             <intent-filter>
                 <action android:name="android.safetycenter.action.REFRESH_SAFETY_SOURCES"/>
+            </intent-filter>
+        </receiver>
+
+        <receiver
+            android:name=".security.LockscreenRemovalReceiver"
+            android:exported="true"
+            androidprv:systemUserOnly="true"
+            android:permission="android.permission.ACCESS_KEYGUARD_SECURE_STORAGE">
+            <intent-filter>
+                <action android:name="com.android.internal.action.USER_LOCKSCREEN_KNOWLEDGE_FACTOR_CHANGED"/>
+                <action android:name="android.intent.action.MAIN_USER_LOCKSCREEN_KNOWLEDGE_FACTOR_CHANGED"/>
             </intent-filter>
         </receiver>
 

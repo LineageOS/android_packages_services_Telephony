@@ -71,12 +71,25 @@ public class ServiceProto {
     public String mEntitlementServerUrl;
 
     /**
+     * The satellite connection hysteresis time in seconds.
+     * Mapped from: KEY_SATELLITE_CONNECTION_HYSTERESIS_SEC_INT
+     */
+    public Integer mConnectionHysteresisSec;
+
+    /**
+     * Whether satellite network attach controlled with FPLMN is enabled.
+     * Mapped from: KEY_SATELLITE_NETWORK_ATTACH_CONTROLLED_WITH_FPLMN_BOOL
+     */
+    public Boolean mSatelliteNetworkAttachControlledWithFplmn;
+
+    /**
      * Constructor for carrier supported satellite services
      */
     public ServiceProto(Integer carrierId, ProviderCapabilityProto[] capabilityProtoList,
             Boolean attachSupported, Integer dataSupportMode, Integer ntnConnectType,
             Boolean emergencyMessagingSupported, Boolean entitlementSupported,
-            String entitlementServerUrl) {
+            String entitlementServerUrl, Integer connectionHysteresisSec,
+            Boolean satelliteNetworkAttachControlledWithFplmn) {
         mCarrierId = carrierId;
         mCapabilityProtoList = capabilityProtoList;
         mAttachSupported = attachSupported;
@@ -85,5 +98,7 @@ public class ServiceProto {
         mEmergencyMessagingSupported = emergencyMessagingSupported;
         mEntitlementSupported = entitlementSupported;
         mEntitlementServerUrl = entitlementServerUrl;
+        mConnectionHysteresisSec = connectionHysteresisSec;
+        mSatelliteNetworkAttachControlledWithFplmn = satelliteNetworkAttachControlledWithFplmn;
     }
 }

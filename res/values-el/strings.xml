@@ -650,8 +650,8 @@
     <string name="phone_in_ecm_notification_title" msgid="6825016389926367946">"Λειτουργία επιστροφής κλήσης έκτακτης ανάγκης"</string>
     <string name="phone_in_ecm_call_notification_text" msgid="653972232922670335">"Απενεργοποιήθηκε η σύνδεση δεδομένων"</string>
     <string name="phone_in_ecm_notification_complete_time" msgid="7341624337163082759">"Χωρίς σύνδεση δεδομένων έως <xliff:g id="COMPLETETIME">%s</xliff:g>"</string>
-    <string name="alert_dialog_exit_ecm" msgid="7661603870224398025">"{count,plural, =1{Το τηλέφωνο θα βρίσκεται στη λειτουργία επιστροφής κλήσης έκτακτης ανάγκης για ένα λεπτό. Όσο βρίσκεται σε αυτήν τη λειτουργία, δεν θα μπορούν να χρησιμοποιηθούν εφαρμογές με σύνδεση δεδομένων. Επιθυμείτε έξοδο τώρα;}other{Το τηλέφωνο βρίσκεται στη λειτουργία επιστροφής κλήσης έκτακτης ανάγκης για %s λεπτά. Όσο βρίσκεται σε αυτήν τη λειτουργία, δεν θα μπορούν να χρησιμοποιηθούν εφαρμογές με σύνδεση δεδομένων. Επιθυμείτε έξοδο τώρα;}}"</string>
-    <string name="alert_dialog_not_avaialble_in_ecm" msgid="8717711120099503279">"{count,plural, =1{Η επιλεγμένη ενέργεια δεν είναι διαθέσιμη σε λειτουργία επιστροφής κλήσης έκτακτης ανάγκης. Το τηλέφωνο θα βρίσκεται σε αυτήν τη λειτουργία για ένα λεπτό. Επιθυμείτε έξοδο τώρα;}other{Η επιλεγμένη ενέργεια δεν είναι διαθέσιμη στη λειτουργία επιστροφής κλήσης έκτακτης ανάγκης. Το τηλέφωνο θα βρίσκεται σε αυτήν τη λειτουργία για %s λεπτά. Επιθυμείτε έξοδο τώρα;}}"</string>
+    <string name="alert_dialog_exit_ecm" msgid="688793320796782136">"Το τηλέφωνο βρίσκεται στη Λειτουργία επιστροφής κλήσης έκτακτης ανάγκης για <xliff:g id="TIME_REMAINING">%1$s</xliff:g> λεπτά. Όσο βρίσκεται σε αυτή τη λειτουργία, δεν θα μπορούν να χρησιμοποιηθούν εφαρμογές με σύνδεση δεδομένων. Θέλετε να κάνετε έξοδο τώρα;"</string>
+    <string name="alert_dialog_not_available_in_ecm" msgid="3329354632010047680">"Η επιλεγμένη ενέργεια δεν είναι διαθέσιμη στη Λειτουργία επιστροφής κλήσης έκτακτης ανάγκης. Το τηλέφωνο θα βρίσκεται σε αυτή τη λειτουργία για <xliff:g id="TIME_REMAINING">%1$s</xliff:g>. Θέλετε να κάνετε έξοδο τώρα;"</string>
     <string name="alert_dialog_in_ecm_call" msgid="1207545603149771978">"Η επιλεγμένη ενέργεια δεν είναι διαθέσιμη κατά τη διάρκεια κλήσης επείγουσας ανάγκης."</string>
     <string name="progress_dialog_exiting_ecm" msgid="9159080081676927217">"Έξοδος από τη λειτουργία επιστροφής κλήσης έκτακτης ανάγκης"</string>
     <string name="alert_dialog_yes" msgid="3532525979632841417">"Ναι"</string>
@@ -659,7 +659,7 @@
     <string name="alert_dialog_dismiss" msgid="1336356286354517054">"Απόρριψη"</string>
     <string name="phone_in_ecm_call_notification_text_without_data_restriction_hint" msgid="3747860785153531225">"Το τηλέφωνο βρίσκεται σε λειτουργία επιστροφής κλήσης έκτακτης ανάγκης"</string>
     <string name="phone_in_ecm_notification_complete_time_without_data_restriction_hint" msgid="3690292264812050858">"Έως <xliff:g id="COMPLETETIME">%s</xliff:g>"</string>
-    <string name="alert_dialog_exit_ecm_without_data_restriction_hint" msgid="7549850847524907932">"{count,plural, =1{Το τηλέφωνο θα βρίσκεται σε λειτουργία επιστροφής κλήσης έκτακτης ανάγκης για ένα λεπτό.\nΕπιθυμείτε έξοδο τώρα;}other{Το τηλέφωνο θα βρίσκεται σε λειτουργία επιστροφής κλήσης έκτακτης ανάγκης για %s λεπτά.\nΕπιθυμείτε έξοδο τώρα;}}"</string>
+    <string name="alert_dialog_exit_ecm_without_data_restriction_hint" msgid="2589478191423222223">"Το τηλέφωνο θα βρίσκεται σε Λειτουργία επιστροφής κλήσης έκτακτης ανάγκης για <xliff:g id="TIME_REMAINING">%1$s</xliff:g>.\nΘέλετε να κάνετε έξοδο τώρα;"</string>
     <string name="voicemail_provider" msgid="4158806657253745294">"Υπηρεσία"</string>
     <string name="voicemail_settings" msgid="4451045613238972776">"Ρυθμίσεις"</string>
     <string name="voicemail_number_not_set" msgid="8831561283386938155">"&lt;Δεν έχει οριστεί&gt;"</string>
@@ -809,7 +809,7 @@
     <string name="messageCallBarring" msgid="5537730400652466912">"Εισαγωγή κωδικού πρόσβασης"</string>
     <string name="call_barring_settings" msgid="4616607285790258919">"Ρυθμίσεις φραγής κλήσεων"</string>
     <string name="callFailed_NetworkBusy" msgid="5437103975842913681">"Το δίκτυο είναι απασχολημένο. Δοκιμάστε να καλέσετε αργότερα."</string>
-    <string name="callFailed_NetworkCongested" msgid="6801283142342775380">"Παρατηρείται συμφόρηση δικτύου. Επικοινωνήστε με τον φορέα κινητής τηλεφωνίας που χρησιμοποιείτε για βοήθεια."</string>
+    <string name="callFailed_NetworkCongested" msgid="6435774140964732036">"Παρατηρείται συμφόρηση δικτύου. Δοκιμάστε να καλέσετε αργότερα."</string>
     <string name="supp_service_notification_call_deflected" msgid="4980942818105909813">"Έγινε εκτροπή της κλήσης."</string>
     <string name="supp_service_notification_call_forwarded" msgid="7102930311735433088">"Η κλήση προωθήθηκε."</string>
     <string name="supp_service_notification_call_waiting" msgid="4577403881609445324">"Η κλήση είναι σε αναμονή."</string>
@@ -876,6 +876,7 @@
     <string name="satellite_data_restricted_string" msgid="8729402021843670205">"Με περιορισμό"</string>
     <string name="satellite_data_constrained_string" msgid="4594481912792241881">"Περιορισμένο"</string>
     <string name="satellite_data_unConstrained_string" msgid="3957333012703408141">"Χωρίς περιορισμούς"</string>
+    <string name="satellite_data_purchaseMode_string" msgid="6679321502869610051">"Λειτουργία αγοράς"</string>
     <string name="esos_satellite_string" msgid="7274794226125968657">"Δοκιμή πραγματικής δορυφορικής λειτουργίας eSOS (μόνο έκδοση εντοπισμού σφαλμάτων)"</string>
     <string name="esos_satellite_label" msgid="4640776617354089322">"Έλεγχος πραγματικής λειτουργίας δορυφορικού eSOS"</string>
     <string name="satellite_enable_non_emergency_mode_string" msgid="9005332650950637932">"Δοκιμή πραγματικής δορυφορικής λειτουργίας εκτός eSOS (μόνο έκδοση εντοπισμού σφαλμάτων)"</string>
@@ -891,7 +892,7 @@
     <string name="radio_info_ims_reg_status_not_registered" msgid="8045821447288876085">"Χωρίς εγγραφή"</string>
     <string name="radio_info_ims_feature_status_available" msgid="6493200914756969292">"Διαθέσιμο"</string>
     <string name="radio_info_ims_feature_status_unavailable" msgid="8930391136839759778">"Μη διαθέσιμο"</string>
-    <string name="radio_info_ims_reg_status" msgid="25582845222446390">"Εγγραφή IMS: <xliff:g id="STATUS">%1$s</xliff:g>\nΦωνή μέσω LTE: <xliff:g id="AVAILABILITY_0">%2$s</xliff:g>\nΦωνή μέσω δικτύου Wi-Fi: <xliff:g id="AVAILABILITY_1">%3$s</xliff:g>\nΒιντεοκλήσεις: <xliff:g id="AVAILABILITY_2">%4$s</xliff:g>\nΔιεπαφή UT: <xliff:g id="AVAILABILITY_3">%5$s</xliff:g>"</string>
+    <string name="radio_info_ims_reg_status" msgid="6148299348990353595">"Εγγραφή IMS: <xliff:g id="STATUS">%1$s</xliff:g>\nΟμιλία μέσω LTE: <xliff:g id="AVAILABILITY_0">%2$s</xliff:g>\nΟμιλία μέσω NR: <xliff:g id="AVAILABILITY_1">%3$s</xliff:g>\nΟμιλία μέσω Cross SIM: <xliff:g id="AVAILABILITY_2">%4$s</xliff:g>\nΟμιλία μέσω Wi-Fi: <xliff:g id="AVAILABILITY_3">%5$s</xliff:g>\nΒιντεοκλήσεις: <xliff:g id="AVAILABILITY_4">%6$s</xliff:g>\nΔιεπαφή UT: <xliff:g id="AVAILABILITY_5">%7$s</xliff:g>"</string>
     <string name="radioInfo_service_in" msgid="45753418231446400">"Σε υπηρεσία"</string>
     <string name="radioInfo_service_out" msgid="287972405416142312">"Εκτός υπηρεσίας"</string>
     <string name="radioInfo_service_emergency" msgid="4763879891415016848">"Μόνο κλήσεις έκτακτης ανάγκης"</string>
@@ -993,6 +994,8 @@
     <string name="nb_iot_config_viewer" msgid="1427724000750959794">"Πρόγραμμα προβολής διαμόρφωσης NB-IOT"</string>
     <string name="ims_registration_value" msgid="3195763957048314776">"Εγγραφή IMS:"</string>
     <string name="voice_over_lte_value" msgid="1317318233598235658">"Ομιλία μέσω LTE:"</string>
+    <string name="voice_over_nr_value" msgid="6079800359344928663">"Ομιλία μέσω NR:"</string>
+    <string name="voice_over_xsim_value" msgid="7006166015206853203">"Ομιλία μέσω SIM:"</string>
     <string name="voice_over_wifi_value" msgid="4958925307364093356">"Ομιλία μέσω Wi-Fi:"</string>
     <string name="video_calling_value" msgid="156519861684819255">"Βιντεοκλήσεις:"</string>
     <string name="ut_interface_value" msgid="9038789989481463774">"Διεπαφή UT:"</string>

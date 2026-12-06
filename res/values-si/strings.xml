@@ -650,8 +650,8 @@
     <string name="phone_in_ecm_notification_title" msgid="6825016389926367946">"හදිසි ආපසු ඇමතුම් ආකාරය"</string>
     <string name="phone_in_ecm_call_notification_text" msgid="653972232922670335">"දත්ත සම්බන්ධතාවය අබලයි"</string>
     <string name="phone_in_ecm_notification_complete_time" msgid="7341624337163082759">"<xliff:g id="COMPLETETIME">%s</xliff:g> තෙක් දත්ත සම්බන්ධතාවක් නැත"</string>
-    <!-- format error in translation for alert_dialog_exit_ecm (7661603870224398025) -->
-    <!-- format error in translation for alert_dialog_not_avaialble_in_ecm (8717711120099503279) -->
+    <string name="alert_dialog_exit_ecm" msgid="688793320796782136">"දුරකථනය <xliff:g id="TIME_REMAINING">%1$s</xliff:g>ක් සඳහා හදිසි අවස්ථා පසු ඇමතුම් ප්‍රකාරයේ පවතිනු ඇත. මෙම ප්‍රකාරය ක්‍රියාත්මක වන අතරතුර දත්ත සම්බන්ධතාවක් භාවිත කරන කිසිදු යෙදුමක් භාවිත කළ නොහැක. ඔබට දැන් මෙයින් පිටවීමට අවශ්‍යද?"</string>
+    <string name="alert_dialog_not_available_in_ecm" msgid="3329354632010047680">"හදිසි අවස්ථා පසු ඇමතුම් ප්‍රකාරයේ සිටින අතරතුර ඔබ තෝරාගත් ක්‍රියාව සිදු කළ නොහැක. දුරකථනය තවත් <xliff:g id="TIME_REMAINING">%1$s</xliff:g> කාලයක් මෙම ප්‍රකාරයේ පවතිනු ඇත. ඔබට දැන් මෙයින් පිටවීමට අවශ්‍යද?"</string>
     <string name="alert_dialog_in_ecm_call" msgid="1207545603149771978">"හදිසි ඇමතුමක් අතර තුර තෝරන ලද ක්‍රියාව ලබාගත නොහැක."</string>
     <string name="progress_dialog_exiting_ecm" msgid="9159080081676927217">"හදිසි ආපසු ඇමතුම් ආකාරයෙන් පිට වෙමින්"</string>
     <string name="alert_dialog_yes" msgid="3532525979632841417">"ඔව්"</string>
@@ -659,7 +659,7 @@
     <string name="alert_dialog_dismiss" msgid="1336356286354517054">"ඉවතලන්න"</string>
     <string name="phone_in_ecm_call_notification_text_without_data_restriction_hint" msgid="3747860785153531225">"දුරකථනය හදිසි පසු ඇමතුම් ප්‍රකාරයේ ඇත"</string>
     <string name="phone_in_ecm_notification_complete_time_without_data_restriction_hint" msgid="3690292264812050858">"<xliff:g id="COMPLETETIME">%s</xliff:g> තෙක්"</string>
-    <!-- format error in translation for alert_dialog_exit_ecm_without_data_restriction_hint (7549850847524907932) -->
+    <string name="alert_dialog_exit_ecm_without_data_restriction_hint" msgid="2589478191423222223">"දුරකථනය <xliff:g id="TIME_REMAINING">%1$s</xliff:g> කාලයක් සඳහා හදිසි අවස්ථා පසු ඇමතුම් ප්‍රකාරයේ පවතිනු ඇත.\nඔබට දැන් එයින් පිටවීමට අවශ්‍යද?"</string>
     <string name="voicemail_provider" msgid="4158806657253745294">"සේවාව"</string>
     <string name="voicemail_settings" msgid="4451045613238972776">"ස්ථාපනය කරන්න"</string>
     <string name="voicemail_number_not_set" msgid="8831561283386938155">"&lt;පිහිටුවා නැත&gt;"</string>
@@ -809,7 +809,7 @@
     <string name="messageCallBarring" msgid="5537730400652466912">"මුරපදය ඇතුළු කරන්න"</string>
     <string name="call_barring_settings" msgid="4616607285790258919">"ඇමතුම් අවහිර කිරීම් සැකසීම්"</string>
     <string name="callFailed_NetworkBusy" msgid="5437103975842913681">"ජාලය කාර්ය බහුලයි. කරුණාකර පසුව නැවත ඔබේ ඇමතුම උත්සාහ කරන්න."</string>
-    <string name="callFailed_NetworkCongested" msgid="6801283142342775380">"ජාලය තදබද වී ඇත. සහාය සඳහා ඔබේ ජංගම ක්‍රියාකරු අමතන්න."</string>
+    <string name="callFailed_NetworkCongested" msgid="6435774140964732036">"ජාලය තදබද වී ඇත. කරුණාකර පසුව නැවත ඔබේ ඇමතුම උත්සාහ කරන්න."</string>
     <string name="supp_service_notification_call_deflected" msgid="4980942818105909813">"ඇමතුම හරවන ලදී."</string>
     <string name="supp_service_notification_call_forwarded" msgid="7102930311735433088">"ඇමතුම යොමු කරන ලදී."</string>
     <string name="supp_service_notification_call_waiting" msgid="4577403881609445324">"ඇමතුම පොරොත්තුවෙන්."</string>
@@ -876,6 +876,7 @@
     <string name="satellite_data_restricted_string" msgid="8729402021843670205">"සීමා කළ"</string>
     <string name="satellite_data_constrained_string" msgid="4594481912792241881">"සීමිතයි"</string>
     <string name="satellite_data_unConstrained_string" msgid="3957333012703408141">"අසීමිත"</string>
+    <string name="satellite_data_purchaseMode_string" msgid="6679321502869610051">"මිල දී ගැනීමේ මාදිලිය"</string>
     <string name="esos_satellite_string" msgid="7274794226125968657">"සැබෑ චන්ද්‍රිකා eSOS ප්‍රකාරය පරීක්ෂා කරන්න (නිදොස් තැනීමට පමණි)"</string>
     <string name="esos_satellite_label" msgid="4640776617354089322">"සැබෑ චන්ද්‍රිකා eSOS ප්‍රකාරය පරීක්ෂා කරන්න"</string>
     <string name="satellite_enable_non_emergency_mode_string" msgid="9005332650950637932">"සැබෑ චන්ද්‍රිකා eSOS නොවන ප්‍රකාරය පරීක්ෂා කරන්න (නිදොස් තැනීමට පමණි)"</string>
@@ -891,7 +892,7 @@
     <string name="radio_info_ims_reg_status_not_registered" msgid="8045821447288876085">"ලියාපදිංචි වී නැත"</string>
     <string name="radio_info_ims_feature_status_available" msgid="6493200914756969292">"ලබා ගත හැකිය"</string>
     <string name="radio_info_ims_feature_status_unavailable" msgid="8930391136839759778">"ලබා ගත නොහැකිය"</string>
-    <string name="radio_info_ims_reg_status" msgid="25582845222446390">"IMS ලියාපදිංචි කිරීම: <xliff:g id="STATUS">%1$s</xliff:g>\nවොයිස් ඕවර් LTE: <xliff:g id="AVAILABILITY_0">%2$s</xliff:g>\nවොයිස් ඕවර් WiFi: <xliff:g id="AVAILABILITY_1">%3$s</xliff:g>\nවීඩියෝ ඇමතුම්: <xliff:g id="AVAILABILITY_2">%4$s</xliff:g>\nUT අතුරුමුහුණත: <xliff:g id="AVAILABILITY_3">%5$s</xliff:g>"</string>
+    <string name="radio_info_ims_reg_status" msgid="6148299348990353595">"IMS ලියාපදිංචිය: <xliff:g id="STATUS">%1$s</xliff:g>\nLTE ඔස්සේ කටහඬ: <xliff:g id="AVAILABILITY_0">%2$s</xliff:g>\nNR ඔස්සේ කටහඬ: <xliff:g id="AVAILABILITY_1">%3$s</xliff:g>\nහරස් SIM ඔස්සේ කටහඬ: <xliff:g id="AVAILABILITY_2">%4$s</xliff:g>\nWiFi ඔස්සේ කටහඬ: <xliff:g id="AVAILABILITY_3">%5$s</xliff:g>\nවීඩියෝ ඇමතුම: <xliff:g id="AVAILABILITY_4">%6$s</xliff:g>\nUT අතුරු මුහුණත: <xliff:g id="AVAILABILITY_5">%7$s</xliff:g>"</string>
     <string name="radioInfo_service_in" msgid="45753418231446400">"සේවාවේ පවතින"</string>
     <string name="radioInfo_service_out" msgid="287972405416142312">"සේවාවෙන් තොරයි"</string>
     <string name="radioInfo_service_emergency" msgid="4763879891415016848">"හදිසි ඇමතුම්"</string>
@@ -993,6 +994,8 @@
     <string name="nb_iot_config_viewer" msgid="1427724000750959794">"NB-IOT වින්‍යාස දක්වනය"</string>
     <string name="ims_registration_value" msgid="3195763957048314776">"IMS ලියාපදිංචිය:"</string>
     <string name="voice_over_lte_value" msgid="1317318233598235658">"LTE ඔස්සේ කටහඬ:"</string>
+    <string name="voice_over_nr_value" msgid="6079800359344928663">"NR ඔස්සේ කටහඬ:"</string>
+    <string name="voice_over_xsim_value" msgid="7006166015206853203">"හරස් SIM ඔස්සේ කටහඬ:"</string>
     <string name="voice_over_wifi_value" msgid="4958925307364093356">"Wi-Fi ඔස්සේ කටහඬ:"</string>
     <string name="video_calling_value" msgid="156519861684819255">"වීඩියෝ ඇමතුම:"</string>
     <string name="ut_interface_value" msgid="9038789989481463774">"UT අතුරුමුහුණත:"</string>

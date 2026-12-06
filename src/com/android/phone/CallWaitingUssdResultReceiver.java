@@ -54,7 +54,7 @@ public class CallWaitingUssdResultReceiver extends ResultReceiver {
         log("USSD:" + resultCode);
         checkNotNull(ussdResponse, "ussdResponse cannot be null.");
         UssdResponse response = ussdResponse.getParcelable(
-                TelephonyManager.USSD_RESPONSE);
+                TelephonyManager.USSD_RESPONSE, UssdResponse.class);
 
         if (resultCode == TelephonyManager.USSD_RETURN_SUCCESS) {
             int callWaitingStatus = getStatusFromResponse(response);

@@ -650,8 +650,8 @@
     <string name="phone_in_ecm_notification_title" msgid="6825016389926367946">"Tryb alarmowego połączenia zwrotnego"</string>
     <string name="phone_in_ecm_call_notification_text" msgid="653972232922670335">"Połączenie transmisji danych jest wyłączone"</string>
     <string name="phone_in_ecm_notification_complete_time" msgid="7341624337163082759">"Brak połączenia transmisji danych do <xliff:g id="COMPLETETIME">%s</xliff:g>"</string>
-    <!-- format error in translation for alert_dialog_exit_ecm (7661603870224398025) -->
-    <!-- format error in translation for alert_dialog_not_avaialble_in_ecm (8717711120099503279) -->
+    <string name="alert_dialog_exit_ecm" msgid="688793320796782136">"Telefon będzie działać w trybie alarmowego połączenia zwrotnego przez <xliff:g id="TIME_REMAINING">%1$s</xliff:g>. W tym trybie nie można korzystać z aplikacji używających połączeń do transmisji danych. Czy chcesz teraz zakończyć ten tryb?"</string>
+    <string name="alert_dialog_not_available_in_ecm" msgid="3329354632010047680">"Wybrane działanie jest niedostępne w trybie alarmowego połączenia zwrotnego. Telefon będzie działać w tym trybie przez <xliff:g id="TIME_REMAINING">%1$s</xliff:g>. Czy chcesz teraz zakończyć ten tryb?"</string>
     <string name="alert_dialog_in_ecm_call" msgid="1207545603149771978">"Wybrana akcja jest niedostępna przy nawiązanym połączeniu alarmowym."</string>
     <string name="progress_dialog_exiting_ecm" msgid="9159080081676927217">"Kończenie trybu alarmowego połączenia zwrotnego"</string>
     <string name="alert_dialog_yes" msgid="3532525979632841417">"Tak"</string>
@@ -659,7 +659,7 @@
     <string name="alert_dialog_dismiss" msgid="1336356286354517054">"Zamknij"</string>
     <string name="phone_in_ecm_call_notification_text_without_data_restriction_hint" msgid="3747860785153531225">"Telefon jest w trybie alarmowego połączenia zwrotnego"</string>
     <string name="phone_in_ecm_notification_complete_time_without_data_restriction_hint" msgid="3690292264812050858">"Do <xliff:g id="COMPLETETIME">%s</xliff:g>"</string>
-    <!-- format error in translation for alert_dialog_exit_ecm_without_data_restriction_hint (7549850847524907932) -->
+    <string name="alert_dialog_exit_ecm_without_data_restriction_hint" msgid="2589478191423222223">"Telefon będzie działać w trybie alarmowego połączenia zwrotnego przez <xliff:g id="TIME_REMAINING">%1$s</xliff:g>.\nCzy chcesz teraz zakończyć ten tryb?"</string>
     <string name="voicemail_provider" msgid="4158806657253745294">"Dostawca"</string>
     <string name="voicemail_settings" msgid="4451045613238972776">"Konfiguracja"</string>
     <string name="voicemail_number_not_set" msgid="8831561283386938155">"&lt;Nie ustawiono&gt;"</string>
@@ -809,7 +809,7 @@
     <string name="messageCallBarring" msgid="5537730400652466912">"Wpisz hasło"</string>
     <string name="call_barring_settings" msgid="4616607285790258919">"Ustawienia blokady połączeń"</string>
     <string name="callFailed_NetworkBusy" msgid="5437103975842913681">"Sieć jest zajęta. Spróbuj zadzwonić później."</string>
-    <string name="callFailed_NetworkCongested" msgid="6801283142342775380">"Sieć jest przeciążona. Skontaktuj się z operatorem i poproś o pomoc."</string>
+    <string name="callFailed_NetworkCongested" msgid="6435774140964732036">"Sieć jest przeciążona. Spróbuj zadzwonić później."</string>
     <string name="supp_service_notification_call_deflected" msgid="4980942818105909813">"Połączenie przekazane na inny numer."</string>
     <string name="supp_service_notification_call_forwarded" msgid="7102930311735433088">"Połączenie przekierowane."</string>
     <string name="supp_service_notification_call_waiting" msgid="4577403881609445324">"Oczekiwanie na połączenie."</string>
@@ -876,6 +876,7 @@
     <string name="satellite_data_restricted_string" msgid="8729402021843670205">"Z ograniczonym dostępem"</string>
     <string name="satellite_data_constrained_string" msgid="4594481912792241881">"Z ograniczeniami"</string>
     <string name="satellite_data_unConstrained_string" msgid="3957333012703408141">"Bez limitu"</string>
+    <string name="satellite_data_purchaseMode_string" msgid="6679321502869610051">"Tryb zakupów"</string>
     <string name="esos_satellite_string" msgid="7274794226125968657">"Testowanie rzeczywistego trybu satelitarnego eSOS (tylko kompilacja do debugowania)"</string>
     <string name="esos_satellite_label" msgid="4640776617354089322">"Testowanie rzeczywistego trybu satelitarnego eSOS"</string>
     <string name="satellite_enable_non_emergency_mode_string" msgid="9005332650950637932">"Testowanie rzeczywistego trybu satelitarnego innego niż eSOS (tylko kompilacja do debugowania)"</string>
@@ -891,7 +892,7 @@
     <string name="radio_info_ims_reg_status_not_registered" msgid="8045821447288876085">"Niezarejestrowane"</string>
     <string name="radio_info_ims_feature_status_available" msgid="6493200914756969292">"Dostępna"</string>
     <string name="radio_info_ims_feature_status_unavailable" msgid="8930391136839759778">"Niedostępna"</string>
-    <string name="radio_info_ims_reg_status" msgid="25582845222446390">"Rejestracja w usłudze IMS: <xliff:g id="STATUS">%1$s</xliff:g>\nVoice over LTE: <xliff:g id="AVAILABILITY_0">%2$s</xliff:g>\nVoice over WiFi: <xliff:g id="AVAILABILITY_1">%3$s</xliff:g>\nRozmowy wideo: <xliff:g id="AVAILABILITY_2">%4$s</xliff:g>\nInterfejs UT: <xliff:g id="AVAILABILITY_3">%5$s</xliff:g>"</string>
+    <string name="radio_info_ims_reg_status" msgid="6148299348990353595">"Rejestracja w usłudze IMS: <xliff:g id="STATUS">%1$s</xliff:g>\nPołączenie głosowe przez LTE: <xliff:g id="AVAILABILITY_0">%2$s</xliff:g>\nPołączenie głosowe przez NR: <xliff:g id="AVAILABILITY_1">%3$s</xliff:g>\nPołączenie głosowe przez inną kartę SIM: <xliff:g id="AVAILABILITY_2">%4$s</xliff:g>\nPołączenie głosowe przez Wi-Fi: <xliff:g id="AVAILABILITY_3">%5$s</xliff:g>\nRozmowy wideo: <xliff:g id="AVAILABILITY_4">%6$s</xliff:g>\nInterfejs UT: <xliff:g id="AVAILABILITY_5">%7$s</xliff:g>"</string>
     <string name="radioInfo_service_in" msgid="45753418231446400">"Działa"</string>
     <string name="radioInfo_service_out" msgid="287972405416142312">"Nie działa"</string>
     <string name="radioInfo_service_emergency" msgid="4763879891415016848">"Tylko połączenia alarmowe"</string>
@@ -993,6 +994,8 @@
     <string name="nb_iot_config_viewer" msgid="1427724000750959794">"Wyświetlanie konfiguracji NB-IOT"</string>
     <string name="ims_registration_value" msgid="3195763957048314776">"Rejestracja IMS:"</string>
     <string name="voice_over_lte_value" msgid="1317318233598235658">"Połączenie głosowe przez LTE:"</string>
+    <string name="voice_over_nr_value" msgid="6079800359344928663">"Połączenie głosowe przez NR:"</string>
+    <string name="voice_over_xsim_value" msgid="7006166015206853203">"Połączenie głosowe przez inną kartę SIM:"</string>
     <string name="voice_over_wifi_value" msgid="4958925307364093356">"Połączenie głosowe przez Wi-Fi:"</string>
     <string name="video_calling_value" msgid="156519861684819255">"Rozmowa wideo:"</string>
     <string name="ut_interface_value" msgid="9038789989481463774">"Interfejs UT:"</string>

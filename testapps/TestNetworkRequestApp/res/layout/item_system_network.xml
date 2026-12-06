@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copyright (C) 2024 The Android Open Source Project
+-->
+<androidx.cardview.widget.CardView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="320dp"
+    android:layout_height="wrap_content"
+    android:layout_margin="6dp"
+    app:cardElevation="2dp"
+    app:cardCornerRadius="6dp"
+    app:cardBackgroundColor="@color/surfaceWhite">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="12dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+
+            <TextView
+                android:id="@+id/tv_system_netid"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="NetID: 100"
+                android:textStyle="bold"
+                android:textSize="13sp"
+                android:textColor="@color/textPrimary" />
+
+            <TextView
+                android:id="@+id/tv_system_subid"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text=" (subId: -1)"
+                android:textSize="11sp"
+                android:textColor="#666666" />
+
+            <View
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:layout_weight="1" />
+
+            <TextView
+                android:id="@+id/tv_transport_tag"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="WIFI"
+                android:paddingHorizontal="6dp"
+                android:paddingVertical="2dp"
+                android:background="#E3F2FD"
+                android:textColor="#1976D2"
+                android:textSize="10sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/tv_interface_name"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Interface: wlan0"
+            android:textSize="11sp"
+            android:textColor="@color/textSecondary"
+            android:layout_marginTop="2dp" />
+
+        <TextView
+            android:id="@+id/tv_system_td"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="TD: [APN, DNN]"
+            android:textSize="10sp"
+            android:textColor="#888888"
+            android:layout_marginTop="1dp" />
+
+        <!-- Dynamic Chips Container -->
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/cg_system_caps"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            app:chipSpacingHorizontal="4dp"
+            app:chipSpacingVertical="-4dp" />
+
+    </LinearLayout>
+</androidx.cardview.widget.CardView>

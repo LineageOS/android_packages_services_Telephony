@@ -23,6 +23,7 @@ import static org.mockito.Mockito.when;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.app.AlarmManager;
 import android.content.AttributionSource;
 import android.content.BroadcastReceiver;
 import android.content.ContentResolver;
@@ -74,6 +75,7 @@ public class TestContext extends MockContext {
     @Mock UserManager mMockUserManager;
     @Mock PackageManager mPackageManager;
     @Mock ConnectivityManager mMockConnectivityManager;
+    @Mock AlarmManager mMockAlarmManager;
 
     private final SparseArray<PersistableBundle> mCarrierConfigs = new SparseArray<>();
 
@@ -199,6 +201,11 @@ public class TestContext extends MockContext {
     }
 
     @Override
+    public Resources getResources() {
+        return InstrumentationRegistry.getTargetContext().getResources();
+    }
+
+    @Override
     public Object getSystemService(String name) {
         switch (name) {
             case Context.CARRIER_CONFIG_SERVICE: {
@@ -221,6 +228,9 @@ public class TestContext extends MockContext {
             }
             case Context.USER_SERVICE: {
                 return mMockUserManager;
+            }
+            case Context.ALARM_SERVICE: {
+                return mMockAlarmManager;
             }
         }
         return null;
@@ -248,6 +258,9 @@ public class TestContext extends MockContext {
         }
         if (serviceClass == UserManager.class) {
             return Context.USER_SERVICE;
+        }
+        if (serviceClass == AlarmManager.class) {
+            return Context.ALARM_SERVICE;
         }
         return null;
     }

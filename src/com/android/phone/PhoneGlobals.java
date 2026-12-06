@@ -484,7 +484,7 @@ public class PhoneGlobals extends ContextWrapper {
     }
 
     public void onCreate() {
-        if (VDBG) Log.v(LOG_TAG, "onCreate()...");
+        Log.v(LOG_TAG, "onCreate()...");
 
         ContentResolver resolver = getContentResolver();
 
@@ -515,7 +515,7 @@ public class PhoneGlobals extends ContextWrapper {
 
             // Inject telephony component factory if configured using other jars.
             XmlResourceParser parser = getResources().getXml(R.xml.telephony_injection);
-            TelephonyComponentFactory.getInstance().injectTheComponentFactory(parser);
+            TelephonyComponentFactory.getInstance().injectTheComponentFactory(parser, this);
 
             // Create DomainSelectionResolver always, but it MUST be initialized only when
             // the device supports AOSP domain selection architecture and
@@ -747,6 +747,11 @@ public class PhoneGlobals extends ContextWrapper {
     }
 
     private void registerSettingsObserver() {
+        // mSettingsObserver is null on devices that don't declare FEATURE_TELEPHONY
+        // (but force PhoneGlobals creation via config_force_phone_globals_creation).
+        if (mSettingsObserver == null) {
+            return;
+        }
         mSettingsObserver.unobserve();
         String dataRoamingSetting = Settings.Global.DATA_ROAMING;
         String mobileDataSetting = Settings.Global.MOBILE_DATA;

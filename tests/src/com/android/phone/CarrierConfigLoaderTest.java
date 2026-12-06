@@ -16,7 +16,6 @@
 
 package com.android.phone;
 
-import static com.android.TestContext.STUB_PERMISSION_ENABLE_ALL;
 import static com.android.internal.telephony.util.TelephonyUtils.TELEPHONY_FEATURE_ENFORCEMENT_VENDOR_API_LEVEL;
 
 import static com.google.common.truth.Truth.assertThat;
@@ -432,19 +431,6 @@ public class CarrierConfigLoaderTest extends TelephonyTestBase {
         assertThat(mCarrierConfigLoader.getOverrideConfig(DEFAULT_PHONE_ID).getBoolean(
                 CarrierConfigManager.KEY_SATELLITE_ATTACH_SUPPORTED_BOOL)).isFalse();
 
-    }
-
-    /**
-     * Verifies that IllegalArgumentException should throw when calling
-     * #notifyConfigChangedForSubId() with invalid subId.
-     */
-    @Test
-    public void testNotifyConfigChangedForSubId_invalidSubId() throws Exception {
-        mFakePermissionEnforcer.grant(STUB_PERMISSION_ENABLE_ALL);
-
-        assertThrows(IllegalArgumentException.class,
-                () -> mCarrierConfigLoader.notifyConfigChangedForSubId(
-                        SubscriptionManager.INVALID_SUBSCRIPTION_ID));
     }
 
     // TODO(b/184040111): Enable test case when support disabling carrier privilege

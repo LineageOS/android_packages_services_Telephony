@@ -29,35 +29,88 @@ import android.content.Context;
 import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.os.PersistableBundle;
+import android.platform.test.flag.junit.SetFlagsRule;
 import android.telephony.CarrierConfigManager;
 import android.telephony.DisconnectCause;
+import android.telephony.ims.ImsReasonInfo;
 
 import androidx.test.InstrumentationRegistry;
 import androidx.test.runner.AndroidJUnit4;
 
-import com.android.TelephonyTestBase;
+import com.android.TestContext;
 import com.android.internal.telephony.CallFailCause;
 import com.android.phone.R;
 
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
 import java.util.Locale;
 
 @RunWith(AndroidJUnit4.class)
-public class DisconnectCauseUtilTest extends TelephonyTestBase {
+public class DisconnectCauseUtilTest {
+
+    @Rule
+    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     // constants
     public static final int PHONE_ID = 123;
     public static final String EMPTY_STRING = "";
 
     private final FlagsAdapter mFeatureFlags = new FlagsAdapter(){};
+    private Context mContext;
 
     @Before
     public void setUp() throws Exception {
-        super.setUp();
+        mContext = new TestContext();
     }
+
+    private android.telecom.DisconnectCause toTelecomDisconnectCause(int telephonyDisconnectCause) {
+        return DisconnectCauseUtil.toTelecomDisconnectCause(
+                mContext,
+                telephonyDisconnectCause,
+                CallFailCause.NOT_VALID,
+                null /* reason */,
+                PHONE_ID,
+                null /* imsReasonInfo */,
+                new PersistableBundle() /* carrierConfig */,
+                mFeatureFlags,
+                false /* shouldTreatAsEmergency */);
+    }
+
+    private android.telecom.DisconnectCause toTelecomDisconnectCause(
+            int telephonyDisconnectCause, int telephonyPreciseDisconnectCause, String reason,
+            int phoneId, ImsReasonInfo imsReasonInfo, FlagsAdapter featureFlags) {
+        return DisconnectCauseUtil.toTelecomDisconnectCause(
+                mContext,
+                telephonyDisconnectCause,
+                telephonyPreciseDisconnectCause,
+                reason,
+                phoneId,
+                imsReasonInfo,
+                new PersistableBundle() /* carrierConfig */,
+                featureFlags,
+                false /* shouldTreatAsEmergency */);
+    }
+
+    private android.telecom.DisconnectCause toTelecomDisconnectCause(
+            int telephonyDisconnectCause, int telephonyPreciseDisconnectCause, String reason,
+            int phoneId, ImsReasonInfo imsReasonInfo, PersistableBundle carrierConfig,
+            FlagsAdapter featureFlags, boolean shouldTreatAsEmergency) {
+        return DisconnectCauseUtil.toTelecomDisconnectCause(
+                mContext,
+                telephonyDisconnectCause,
+                telephonyPreciseDisconnectCause,
+                reason,
+                phoneId,
+                imsReasonInfo,
+                carrierConfig,
+                featureFlags,
+                shouldTreatAsEmergency);
+    }
+
+
 
     /**
      * Verifies that a call drop due to loss of WIFI results in a disconnect cause of error and that
@@ -65,7 +118,7 @@ public class DisconnectCauseUtilTest extends TelephonyTestBase {
      */
     @Test
     public void testDropDueToWifiLoss() {
-        android.telecom.DisconnectCause tcCause = DisconnectCauseUtil.toTelecomDisconnectCause(
+        android.telecom.DisconnectCause tcCause = toTelecomDisconnectCause(
                 DisconnectCause.WIFI_LOST);
         assertEquals(android.telecom.DisconnectCause.ERROR, tcCause.getCode());
         assertEquals(TONE_PROP_PROMPT, tcCause.getTone());
@@ -79,7 +132,7 @@ public class DisconnectCauseUtilTest extends TelephonyTestBase {
      */
     @Test
     public void testDefaultDisconnectCauseBehaviorForCauseNotInCarrierBusyToneArray() {
-        android.telecom.DisconnectCause tcCause = DisconnectCauseUtil.toTelecomDisconnectCause(
+        android.telecom.DisconnectCause tcCause = toTelecomDisconnectCause(
                 DisconnectCause.ERROR_UNSPECIFIED, -1, EMPTY_STRING, PHONE_ID, null, mFeatureFlags);
         // CODE
         assertEquals(android.telecom.DisconnectCause.ERROR, tcCause.getCode());
@@ -95,7 +148,7 @@ public class DisconnectCauseUtilTest extends TelephonyTestBase {
     @Test
     public void testDefaultPhoneConfig_NoPreciseLabelGiven() {
         android.telecom.DisconnectCause tcCause =
-                DisconnectCauseUtil.toTelecomDisconnectCause(DisconnectCause.BUSY,
+                toTelecomDisconnectCause(DisconnectCause.BUSY,
                         -1 /*  precise label is NOT given */,
                         EMPTY_STRING, PHONE_ID, null /* carrier config is NOT set */,
                         mFeatureFlags);
@@ -108,7 +161,7 @@ public class DisconnectCauseUtilTest extends TelephonyTestBase {
     @Test
     public void testDefaultPhoneConfig_PreciseLabelProvided() {
         android.telecom.DisconnectCause tcCause =
-                DisconnectCauseUtil.toTelecomDisconnectCause(DisconnectCause.BUSY,
+                toTelecomDisconnectCause(DisconnectCause.BUSY,
                         CallFailCause.USER_BUSY /* Telephony defined a precise label */,
                         EMPTY_STRING, PHONE_ID, null /* carrier config is NOT set */,
                         mFeatureFlags);
@@ -128,7 +181,7 @@ public class DisconnectCauseUtilTest extends TelephonyTestBase {
     @Test
     public void testCarrierSetBusyToneArray_NoPreciseLabelGiven() {
         android.telecom.DisconnectCause tcCause =
-                DisconnectCauseUtil.toTelecomDisconnectCause(
+                toTelecomDisconnectCause(
                         DisconnectCause.BUSY, -1 /*  precise label is NOT given */,
                         EMPTY_STRING, PHONE_ID, null, getBundleWithBusyToneArray(), mFeatureFlags,
                         false);
@@ -147,7 +200,7 @@ public class DisconnectCauseUtilTest extends TelephonyTestBase {
     @Test
     public void testCarrierSetBusyToneArray_PreciseLabelProvided() {
         android.telecom.DisconnectCause tcCause =
-                DisconnectCauseUtil.toTelecomDisconnectCause(DisconnectCause.BUSY,
+                toTelecomDisconnectCause(DisconnectCause.BUSY,
                         CallFailCause.USER_BUSY /* Telephony defined a precise label */,
                         EMPTY_STRING, PHONE_ID, null, getBundleWithBusyToneArray(), mFeatureFlags,
                         false);
@@ -172,7 +225,7 @@ public class DisconnectCauseUtilTest extends TelephonyTestBase {
                 new int[]{telephonyCause});
 
         android.telecom.DisconnectCause tcCause =
-                DisconnectCauseUtil.toTelecomDisconnectCause(telephonyCause,
+                toTelecomDisconnectCause(telephonyCause,
                         CallFailCause.NOT_VALID, "reason", PHONE_ID, null, carrierConfig,
                         mFeatureFlags, false);
 
@@ -200,7 +253,7 @@ public class DisconnectCauseUtilTest extends TelephonyTestBase {
                 new int[]{telephonyCause});
 
         android.telecom.DisconnectCause tcCause =
-                DisconnectCauseUtil.toTelecomDisconnectCause(telephonyCause,
+                toTelecomDisconnectCause(telephonyCause,
                         CallFailCause.NOT_VALID, "reason", PHONE_ID, null, carrierConfig,
                         mFeatureFlags, false);
 
@@ -225,7 +278,7 @@ public class DisconnectCauseUtilTest extends TelephonyTestBase {
                 new int[] {DisconnectCause.POWER_OFF});
 
         android.telecom.DisconnectCause tcCause =
-                DisconnectCauseUtil.toTelecomDisconnectCause(
+                toTelecomDisconnectCause(
                         telephonyCause,
                         CallFailCause.NOT_VALID,
                         "reason",
@@ -238,6 +291,10 @@ public class DisconnectCauseUtilTest extends TelephonyTestBase {
         Resources r = getResourcesForLocale(InstrumentationRegistry.getTargetContext(), Locale.US);
         assertNotEquals(
                 r.getString(R.string.callFailed_NetworkBusy), tcCause.getLabel().toString());
+        assertEquals(r.getString(R.string.callFailed_NetworkCongested),
+                tcCause.getLabel().toString());
+        assertEquals(r.getString(R.string.callFailed_NetworkCongested),
+                tcCause.getDescription().toString());
     }
 
     @Test
@@ -333,7 +390,7 @@ public class DisconnectCauseUtilTest extends TelephonyTestBase {
 
     private void assertDisconnectCauseCode(int telephonyCause, int expectedTelecomCause) {
         android.telecom.DisconnectCause tcCause =
-                DisconnectCauseUtil.toTelecomDisconnectCause(telephonyCause);
+                toTelecomDisconnectCause(telephonyCause);
         assertEquals("For telephony cause "
                         + android.telephony.DisconnectCause.toString(telephonyCause),
                 expectedTelecomCause, tcCause.getCode());
@@ -373,7 +430,7 @@ public class DisconnectCauseUtilTest extends TelephonyTestBase {
      */
     @Test
     public void testIccError() {
-        android.telecom.DisconnectCause tcCause = DisconnectCauseUtil.toTelecomDisconnectCause(
+        android.telecom.DisconnectCause tcCause = toTelecomDisconnectCause(
                 DisconnectCause.ICC_ERROR);
         assertEquals(android.telecom.DisconnectCause.ERROR, tcCause.getCode());
         assertNotNull(tcCause.getLabel());
@@ -432,5 +489,49 @@ public class DisconnectCauseUtilTest extends TelephonyTestBase {
         // Test mapping to DisconnectCause.ANSWERED_ELSEWHERE
         assertDisconnectCauseCode(DisconnectCause.ANSWERED_ELSEWHERE,
                 android.telecom.DisconnectCause.ANSWERED_ELSEWHERE);
+    }
+
+    @Test
+    public void testDisconnectCauseUnwanted_BothFlagsEnabled() {
+        mSetFlagsRule.enableFlags(android.telecom.flags.Flags.FLAG_UNWANTED_CALL_INDICATION);
+        mSetFlagsRule.enableFlags(
+                com.android.internal.telephony.flags.Flags.FLAG_UNWANTED_CALL_INDICATION);
+        android.telecom.DisconnectCause tcCause = toTelecomDisconnectCause(
+                DisconnectCause.UNWANTED);
+        assertEquals(android.telecom.DisconnectCause.MISSED, tcCause.getCode());
+        assertEquals(android.telecom.DisconnectCause.REASON_UNWANTED, tcCause.getReason());
+    }
+
+    @Test
+    public void testDisconnectCauseUnwanted_TelecomEnabledTelephonyDisabled() {
+        mSetFlagsRule.enableFlags(android.telecom.flags.Flags.FLAG_UNWANTED_CALL_INDICATION);
+        mSetFlagsRule.disableFlags(
+                com.android.internal.telephony.flags.Flags.FLAG_UNWANTED_CALL_INDICATION);
+        android.telecom.DisconnectCause tcCause = toTelecomDisconnectCause(
+                DisconnectCause.UNWANTED);
+        assertEquals(android.telecom.DisconnectCause.UNKNOWN, tcCause.getCode());
+        assertEquals("UNWANTED", tcCause.getReason());
+    }
+
+    @Test
+    public void testDisconnectCauseUnwanted_TelecomDisabledTelephonyEnabled() {
+        mSetFlagsRule.disableFlags(android.telecom.flags.Flags.FLAG_UNWANTED_CALL_INDICATION);
+        mSetFlagsRule.enableFlags(
+                com.android.internal.telephony.flags.Flags.FLAG_UNWANTED_CALL_INDICATION);
+        android.telecom.DisconnectCause tcCause = toTelecomDisconnectCause(
+                DisconnectCause.UNWANTED);
+        assertEquals(android.telecom.DisconnectCause.UNKNOWN, tcCause.getCode());
+        assertEquals("UNWANTED", tcCause.getReason());
+    }
+
+    @Test
+    public void testDisconnectCauseUnwanted_BothFlagsDisabled() {
+        mSetFlagsRule.disableFlags(android.telecom.flags.Flags.FLAG_UNWANTED_CALL_INDICATION);
+        mSetFlagsRule.disableFlags(
+                com.android.internal.telephony.flags.Flags.FLAG_UNWANTED_CALL_INDICATION);
+        android.telecom.DisconnectCause tcCause = toTelecomDisconnectCause(
+                DisconnectCause.UNWANTED);
+        assertEquals(android.telecom.DisconnectCause.UNKNOWN, tcCause.getCode());
+        assertEquals("UNWANTED", tcCause.getReason());
     }
 }

@@ -650,8 +650,8 @@
     <string name="phone_in_ecm_notification_title" msgid="6825016389926367946">"hali ya kupiga tena simu ya Dharura"</string>
     <string name="phone_in_ecm_call_notification_text" msgid="653972232922670335">"Muunganisho wa data umelemazwa"</string>
     <string name="phone_in_ecm_notification_complete_time" msgid="7341624337163082759">"Hakuna muunganisho wa data mpaka <xliff:g id="COMPLETETIME">%s</xliff:g>"</string>
-    <string name="alert_dialog_exit_ecm" msgid="7661603870224398025">"{count,plural, =1{Simu itakuwa katika hali ya Kuomba Upigiwe Simu ya Dharura kwa dakika moja. Ukiwa katika hali hii, programu zinazotumia muunganisho wa data haziwezi kutumika. Je, ungependa kufunga skrini hii sasa?}other{Simu itakuwa katika hali ya Kuomba Upigiwe Simu ya Dharura kwa dakika %s. Ukiwa katika hali hii, programu zinazotumia muunganisho wa data haziwezi kutumika. Je, ungependa kufunga skrini hii sasa?}}"</string>
-    <string name="alert_dialog_not_avaialble_in_ecm" msgid="8717711120099503279">"{count,plural, =1{Kitendo ulichochagua hakipatikana simu ikiwa katika Hali ya Kuomba Upigiwe Simu ya Dharura. Simu itakuwa katika hali hii kwa dakika moja. Je, ungependa kufunga sasa?}other{Kitendo ulichochagua hakipatikana simu ikiwa katika Hali ya Kuomba Upigiwe Simu ya Dharura. Simu itakuwa katika hali hii kwa dakika %s. Je, ungependa kufunga sasa?}}"</string>
+    <string name="alert_dialog_exit_ecm" msgid="688793320796782136">"Simu itakuwa katika hali ya Kuwezesha Kupigiwa na Huduma za Dharura kwa <xliff:g id="TIME_REMAINING">%1$s</xliff:g>. Katika hali hii, huwezi kutumia programu zinazotumia muunganisho wa data. Je, ungependa kuondoka sasa?"</string>
+    <string name="alert_dialog_not_available_in_ecm" msgid="3329354632010047680">"Kitendo ulichochagua hakipatikani simu yako ikiwa katika hali ya Kuwezesha Kupigiwa na Huduma za Dharura. Simu itakuwa katika hali hii kwa <xliff:g id="TIME_REMAINING">%1$s</xliff:g>. Je, ungependa kuondoka sasa?"</string>
     <string name="alert_dialog_in_ecm_call" msgid="1207545603149771978">"Kitendo kilichochaguliwa hakipatikani ikiwa katika simu ya dharura."</string>
     <string name="progress_dialog_exiting_ecm" msgid="9159080081676927217">"Inatoka kwa hali ya Kupiga tena simu ya Dharura"</string>
     <string name="alert_dialog_yes" msgid="3532525979632841417">"Ndiyo"</string>
@@ -659,7 +659,7 @@
     <string name="alert_dialog_dismiss" msgid="1336356286354517054">"Ondoa"</string>
     <string name="phone_in_ecm_call_notification_text_without_data_restriction_hint" msgid="3747860785153531225">"Simu hii iko katika hali ya kuomba upigiwe simu ya dharura"</string>
     <string name="phone_in_ecm_notification_complete_time_without_data_restriction_hint" msgid="3690292264812050858">"Hadi <xliff:g id="COMPLETETIME">%s</xliff:g>"</string>
-    <string name="alert_dialog_exit_ecm_without_data_restriction_hint" msgid="7549850847524907932">"{count,plural, =1{Simu itakuwa katika hali ya kuomba upigiwe simu ya dharura kwa dakika moja.\nJe, ungependa kufunga skrini hii sasa?}other{Simu itakuwa katika hali ya kuomba upigiwe simu ya dharura kwa dakika %s.\nJe, ungependa kufunga skrini hii sasa?}}"</string>
+    <string name="alert_dialog_exit_ecm_without_data_restriction_hint" msgid="2589478191423222223">"Simu itakuwa katika hali ya kuwezesha kupigiwa na huduma za dharura kwa <xliff:g id="TIME_REMAINING">%1$s</xliff:g>.\nJe, ungependa kuondoka sasa?"</string>
     <string name="voicemail_provider" msgid="4158806657253745294">"Huduma"</string>
     <string name="voicemail_settings" msgid="4451045613238972776">"Weka mipangilio"</string>
     <string name="voicemail_number_not_set" msgid="8831561283386938155">"&lt;Haijawekwa&gt;"</string>
@@ -809,7 +809,7 @@
     <string name="messageCallBarring" msgid="5537730400652466912">"Weka nenosiri"</string>
     <string name="call_barring_settings" msgid="4616607285790258919">"Mipangilio ya kuzuia upigaji simu"</string>
     <string name="callFailed_NetworkBusy" msgid="5437103975842913681">"Mtandao unatumika. Tafadhali jaribu kupiga simu yako tena baadaye."</string>
-    <string name="callFailed_NetworkCongested" msgid="6801283142342775380">"Kuna msongamano kwenye mtandao. Wasiliana na mtoa huduma wako wa simu kwa usaidizi."</string>
+    <string name="callFailed_NetworkCongested" msgid="6435774140964732036">"Kuna msongamano kwenye mtandao. Tafadhali jaribu kupiga simu tena baadaye."</string>
     <string name="supp_service_notification_call_deflected" msgid="4980942818105909813">"Simu unayopiga imeelekezwa kwingine."</string>
     <string name="supp_service_notification_call_forwarded" msgid="7102930311735433088">"Simu imesambazwa."</string>
     <string name="supp_service_notification_call_waiting" msgid="4577403881609445324">"Simu inasubiri."</string>
@@ -876,6 +876,7 @@
     <string name="satellite_data_restricted_string" msgid="8729402021843670205">"Imezuiwa"</string>
     <string name="satellite_data_constrained_string" msgid="4594481912792241881">"Ina kikomo"</string>
     <string name="satellite_data_unConstrained_string" msgid="3957333012703408141">"Haina kikomo"</string>
+    <string name="satellite_data_purchaseMode_string" msgid="6679321502869610051">"Hali ya Ununuzi"</string>
     <string name="esos_satellite_string" msgid="7274794226125968657">"Kujaribu hali ya msaada halisi wa mtandaoni kupitia setilaiti (Muundo wa Utatuzi pekee)"</string>
     <string name="esos_satellite_label" msgid="4640776617354089322">"Jaribu hali ya eSOS ya setilaiti halisi"</string>
     <string name="satellite_enable_non_emergency_mode_string" msgid="9005332650950637932">"Kujaribu hali ya non-eSOS kwenye setilaiti halisi (Muundo wa Utatuzi pekee)"</string>
@@ -891,7 +892,7 @@
     <string name="radio_info_ims_reg_status_not_registered" msgid="8045821447288876085">"Haijasajiliwa"</string>
     <string name="radio_info_ims_feature_status_available" msgid="6493200914756969292">"Inapatikana"</string>
     <string name="radio_info_ims_feature_status_unavailable" msgid="8930391136839759778">"Haipatikani"</string>
-    <string name="radio_info_ims_reg_status" msgid="25582845222446390">"Usajili wa IMS: <xliff:g id="STATUS">%1$s</xliff:g>\nHuduma ya kupiga simu kupitia LTE: <xliff:g id="AVAILABILITY_0">%2$s</xliff:g>\nHuduma ya kupiga simu kupitia WiFi: <xliff:g id="AVAILABILITY_1">%3$s</xliff:g>\nKupiga simu ya video: <xliff:g id="AVAILABILITY_2">%4$s</xliff:g>\nKiolesura cha UT: <xliff:g id="AVAILABILITY_3">%5$s</xliff:g>"</string>
+    <string name="radio_info_ims_reg_status" msgid="6148299348990353595">"Usajili wa IMS: <xliff:g id="STATUS">%1$s</xliff:g>\nSauti kupitia LTE: <xliff:g id="AVAILABILITY_0">%2$s</xliff:g>\nSauti kupitia NR: <xliff:g id="AVAILABILITY_1">%3$s</xliff:g>\nSauti kupitia SIM Mseto: <xliff:g id="AVAILABILITY_2">%4$s</xliff:g>\nSauti kupitia WiFi: <xliff:g id="AVAILABILITY_3">%5$s</xliff:g>\nKupiga simu ya Video: <xliff:g id="AVAILABILITY_4">%6$s</xliff:g>\nKiolesura cha UT: <xliff:g id="AVAILABILITY_5">%7$s</xliff:g>"</string>
     <string name="radioInfo_service_in" msgid="45753418231446400">"Inatumika"</string>
     <string name="radioInfo_service_out" msgid="287972405416142312">"Haitumiki"</string>
     <string name="radioInfo_service_emergency" msgid="4763879891415016848">"Simu za Dharura Pekee"</string>
@@ -993,6 +994,8 @@
     <string name="nb_iot_config_viewer" msgid="1427724000750959794">"Kitazamaji cha Mipangilio cha NB-IOT"</string>
     <string name="ims_registration_value" msgid="3195763957048314776">"Usajili wa IMS:"</string>
     <string name="voice_over_lte_value" msgid="1317318233598235658">"Sauti Kupitia LTE:"</string>
+    <string name="voice_over_nr_value" msgid="6079800359344928663">"Sauti Kupitia NR:"</string>
+    <string name="voice_over_xsim_value" msgid="7006166015206853203">"Sauti Kupitia SIM Mseto:"</string>
     <string name="voice_over_wifi_value" msgid="4958925307364093356">"Sauti Kupitia Wi-Fi:"</string>
     <string name="video_calling_value" msgid="156519861684819255">"Kupiga Simu za Video:"</string>
     <string name="ut_interface_value" msgid="9038789989481463774">"Kiolesura cha UT:"</string>

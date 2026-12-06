@@ -650,8 +650,8 @@
     <string name="phone_in_ecm_notification_title" msgid="6825016389926367946">"Imodi Yokuphinda Ukushayela Okuphuthumayo"</string>
     <string name="phone_in_ecm_call_notification_text" msgid="653972232922670335">"Uxhumano lwedatha luvimbelwe"</string>
     <string name="phone_in_ecm_notification_complete_time" msgid="7341624337163082759">"Alukho uxhumo lwedatha kuze kube ngu-<xliff:g id="COMPLETETIME">%s</xliff:g>"</string>
-    <!-- format error in translation for alert_dialog_exit_ecm (7661603870224398025) -->
-    <!-- format error in translation for alert_dialog_not_avaialble_in_ecm (8717711120099503279) -->
+    <string name="alert_dialog_exit_ecm" msgid="688793320796782136">"Ifoni izoba kumodi yokufonelwa esimweni esiphuthumayo isikhathi esingu-<xliff:g id="TIME_REMAINING">%1$s</xliff:g>. Ngenkathi ikule modi azikho izinhlelo ezisebenzisa ukuxhumana kwedatha ezingasetshenziswa. Ingabe ufuna ukuphuma manje?"</string>
+    <string name="alert_dialog_not_available_in_ecm" msgid="3329354632010047680">"Isenzo esikhethiwe asitholakali ngenkathi ukumodi yokufonelwa esimweni esiphuthumayo. Ifoni izoba kule modi isikhathi esingu-<xliff:g id="TIME_REMAINING">%1$s</xliff:g>. Ingabe ufuna ukuphuma manje?"</string>
     <string name="alert_dialog_in_ecm_call" msgid="1207545603149771978">"Isenzo esikhethiwe asitholakali ngenkathi usocingweni oluphuthumayo"</string>
     <string name="progress_dialog_exiting_ecm" msgid="9159080081676927217">"Ikhipha Imodi Yokuphinda Ukushaya Okuphuthumayo"</string>
     <string name="alert_dialog_yes" msgid="3532525979632841417">"Yebo"</string>
@@ -659,7 +659,7 @@
     <string name="alert_dialog_dismiss" msgid="1336356286354517054">"Susa"</string>
     <string name="phone_in_ecm_call_notification_text_without_data_restriction_hint" msgid="3747860785153531225">"Ifoni ikumodi yokushaya okuphuthumayo"</string>
     <string name="phone_in_ecm_notification_complete_time_without_data_restriction_hint" msgid="3690292264812050858">"Kuze kube ngu-<xliff:g id="COMPLETETIME">%s</xliff:g>"</string>
-    <!-- format error in translation for alert_dialog_exit_ecm_without_data_restriction_hint (7549850847524907932) -->
+    <string name="alert_dialog_exit_ecm_without_data_restriction_hint" msgid="2589478191423222223">"Ifoni izoba kumodi yokufonelwa esimweni esiphuthumayo isikhathi esingu-<xliff:g id="TIME_REMAINING">%1$s</xliff:g>.\nIngabe ufuna ukuphuma manje?"</string>
     <string name="voicemail_provider" msgid="4158806657253745294">"Isevisi"</string>
     <string name="voicemail_settings" msgid="4451045613238972776">"Ukumisa"</string>
     <string name="voicemail_number_not_set" msgid="8831561283386938155">"&lt;Ayisethiwe&gt;"</string>
@@ -809,7 +809,7 @@
     <string name="messageCallBarring" msgid="5537730400652466912">"Faka iphasiwedi"</string>
     <string name="call_barring_settings" msgid="4616607285790258919">"Izilungiselelo zokuvimbela ikholi"</string>
     <string name="callFailed_NetworkBusy" msgid="5437103975842913681">"Inethiwekhi imatasa. Sicela uzame ikholi yakho futhi ngemuva kwesikhathi."</string>
-    <string name="callFailed_NetworkCongested" msgid="6801283142342775380">"Inethiwekhi iminyene. Xhumana ne-opharetha yakho yeselula ukuze uthole usizo."</string>
+    <string name="callFailed_NetworkCongested" msgid="6435774140964732036">"Inethiwekhi iminyene. Sicela uzame ikholi yakho futhi ngemuva kwesikhathi."</string>
     <string name="supp_service_notification_call_deflected" msgid="4980942818105909813">"Ikholi yehlisiwe."</string>
     <string name="supp_service_notification_call_forwarded" msgid="7102930311735433088">"Ikholi idluliselwe."</string>
     <string name="supp_service_notification_call_waiting" msgid="4577403881609445324">"Ikholi ilindile."</string>
@@ -876,6 +876,7 @@
     <string name="satellite_data_restricted_string" msgid="8729402021843670205">"Kuvinjelwe"</string>
     <string name="satellite_data_constrained_string" msgid="4594481912792241881">"Ikhawulelwe"</string>
     <string name="satellite_data_unConstrained_string" msgid="3957333012703408141">"Akukhawulelwe"</string>
+    <string name="satellite_data_purchaseMode_string" msgid="6679321502869610051">"Imodi Yokuthenga"</string>
     <string name="esos_satellite_string" msgid="7274794226125968657">"Hlola imodi yesathelayithi yangempela ye-eSOS (Ukwakhiwa Kokususa Iphutha kuphela)"</string>
     <string name="esos_satellite_label" msgid="4640776617354089322">"Hlola imodi ye-eSOS yesathelayithi yangempela"</string>
     <string name="satellite_enable_non_emergency_mode_string" msgid="9005332650950637932">"Hlola imodi yesathelayithi yangempela ekungesiyo ye-eSOS (Ukwakhiwa Kokususa Iphutha kuphela)"</string>
@@ -891,7 +892,7 @@
     <string name="radio_info_ims_reg_status_not_registered" msgid="8045821447288876085">"Akubhalisiwe"</string>
     <string name="radio_info_ims_feature_status_available" msgid="6493200914756969292">"Iyatholakala"</string>
     <string name="radio_info_ims_feature_status_unavailable" msgid="8930391136839759778">"Akutholakali"</string>
-    <string name="radio_info_ims_reg_status" msgid="25582845222446390">"Ukubhalisa kwe-IMS: <xliff:g id="STATUS">%1$s</xliff:g>\nI-Voice over LTE: <xliff:g id="AVAILABILITY_0">%2$s</xliff:g>\nI-Voice over WiFi: <xliff:g id="AVAILABILITY_1">%3$s</xliff:g>\nUkushaya kwevidiyo: <xliff:g id="AVAILABILITY_2">%4$s</xliff:g>\nUT isixhumi esibonakalayo: <xliff:g id="AVAILABILITY_3">%5$s</xliff:g>"</string>
+    <string name="radio_info_ims_reg_status" msgid="6148299348990353595">"Ukubhalisa kwe-IMS: <xliff:g id="STATUS">%1$s</xliff:g>\nIzwi ku-LTE: <xliff:g id="AVAILABILITY_0">%2$s</xliff:g>\nIzwi ku-NR: <xliff:g id="AVAILABILITY_1">%3$s</xliff:g>\nIzwi kuCross SIM: <xliff:g id="AVAILABILITY_2">%4$s</xliff:g>\nIzwi ku-WiFi: <xliff:g id="AVAILABILITY_3">%5$s</xliff:g>\nUkushaya kwevidiyo: <xliff:g id="AVAILABILITY_4">%6$s</xliff:g>\nIsixhumi esibonakalayo se-UT: <xliff:g id="AVAILABILITY_5">%7$s</xliff:g>"</string>
     <string name="radioInfo_service_in" msgid="45753418231446400">"Kwisevisi"</string>
     <string name="radioInfo_service_out" msgid="287972405416142312">"Ayikho isevisi"</string>
     <string name="radioInfo_service_emergency" msgid="4763879891415016848">"Amakholi aphuthumayo kuphela"</string>
@@ -993,6 +994,8 @@
     <string name="nb_iot_config_viewer" msgid="1427724000750959794">"Isibukeli Sokulungiswa Kwe-NB-IOT"</string>
     <string name="ims_registration_value" msgid="3195763957048314776">"Ukubhaliswa kwe-IMS:"</string>
     <string name="voice_over_lte_value" msgid="1317318233598235658">"Izwi Ku-LTE:"</string>
+    <string name="voice_over_nr_value" msgid="6079800359344928663">"I-NR Yezwi Ngaphezulu:"</string>
+    <string name="voice_over_xsim_value" msgid="7006166015206853203">"I-Cross SIM Yezwi Ngaphezulu:"</string>
     <string name="voice_over_wifi_value" msgid="4958925307364093356">"I-WIFI yeVoice Over"</string>
     <string name="video_calling_value" msgid="156519861684819255">"Ukufona kwevidiyo"</string>
     <string name="ut_interface_value" msgid="9038789989481463774">"Isixhumi esibonakalayo se-UT:"</string>

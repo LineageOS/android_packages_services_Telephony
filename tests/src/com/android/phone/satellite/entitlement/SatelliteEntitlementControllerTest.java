@@ -40,11 +40,13 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -52,9 +54,12 @@ import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
+import android.app.AlarmManager;
+import android.content.BroadcastReceiver;
 import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
 import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.NetworkCapabilities;
@@ -74,8 +79,14 @@ import android.util.Pair;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import android.telephony.ServiceState;
+
 import com.android.TelephonyTestBase;
+import com.android.TestContext;
+import com.android.internal.telephony.CarrierPrivilegesTracker;
 import com.android.internal.telephony.ExponentialBackoff;
+import com.android.internal.telephony.HalVersion;
+import com.android.internal.telephony.IccCard;
 import com.android.internal.telephony.IIntegerConsumer;
 import com.android.internal.telephony.LocaleTracker;
 import com.android.internal.telephony.ServiceStateTracker;
@@ -85,15 +96,24 @@ import com.android.internal.telephony.satellite.SatelliteConfig;
 import com.android.internal.telephony.satellite.SatelliteConstants;
 import com.android.internal.telephony.satellite.SatelliteController;
 import com.android.internal.telephony.subscription.SubscriptionManagerService;
+import com.android.internal.telephony.IccCardConstants;
+import com.android.internal.telephony.Phone;
+import com.android.internal.telephony.PhoneFactory;
 import com.android.libraries.entitlement.ServiceEntitlementException;
+
+import org.mockito.Mockito;
+
+import java.util.Collections;
+import com.android.internal.telephony.util.WorkerThread;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
-import org.mockito.invocation.InvocationOnMock;
-import org.mockito.stubbing.Answer;
 
 import java.lang.reflect.Field;
 import java.util.ArrayList;
@@ -106,7 +126,7 @@ import java.util.concurrent.Executor;
 import java.util.concurrent.TimeUnit;
 
 @RunWith(AndroidTestingRunner.class)
-@TestableLooper.RunWithLooper
+@TestableLooper.RunWithLooper(setAsMainLooper = true)
 public class SatelliteEntitlementControllerTest extends TelephonyTestBase {
     private static final String TAG = "SatelliteEntitlementControllerTest";
     private static final int SUB_ID = 0;
@@ -141,6 +161,7 @@ public class SatelliteEntitlementControllerTest extends TelephonyTestBase {
     private static final int CMD_RETRY_QUERY_ENTITLEMENT = 2;
     private static final int CMD_SIM_REFRESH = 3;
     private static final int MAX_RETRY_COUNT = 5;
+    @Mock AlarmManager mAlarmManager;
     @Mock CarrierConfigManager mCarrierConfigManager;
     @Mock ConnectivityManager mConnectivityManager;
     @Mock Network mNetwork;
@@ -166,6 +187,19 @@ public class SatelliteEntitlementControllerTest extends TelephonyTestBase {
     @Before
     public void setUp() throws Exception {
         super.setUp();
+
+        // Safe defaults for mPhone to prevent background thread crashes
+        doReturn(new HalVersion(2, 1)).when(mPhone).getHalVersion(anyInt());
+        IccCard mockIccCard = Mockito.mock(IccCard.class);
+        doReturn(IccCardConstants.State.READY).when(mockIccCard).getState();
+        doReturn(mockIccCard).when(mPhone).getIccCard();
+        doReturn(Mockito.mock(CarrierPrivilegesTracker.class)).when(mPhone)
+                .getCarrierPrivilegesTracker();
+        doReturn(Collections.emptyList()).when(mPhone).getAllCellInfo();
+
+        // Safe defaults for mMockSST
+        doReturn(Mockito.mock(ServiceState.class)).when(mMockSST).getServiceState();
+
         // 1. Explicitly reset mocks to ensure no interactions persist from previous tests
         // (Even if JUnit creates new instances, this is a safety net for spied objects)
         reset(mMockSubscriptionManagerService, mSatelliteController, mSatelliteEntitlementApi,
@@ -222,6 +256,11 @@ public class SatelliteEntitlementControllerTest extends TelephonyTestBase {
                 Context.CONNECTIVITY_SERVICE);
         doReturn(mNetwork).when(mConnectivityManager).getActiveNetwork();
 
+        // AlarmManager Setup
+        doReturn(Context.ALARM_SERVICE).when(mContext).getSystemServiceName(
+                AlarmManager.class);
+        doReturn(mAlarmManager).when(mContext).getSystemService(Context.ALARM_SERVICE);
+
         // Subscription Setup
         doReturn(ACTIVE_SUB_ID).when(mMockSubscriptionManagerService).getActiveSubIdList(true);
         doReturn(new int[]{SUB_ID}).when(mMockSubscriptionManagerService).getActiveSubIdList(true);
@@ -239,19 +278,20 @@ public class SatelliteEntitlementControllerTest extends TelephonyTestBase {
 
         doReturn(mSatelliteEntitlementResult).when(
                 mSatelliteEntitlementApi).checkEntitlementStatus();
-        doReturn(true).when(mMockFeatureFlags).satelliteImproveMultiThreadDesign();
     }
 
     @After
     public void tearDown() throws Exception {
-        // CRITICAL: Restore static instances to null to prevent pollution between tests
-        replaceInstance(SubscriptionManagerService.class, "sInstance", null, null);
-        replaceInstance(SatelliteController.class, "sInstance", null, null);
-        replaceInstance(DomainSelectionResolver.class, "sInstance", null, null);
+        flushLooper(WorkerThread.get().getLooper());
 
         if (mTestableLooper != null) {
             mTestableLooper.processAllMessages();
         }
+
+        if (mSatelliteEntitlementController != null) {
+            mSatelliteEntitlementController.removeCallbacksAndMessages(null);
+        }
+
         super.tearDown();
     }
 
@@ -314,8 +354,8 @@ public class SatelliteEntitlementControllerTest extends TelephonyTestBase {
                 SatelliteConstants.SATELLITE_ENTITLEMENT_QUERY_TRIGGER_UNKNOWN);
 
         verify(mSatelliteEntitlementApi).checkEntitlementStatus();
-        verify(mSatelliteController).onSatelliteEntitlementStatusUpdated(anyInt(),
-                anyBoolean(), anyList(), anyList(), anyMap(), anyMap(), anyMap(), anyMap(), any());
+        verify(mSatelliteController).onSatelliteEntitlementStatusUpdated(anyInt(), anyBoolean(),
+                anyList(), anyList(), anyMap(), anyMap(), anyMap(), anyMap(), anyList(), any());
     }
 
     @Test
@@ -629,12 +669,10 @@ public class SatelliteEntitlementControllerTest extends TelephonyTestBase {
         setIsQueryAvailableTrue();
 
         // 1. Mock 503 Failure (Persistent)
-        when(mSatelliteEntitlementApi.checkEntitlementStatus()).thenAnswer(
-                invocation -> {
-                    throw new ServiceEntitlementException(
-                            ERROR_HTTP_STATUS_NOT_SUCCESS, 503, "Service Unavailable", "");
-                }
-        );
+        doAnswer(invocation -> {
+            throw new ServiceEntitlementException(
+                    ERROR_HTTP_STATUS_NOT_SUCCESS, 503, "Service Unavailable", "");
+        }).when(mSatelliteEntitlementApi).checkEntitlementStatus();
 
         // 2. Trigger Initial Query
         mSatelliteEntitlementController.handleMessage(
@@ -692,7 +730,8 @@ public class SatelliteEntitlementControllerTest extends TelephonyTestBase {
         verify(mSatelliteEntitlementApi, never()).checkEntitlementStatus();
         // Verify don't call the updateSatelliteEntitlementStatus.
         verify(mSatelliteController, never()).onSatelliteEntitlementStatusUpdated(anyInt(),
-                anyBoolean(), anyList(), anyList(), anyMap(), anyMap(), anyMap(), anyMap(), any());
+                anyBoolean(), anyList(), anyList(), anyMap(), anyMap(), anyMap(), anyMap(),
+                anyList(), any());
 
         // Verify call the checkSatelliteEntitlementStatus with invalid response.
         setIsQueryAvailableTrue();
@@ -707,11 +746,10 @@ public class SatelliteEntitlementControllerTest extends TelephonyTestBase {
         verify(mSatelliteEntitlementApi).checkEntitlementStatus();
         // Verify call the updateSatelliteEntitlementStatus with satellite service is disabled
         // , empty PLMNAllowed and empty PLMNBarred.
-        verify(mSatelliteController).onSatelliteEntitlementStatusUpdated(eq(SUB_ID),
-                eq(false), eq(EMPTY_PLMN_LIST), eq(EMPTY_PLMN_LIST),
-                eq(EMPTY_PLMN_DATA_PLAN_LIST), eq(EMPTY_PLMN_ALLOWED_SERVICES_LIST),
-                eq(EMPTY_PLMN_DATA_SERVICE_POLICY_LIST), eq(EMPTY_PLMN_VOICE_SERVICE_POLICY_LIST),
-                any());
+        verify(mSatelliteController).onSatelliteEntitlementStatusUpdated(eq(SUB_ID), eq(false),
+                eq(EMPTY_PLMN_LIST), eq(EMPTY_PLMN_LIST), eq(EMPTY_PLMN_DATA_PLAN_LIST),
+                eq(EMPTY_PLMN_ALLOWED_SERVICES_LIST), eq(EMPTY_PLMN_DATA_SERVICE_POLICY_LIST),
+                eq(EMPTY_PLMN_VOICE_SERVICE_POLICY_LIST), anyList(), any());
 
         // Verify call the checkSatelliteEntitlementStatus with the subscribed result.
         clearInvocationsForMock();
@@ -730,7 +768,7 @@ public class SatelliteEntitlementControllerTest extends TelephonyTestBase {
         verify(mSatelliteController).onSatelliteEntitlementStatusUpdated(eq(SUB_ID), eq(true),
                 eq(PLMN_ALLOWED_LIST), eq(PLMN_BARRED_LIST), eq(PLMN_DATA_PLAN_LIST),
                 eq(PLMN_ALLOWED_SERVICES_LIST), eq(PLMN_DATA_SERVICE_POLICY_LIST),
-                eq(PLMN_VOICE_SERVICE_POLICY_LIST), any());
+                eq(PLMN_VOICE_SERVICE_POLICY_LIST), anyList(), any());
 
         // Change subId and verify call the updateSatelliteEntitlementStatus with satellite
         // service is enable, availablePLMNAllowedList and availablePLMNBarredList
@@ -744,7 +782,7 @@ public class SatelliteEntitlementControllerTest extends TelephonyTestBase {
         verify(mSatelliteController).onSatelliteEntitlementStatusUpdated(eq(SUB_ID_2), eq(true),
                 eq(PLMN_ALLOWED_LIST), eq(PLMN_BARRED_LIST), eq(PLMN_DATA_PLAN_LIST),
                 eq(PLMN_ALLOWED_SERVICES_LIST), eq(PLMN_DATA_SERVICE_POLICY_LIST),
-                eq(PLMN_VOICE_SERVICE_POLICY_LIST), any());
+                eq(PLMN_VOICE_SERVICE_POLICY_LIST), anyList(), any());
 
         // Verify call the updateSatelliteEntitlementStatus with satellite service is enable,
         // availablePLMNAllowedList and empty plmn barred list.
@@ -760,7 +798,7 @@ public class SatelliteEntitlementControllerTest extends TelephonyTestBase {
         verify(mSatelliteController).onSatelliteEntitlementStatusUpdated(eq(SUB_ID), eq(true),
                 eq(PLMN_ALLOWED_LIST), eq(EMPTY_PLMN_LIST), eq(EMPTY_PLMN_DATA_PLAN_LIST),
                 eq(EMPTY_PLMN_ALLOWED_SERVICES_LIST), eq(EMPTY_PLMN_DATA_SERVICE_POLICY_LIST),
-                eq(EMPTY_PLMN_VOICE_SERVICE_POLICY_LIST), any());
+                eq(EMPTY_PLMN_VOICE_SERVICE_POLICY_LIST), anyList(), any());
 
         // Verify call the updateSatelliteEntitlementStatus with satellite service is enable,
         // empty PLMNAllowedList and PLMNBarredList.
@@ -776,7 +814,7 @@ public class SatelliteEntitlementControllerTest extends TelephonyTestBase {
         verify(mSatelliteController).onSatelliteEntitlementStatusUpdated(eq(SUB_ID), eq(true),
                 eq(EMPTY_PLMN_LIST), eq(EMPTY_PLMN_LIST), eq(EMPTY_PLMN_DATA_PLAN_LIST),
                 eq(EMPTY_PLMN_ALLOWED_SERVICES_LIST), eq(EMPTY_PLMN_DATA_SERVICE_POLICY_LIST),
-                eq(EMPTY_PLMN_VOICE_SERVICE_POLICY_LIST), any());
+                eq(EMPTY_PLMN_VOICE_SERVICE_POLICY_LIST), anyList(), any());
 
         // Verify call the updateSatelliteEntitlementStatus with satellite service is enable,
         // empty PLMNAllowedList and availablePLMNBarredList.
@@ -792,7 +830,7 @@ public class SatelliteEntitlementControllerTest extends TelephonyTestBase {
         verify(mSatelliteController).onSatelliteEntitlementStatusUpdated(eq(SUB_ID), eq(true),
                 eq(EMPTY_PLMN_LIST), eq(PLMN_BARRED_LIST), eq(PLMN_DATA_PLAN_LIST),
                 eq(PLMN_ALLOWED_SERVICES_LIST), eq(PLMN_DATA_SERVICE_POLICY_LIST),
-                eq(PLMN_VOICE_SERVICE_POLICY_LIST), any());
+                eq(PLMN_VOICE_SERVICE_POLICY_LIST), anyList(), any());
     }
 
     @Test
@@ -816,7 +854,7 @@ public class SatelliteEntitlementControllerTest extends TelephonyTestBase {
         verify(mSatelliteController).onSatelliteEntitlementStatusUpdated(eq(SUB_ID), eq(true),
                 eq(PLMN_ALLOWED_LIST), eq(PLMN_BARRED_LIST), eq(PLMN_DATA_PLAN_LIST),
                 eq(PLMN_ALLOWED_SERVICES_LIST), eq(PLMN_DATA_SERVICE_POLICY_LIST),
-                eq(PLMN_VOICE_SERVICE_POLICY_LIST), any());
+                eq(PLMN_VOICE_SERVICE_POLICY_LIST), anyList(), any());
     }
 
     @Test
@@ -835,7 +873,7 @@ public class SatelliteEntitlementControllerTest extends TelephonyTestBase {
         verify(mSatelliteController).onSatelliteEntitlementStatusUpdated(eq(SUB_ID), eq(true),
                 eq(PLMN_ALLOWED_LIST), eq(PLMN_BARRED_LIST), eq(PLMN_DATA_PLAN_LIST),
                 eq(PLMN_ALLOWED_SERVICES_LIST), eq(PLMN_DATA_SERVICE_POLICY_LIST),
-                eq(PLMN_VOICE_SERVICE_POLICY_LIST), any());
+                eq(PLMN_VOICE_SERVICE_POLICY_LIST), anyList(), any());
     }
 
     @Test
@@ -973,10 +1011,9 @@ public class SatelliteEntitlementControllerTest extends TelephonyTestBase {
 
         // Verify only called onSatelliteEntitlementStatusUpdated once.
         verify(mSatelliteController, times(1)).onSatelliteEntitlementStatusUpdated(eq(SUB_ID),
-                eq(false), eq(EMPTY_PLMN_LIST), eq(EMPTY_PLMN_LIST),
-                eq(EMPTY_PLMN_DATA_PLAN_LIST), eq(EMPTY_PLMN_ALLOWED_SERVICES_LIST),
-                eq(EMPTY_PLMN_DATA_SERVICE_POLICY_LIST), eq(EMPTY_PLMN_VOICE_SERVICE_POLICY_LIST),
-                any());
+                eq(false), eq(EMPTY_PLMN_LIST), eq(EMPTY_PLMN_LIST), eq(EMPTY_PLMN_DATA_PLAN_LIST),
+                eq(EMPTY_PLMN_ALLOWED_SERVICES_LIST), eq(EMPTY_PLMN_DATA_SERVICE_POLICY_LIST),
+                eq(EMPTY_PLMN_VOICE_SERVICE_POLICY_LIST), anyList(), any());
     }
 
     @Test
@@ -993,9 +1030,10 @@ public class SatelliteEntitlementControllerTest extends TelephonyTestBase {
         assertNull(retryCountPerSub.get(SUB_ID));
         verify(mSatelliteController, times(1)).onSatelliteEntitlementStatusUpdated(eq(SUB_ID),
                 eq(false), eq(EMPTY_PLMN_LIST), eq(EMPTY_PLMN_LIST),
-                eq(EMPTY_PLMN_DATA_PLAN_LIST), eq(EMPTY_PLMN_ALLOWED_SERVICES_LIST),
+                eq(EMPTY_PLMN_DATA_PLAN_LIST),
+                eq(EMPTY_PLMN_ALLOWED_SERVICES_LIST),
                 eq(EMPTY_PLMN_DATA_SERVICE_POLICY_LIST),
-                eq(EMPTY_PLMN_VOICE_SERVICE_POLICY_LIST), any());
+                eq(EMPTY_PLMN_VOICE_SERVICE_POLICY_LIST), anyList(), any());
     }
 
     @Test
@@ -1026,7 +1064,7 @@ public class SatelliteEntitlementControllerTest extends TelephonyTestBase {
         verify(mSatelliteController).onSatelliteEntitlementStatusUpdated(eq(SUB_ID), eq(true),
                 eq(PLMN_ALLOWED_LIST), eq(PLMN_BARRED_LIST), eq(PLMN_DATA_PLAN_LIST),
                 eq(PLMN_ALLOWED_SERVICES_LIST), eq(PLMN_DATA_SERVICE_POLICY_LIST),
-                eq(PLMN_VOICE_SERVICE_POLICY_LIST), any());
+                eq(PLMN_VOICE_SERVICE_POLICY_LIST), anyList(), any());
     }
 
     @Test
@@ -1051,7 +1089,8 @@ public class SatelliteEntitlementControllerTest extends TelephonyTestBase {
         assertNotNull(exponentialBackoffPerSub.get(SUB_ID));
         // Verify don't call the onSatelliteEntitlementStatusUpdated.
         verify(mSatelliteController, never()).onSatelliteEntitlementStatusUpdated(anyInt(),
-                anyBoolean(), anyList(), anyList(), anyMap(), anyMap(), anyMap(), anyMap(), any());
+                anyBoolean(), anyList(), anyList(), anyMap(), anyMap(), anyMap(), anyMap(),
+                anyList(), any());
 
         // Verify the retry in progress.
         sendMessage(CMD_RETRY_QUERY_ENTITLEMENT, SUB_ID,
@@ -1061,7 +1100,8 @@ public class SatelliteEntitlementControllerTest extends TelephonyTestBase {
         assertEquals(1, retryCountPerSub.getOrDefault(SUB_ID, 0).intValue());
         // Verify don't call the onSatelliteEntitlementStatusUpdated.
         verify(mSatelliteController, never()).onSatelliteEntitlementStatusUpdated(anyInt(),
-                anyBoolean(), anyList(), anyList(), anyMap(), anyMap(), anyMap(), anyMap(), any());
+                anyBoolean(), anyList(), anyList(), anyMap(), anyMap(), anyMap(), anyMap(),
+                anyList(), any());
 
         // Received the 200 response, Verify call the onSatelliteEntitlementStatusUpdated.
         setIsQueryAvailableTrue();
@@ -1079,7 +1119,7 @@ public class SatelliteEntitlementControllerTest extends TelephonyTestBase {
         verify(mSatelliteController).onSatelliteEntitlementStatusUpdated(eq(SUB_ID), eq(true),
                 eq(PLMN_ALLOWED_LIST), eq(PLMN_BARRED_LIST), eq(PLMN_DATA_PLAN_LIST),
                 eq(PLMN_ALLOWED_SERVICES_LIST), eq(PLMN_DATA_SERVICE_POLICY_LIST),
-                eq(PLMN_VOICE_SERVICE_POLICY_LIST), any());
+                eq(PLMN_VOICE_SERVICE_POLICY_LIST), anyList(), any());
     }
 
     @Test
@@ -1099,11 +1139,10 @@ public class SatelliteEntitlementControllerTest extends TelephonyTestBase {
 
         // Verify call the onSatelliteEntitlementStatusUpdated - entitlement status false
         verify(mSatelliteEntitlementApi).checkEntitlementStatus();
-        verify(mSatelliteController).onSatelliteEntitlementStatusUpdated(anyInt(),
-                eq(false), eq(EMPTY_PLMN_LIST), eq(EMPTY_PLMN_LIST),
-                eq(EMPTY_PLMN_DATA_PLAN_LIST), eq(EMPTY_PLMN_ALLOWED_SERVICES_LIST),
-                eq(EMPTY_PLMN_DATA_SERVICE_POLICY_LIST), eq(EMPTY_PLMN_VOICE_SERVICE_POLICY_LIST),
-                any());
+        verify(mSatelliteController).onSatelliteEntitlementStatusUpdated(anyInt(), eq(false),
+                eq(EMPTY_PLMN_LIST), eq(EMPTY_PLMN_LIST), eq(EMPTY_PLMN_DATA_PLAN_LIST),
+                eq(EMPTY_PLMN_ALLOWED_SERVICES_LIST), eq(EMPTY_PLMN_DATA_SERVICE_POLICY_LIST),
+                eq(EMPTY_PLMN_VOICE_SERVICE_POLICY_LIST), anyList(), any());
 
         // Verify call the onSatelliteEntitlementStatusUpdated - entitlement status true
         mCarrierConfigBundle.putBoolean(
@@ -1112,11 +1151,10 @@ public class SatelliteEntitlementControllerTest extends TelephonyTestBase {
                 SatelliteConstants.SATELLITE_ENTITLEMENT_QUERY_TRIGGER_UNKNOWN);
         mTestableLooper.processAllMessages();
 
-        verify(mSatelliteController).onSatelliteEntitlementStatusUpdated(anyInt(),
-                eq(true), eq(EMPTY_PLMN_LIST), eq(EMPTY_PLMN_LIST),
-                eq(EMPTY_PLMN_DATA_PLAN_LIST), eq(EMPTY_PLMN_ALLOWED_SERVICES_LIST),
-                eq(EMPTY_PLMN_DATA_SERVICE_POLICY_LIST), eq(EMPTY_PLMN_VOICE_SERVICE_POLICY_LIST),
-                any());
+        verify(mSatelliteController).onSatelliteEntitlementStatusUpdated(anyInt(), eq(true),
+                eq(EMPTY_PLMN_LIST), eq(EMPTY_PLMN_LIST), eq(EMPTY_PLMN_DATA_PLAN_LIST),
+                eq(EMPTY_PLMN_ALLOWED_SERVICES_LIST), eq(EMPTY_PLMN_DATA_SERVICE_POLICY_LIST),
+                eq(EMPTY_PLMN_VOICE_SERVICE_POLICY_LIST), anyList(), any());
 
         // KEY_SATELLITE_ENTITLEMENT_SUPPORTED_BOOL changed from Support(entitlement status
         // enabled) to not support.
@@ -1133,10 +1171,10 @@ public class SatelliteEntitlementControllerTest extends TelephonyTestBase {
 
         // Verify call the onSatelliteEntitlementStatusUpdated - entitlement status true.
         verify(mSatelliteEntitlementApi, times(2)).checkEntitlementStatus();
-        verify(mSatelliteController).onSatelliteEntitlementStatusUpdated(anyInt(),
-                eq(true), eq(PLMN_ALLOWED_LIST), eq(PLMN_BARRED_LIST),
-                eq(PLMN_DATA_PLAN_LIST), eq(PLMN_ALLOWED_SERVICES_LIST), eq(PLMN_DATA_SERVICE_POLICY_LIST),
-                eq(PLMN_VOICE_SERVICE_POLICY_LIST), any());
+        verify(mSatelliteController).onSatelliteEntitlementStatusUpdated(anyInt(), eq(true),
+                eq(PLMN_ALLOWED_LIST), eq(PLMN_BARRED_LIST), eq(PLMN_DATA_PLAN_LIST),
+                eq(PLMN_ALLOWED_SERVICES_LIST), eq(PLMN_DATA_SERVICE_POLICY_LIST),
+                eq(PLMN_VOICE_SERVICE_POLICY_LIST), anyList(), any());
 
         // Verify not call the onSatelliteEntitlementStatusUpdated.
         clearInvocationsForMock();
@@ -1147,9 +1185,9 @@ public class SatelliteEntitlementControllerTest extends TelephonyTestBase {
         mTestableLooper.processAllMessages();
 
         verify(mSatelliteController, never()).onSatelliteEntitlementStatusUpdated(anyInt(),
-                eq(true), eq(EMPTY_PLMN_LIST), eq(EMPTY_PLMN_LIST),
-                eq(PLMN_DATA_PLAN_LIST), eq(PLMN_ALLOWED_SERVICES_LIST),
-                eq(PLMN_DATA_SERVICE_POLICY_LIST), eq(PLMN_VOICE_SERVICE_POLICY_LIST), any());
+                eq(true), eq(EMPTY_PLMN_LIST), eq(EMPTY_PLMN_LIST), eq(PLMN_DATA_PLAN_LIST),
+                eq(PLMN_ALLOWED_SERVICES_LIST), eq(PLMN_DATA_SERVICE_POLICY_LIST),
+                eq(PLMN_VOICE_SERVICE_POLICY_LIST), anyList(), any());
     }
 
     @Test
@@ -1169,17 +1207,27 @@ public class SatelliteEntitlementControllerTest extends TelephonyTestBase {
         mTestableLooper.processAllMessages();
 
         verify(mSatelliteEntitlementApi).checkEntitlementStatus();
-        verify(mSatelliteController).onSatelliteEntitlementStatusUpdated(anyInt(),
-                anyBoolean(), anyList(), anyList(), anyMap(), anyMap(), anyMap(), anyMap(), any());
+        verify(mSatelliteController).onSatelliteEntitlementStatusUpdated(anyInt(), anyBoolean(),
+                anyList(), anyList(), anyMap(), anyMap(), anyMap(), anyMap(), anyList(), any());
 
+        // Capture the refresh alarm listener registered with AlarmManager
+        ArgumentCaptor<AlarmManager.OnAlarmListener> alarmListenerCaptor =
+                ArgumentCaptor.forClass(AlarmManager.OnAlarmListener.class);
+        verify(mAlarmManager).set(
+                eq(AlarmManager.ELAPSED_REALTIME),
+                anyLong(),
+                eq("SatelliteEntitlementController_refresh_alarm_" + SUB_ID),
+                alarmListenerCaptor.capture(),
+                eq(mSatelliteEntitlementController));
         // After move to the refresh time, verify the query started and success.
-        setLastQueryTime(System.currentTimeMillis() - TimeUnit.DAYS.toMillis(1) - 1000);
-        mTestableLooper.moveTimeForward(TimeUnit.DAYS.toMillis(1));
+        setLastQueryTime(0L);
+        alarmListenerCaptor.getValue().onAlarm();
         mTestableLooper.processAllMessages();
 
         verify(mSatelliteEntitlementApi, times(2)).checkEntitlementStatus();
         verify(mSatelliteController, times(2)).onSatelliteEntitlementStatusUpdated(anyInt(),
-                anyBoolean(), anyList(), anyList(), anyMap(), anyMap(), anyMap(), anyMap(), any());
+                anyBoolean(), anyList(), anyList(), anyMap(), anyMap(), anyMap(), anyMap(),
+                anyList(), any());
     }
 
     @Test
@@ -1195,7 +1243,8 @@ public class SatelliteEntitlementControllerTest extends TelephonyTestBase {
 
         verify(mSatelliteEntitlementApi, never()).checkEntitlementStatus();
         verify(mSatelliteController, never()).onSatelliteEntitlementStatusUpdated(anyInt(),
-                anyBoolean(), anyList(), anyList(), anyMap(), anyMap(), anyMap(), anyMap(), any());
+                anyBoolean(), anyList(), anyList(), anyMap(), anyMap(), anyMap(), anyMap(),
+                anyList(), any());
 
         // Verify the query start and success after internet connected.
         setInternetConnected(true);
@@ -1212,7 +1261,7 @@ public class SatelliteEntitlementControllerTest extends TelephonyTestBase {
         verify(mSatelliteController).onSatelliteEntitlementStatusUpdated(eq(SUB_ID), eq(true),
                 eq(PLMN_ALLOWED_LIST), eq(PLMN_BARRED_LIST), eq(PLMN_DATA_PLAN_LIST),
                 eq(PLMN_ALLOWED_SERVICES_LIST), eq(PLMN_DATA_SERVICE_POLICY_LIST),
-                eq(PLMN_VOICE_SERVICE_POLICY_LIST), any());
+                eq(PLMN_VOICE_SERVICE_POLICY_LIST), anyList(), any());
     }
 
     @Test
@@ -1227,7 +1276,8 @@ public class SatelliteEntitlementControllerTest extends TelephonyTestBase {
         mTestableLooper.processAllMessages();
         verify(mSatelliteEntitlementApi).checkEntitlementStatus();
         verify(mSatelliteController, never()).onSatelliteEntitlementStatusUpdated(anyInt(),
-                anyBoolean(), anyList(), anyList(), anyMap(), anyMap(), anyMap(), anyMap(), any());
+                anyBoolean(), anyList(), anyList(), anyMap(), anyMap(), anyMap(), anyMap(),
+                anyList(), any());
 
         // Verify whether the second query has been triggered and whether
         // onSatelliteEntitlementStatusUpdated has been called after received the 500 error.
@@ -1236,11 +1286,10 @@ public class SatelliteEntitlementControllerTest extends TelephonyTestBase {
         mTestableLooper.moveTimeForward(TimeUnit.SECONDS.toMillis(1));
         mTestableLooper.processAllMessages();
         verify(mSatelliteEntitlementApi).checkEntitlementStatus();
-        verify(mSatelliteController).onSatelliteEntitlementStatusUpdated(eq(SUB_ID),
-                eq(false), eq(EMPTY_PLMN_LIST), eq(EMPTY_PLMN_LIST),
-                eq(EMPTY_PLMN_DATA_PLAN_LIST), eq(EMPTY_PLMN_ALLOWED_SERVICES_LIST),
-                eq(EMPTY_PLMN_DATA_SERVICE_POLICY_LIST), eq(EMPTY_PLMN_VOICE_SERVICE_POLICY_LIST),
-                any());
+        verify(mSatelliteController).onSatelliteEntitlementStatusUpdated(eq(SUB_ID), eq(false),
+                eq(EMPTY_PLMN_LIST), eq(EMPTY_PLMN_LIST), eq(EMPTY_PLMN_DATA_PLAN_LIST),
+                eq(EMPTY_PLMN_ALLOWED_SERVICES_LIST), eq(EMPTY_PLMN_DATA_SERVICE_POLICY_LIST),
+                eq(EMPTY_PLMN_VOICE_SERVICE_POLICY_LIST), anyList(), any());
     }
 
     @Test
@@ -1255,7 +1304,8 @@ public class SatelliteEntitlementControllerTest extends TelephonyTestBase {
         mTestableLooper.processAllMessages();
         verify(mSatelliteEntitlementApi).checkEntitlementStatus();
         verify(mSatelliteController, never()).onSatelliteEntitlementStatusUpdated(anyInt(),
-                anyBoolean(), anyList(), anyList(), anyMap(), anyMap(), anyMap(), anyMap(), any());
+                anyBoolean(), anyList(), anyList(), anyMap(), anyMap(), anyMap(), anyMap(),
+                anyList(), any());
 
         // Verify whether the second query was triggered and onSatelliteEntitlementStatusUpdated
         // was not called after received a 503 error without valid retry-after header.
@@ -1265,7 +1315,8 @@ public class SatelliteEntitlementControllerTest extends TelephonyTestBase {
         mTestableLooper.processAllMessages();
         verify(mSatelliteEntitlementApi).checkEntitlementStatus();
         verify(mSatelliteController, never()).onSatelliteEntitlementStatusUpdated(anyInt(),
-                anyBoolean(), anyList(), anyList(), anyMap(), anyMap(), anyMap(), anyMap(), any());
+                anyBoolean(), anyList(), anyList(), anyMap(), anyMap(), anyMap(), anyMap(),
+                anyList(), any());
 
         // Verify whether the third query was triggered and onSatelliteEntitlementStatusUpdated
         // was called after received a success case.
@@ -1281,7 +1332,7 @@ public class SatelliteEntitlementControllerTest extends TelephonyTestBase {
         verify(mSatelliteController).onSatelliteEntitlementStatusUpdated(eq(SUB_ID), eq(true),
                 eq(PLMN_ALLOWED_LIST), eq(PLMN_BARRED_LIST), eq(PLMN_DATA_PLAN_LIST),
                 eq(PLMN_ALLOWED_SERVICES_LIST), eq(PLMN_DATA_SERVICE_POLICY_LIST),
-                eq(PLMN_VOICE_SERVICE_POLICY_LIST), any());
+                eq(PLMN_VOICE_SERVICE_POLICY_LIST), anyList(), any());
     }
 
     @Test
@@ -1298,8 +1349,8 @@ public class SatelliteEntitlementControllerTest extends TelephonyTestBase {
                 SatelliteConstants.SATELLITE_ENTITLEMENT_QUERY_TRIGGER_UNKNOWN);
 
         verify(mSatelliteEntitlementApi).checkEntitlementStatus();
-        verify(mSatelliteController).onSatelliteEntitlementStatusUpdated(anyInt(),
-                anyBoolean(), anyList(), anyList(), anyMap(), anyMap(), anyMap(), anyMap(), any());
+        verify(mSatelliteController).onSatelliteEntitlementStatusUpdated(anyInt(), anyBoolean(),
+                anyList(), anyList(), anyMap(), anyMap(), anyMap(), anyMap(), anyList(), any());
 
         // SIM_REFRESH event occurred before expired the query refresh timer, verify the start
         // the query.
@@ -1311,7 +1362,7 @@ public class SatelliteEntitlementControllerTest extends TelephonyTestBase {
         verify(mSatelliteEntitlementApi, times(2)).checkEntitlementStatus();
         verify(mSatelliteController, times(2))
                 .onSatelliteEntitlementStatusUpdated(anyInt(), anyBoolean(), anyList(), anyList(),
-                        anyMap(), anyMap(), anyMap(), anyMap(), any());
+                        anyMap(), anyMap(), anyMap(), anyMap(), anyList(), any());
     }
 
     private void triggerCarrierConfigChanged() {
@@ -1428,6 +1479,141 @@ public class SatelliteEntitlementControllerTest extends TelephonyTestBase {
         verify(mMockSubscriptionManagerService, atLeastOnce()).getActiveSubIdList(true);
     }
 
+    @Test
+    public void testScheduleRefreshAlarm_AlarmSet() throws Exception {
+        setIsQueryAvailableTrue();
+        doReturn(mSatelliteEntitlementResult).when(
+                mSatelliteEntitlementApi).checkEntitlementStatus();
+        setSatelliteEntitlementResult(SATELLITE_ENTITLEMENT_STATUS_ENABLED, PLMN_ALLOWED_LIST,
+                PLMN_BARRED_LIST, PLMN_DATA_PLAN_LIST, PLMN_ALLOWED_SERVICES_LIST,
+                PLMN_DATA_SERVICE_POLICY_LIST, PLMN_VOICE_SERVICE_POLICY_LIST);
+
+        mSatelliteEntitlementController.handleCmdStartQueryEntitlement(
+                SatelliteConstants.SATELLITE_ENTITLEMENT_QUERY_TRIGGER_UNKNOWN);
+        mTestableLooper.processAllMessages();
+
+        verify(mAlarmManager).set(
+                eq(AlarmManager.ELAPSED_REALTIME),
+                anyLong(),
+                eq("SatelliteEntitlementController_refresh_alarm_" + SUB_ID),
+                any(AlarmManager.OnAlarmListener.class),
+                eq(mSatelliteEntitlementController));
+    }
+
+    @Test
+    public void testRefreshAlarm_OnAlarmFires_TriggersEntitlementQuery() throws Exception {
+        setIsQueryAvailableTrue();
+        doReturn(mSatelliteEntitlementResult).when(
+                mSatelliteEntitlementApi).checkEntitlementStatus();
+        setSatelliteEntitlementResult(SATELLITE_ENTITLEMENT_STATUS_ENABLED, PLMN_ALLOWED_LIST,
+                PLMN_BARRED_LIST, PLMN_DATA_PLAN_LIST, PLMN_ALLOWED_SERVICES_LIST,
+                PLMN_DATA_SERVICE_POLICY_LIST, PLMN_VOICE_SERVICE_POLICY_LIST);
+
+        mSatelliteEntitlementController.handleCmdStartQueryEntitlement(
+                SatelliteConstants.SATELLITE_ENTITLEMENT_QUERY_TRIGGER_UNKNOWN);
+        mTestableLooper.processAllMessages();
+
+        ArgumentCaptor<AlarmManager.OnAlarmListener> alarmListenerCaptor =
+                ArgumentCaptor.forClass(AlarmManager.OnAlarmListener.class);
+        verify(mAlarmManager).set(
+                eq(AlarmManager.ELAPSED_REALTIME),
+                anyLong(),
+                eq("SatelliteEntitlementController_refresh_alarm_" + SUB_ID),
+                alarmListenerCaptor.capture(),
+                eq(mSatelliteEntitlementController));
+
+        clearInvocations(mSatelliteEntitlementApi);
+
+        setLastQueryTime(0L);
+
+        // Trigger onAlarm and verify query is started with refresh timer trigger reason
+        alarmListenerCaptor.getValue().onAlarm();
+        mTestableLooper.processAllMessages();
+
+        verify(mSatelliteEntitlementApi).checkEntitlementStatus();
+    }
+
+    @Test
+    public void testCancelRefreshAlarm_OnResetState() throws Exception {
+        setIsQueryAvailableTrue();
+        doReturn(mSatelliteEntitlementResult).when(
+                mSatelliteEntitlementApi).checkEntitlementStatus();
+        setSatelliteEntitlementResult(SATELLITE_ENTITLEMENT_STATUS_ENABLED, PLMN_ALLOWED_LIST,
+                PLMN_BARRED_LIST, PLMN_DATA_PLAN_LIST, PLMN_ALLOWED_SERVICES_LIST,
+                PLMN_DATA_SERVICE_POLICY_LIST, PLMN_VOICE_SERVICE_POLICY_LIST);
+
+        mSatelliteEntitlementController.handleCmdStartQueryEntitlement(
+                SatelliteConstants.SATELLITE_ENTITLEMENT_QUERY_TRIGGER_UNKNOWN);
+        mTestableLooper.processAllMessages();
+
+        ArgumentCaptor<AlarmManager.OnAlarmListener> alarmListenerCaptor =
+                ArgumentCaptor.forClass(AlarmManager.OnAlarmListener.class);
+        verify(mAlarmManager).set(
+                eq(AlarmManager.ELAPSED_REALTIME),
+                anyLong(),
+                eq("SatelliteEntitlementController_refresh_alarm_" + SUB_ID),
+                alarmListenerCaptor.capture(),
+                eq(mSatelliteEntitlementController));
+
+        mSatelliteEntitlementController.resetSatelliteEntitlementRestrictedReason(SUB_ID);
+        mTestableLooper.processAllMessages();
+
+        verify(mAlarmManager).cancel(eq(alarmListenerCaptor.getValue()));
+    }
+
+    @Test
+    public void testReceiverRegistration_isDeferredAsync() throws Exception {
+        Context mockContext = spy(new TestContext());
+        doReturn(Context.TELEPHONY_SERVICE).when(mockContext).getSystemServiceName(
+                TelephonyManager.class);
+        doReturn(mTelephonyManager).when(mockContext).getSystemService(Context.TELEPHONY_SERVICE);
+        doReturn(Context.CARRIER_CONFIG_SERVICE).when(mockContext).getSystemServiceName(
+                CarrierConfigManager.class);
+        doReturn(mCarrierConfigManager).when(mockContext).getSystemService(
+                Context.CARRIER_CONFIG_SERVICE);
+        doReturn(Context.CONNECTIVITY_SERVICE).when(mockContext).getSystemServiceName(
+                ConnectivityManager.class);
+        doReturn(mConnectivityManager).when(mockContext).getSystemService(
+                Context.CONNECTIVITY_SERVICE);
+        doReturn(Context.ALARM_SERVICE).when(mockContext).getSystemServiceName(
+                AlarmManager.class);
+        doReturn(mAlarmManager).when(mockContext).getSystemService(Context.ALARM_SERVICE);
+
+        TestSatelliteEntitlementController controller =
+                new TestSatelliteEntitlementController(
+                        mockContext,
+                        mTestableLooper.getLooper(),
+                        mSatelliteEntitlementApi,
+                        mMockFeatureFlags);
+
+        // Before processing looper messages, registerReceiver should not have been called yet
+        verify(mockContext, never()).registerReceiver(
+                any(BroadcastReceiver.class), any(IntentFilter.class), any(), any(), anyInt());
+
+        // Process looper messages to execute the deferred registration
+        mTestableLooper.processAllMessages();
+
+        ArgumentCaptor<BroadcastReceiver> receiverCaptor =
+                ArgumentCaptor.forClass(BroadcastReceiver.class);
+        ArgumentCaptor<IntentFilter> filterCaptor =
+                ArgumentCaptor.forClass(IntentFilter.class);
+
+        verify(mockContext).registerReceiver(
+                receiverCaptor.capture(),
+                filterCaptor.capture(),
+                eq(null),
+                any(Handler.class),
+                eq(Context.RECEIVER_NOT_EXPORTED));
+
+        assertNotNull(receiverCaptor.getValue());
+        assertEquals(1, filterCaptor.getValue().countActions());
+        assertTrue(filterCaptor.getValue().hasAction(Intent.ACTION_AIRPLANE_MODE_CHANGED));
+
+        controller.removeCallbacksAndMessages(null);
+    }
+
+
+
     private void setInternetConnected(boolean connected) {
         NetworkCapabilities networkCapabilities = new NetworkCapabilities.Builder().build();
 
@@ -1476,28 +1662,17 @@ public class SatelliteEntitlementControllerTest extends TelephonyTestBase {
     }
 
     private void set503RetryAfterResponse() throws Exception {
-        when(mSatelliteEntitlementApi.checkEntitlementStatus()).thenAnswer(
-                new Answer() {
-                    @Override
-                    public Object answer(InvocationOnMock invocation) throws Throwable {
-                        throw new ServiceEntitlementException(
-                                ERROR_HTTP_STATUS_NOT_SUCCESS, 503, "1", "503 occurred");
-                    }
-                }
-        );
+        doAnswer(invocation -> {
+            throw new ServiceEntitlementException(
+                    ERROR_HTTP_STATUS_NOT_SUCCESS, 503, "1", "503 occurred");
+        }).when(mSatelliteEntitlementApi).checkEntitlementStatus();
     }
 
     private void setErrorResponse(int errorCode) throws Exception {
-        when(mSatelliteEntitlementApi.checkEntitlementStatus()).thenAnswer(
-                new Answer() {
-                    @Override
-                    public Object answer(InvocationOnMock invocation) throws Throwable {
-                        throw new ServiceEntitlementException(
-                                ERROR_HTTP_STATUS_NOT_SUCCESS, errorCode, "",
-                                errorCode + " occurred");
-                    }
-                }
-        );
+        doAnswer(invocation -> {
+            throw new ServiceEntitlementException(
+                    ERROR_HTTP_STATUS_NOT_SUCCESS, errorCode, "", errorCode + " occurred");
+        }).when(mSatelliteEntitlementApi).checkEntitlementStatus();
     }
 
     private void sendMessage(int what, int subId, int triggerEvent) {
@@ -1509,6 +1684,17 @@ public class SatelliteEntitlementControllerTest extends TelephonyTestBase {
         Field field = SatelliteEntitlementController.class.getDeclaredField(originalObjectName);
         field.setAccessible(true);
         return field.get(mSatelliteEntitlementController);
+    }
+
+    private void flushLooper(Looper looper) {
+        Handler handler = new Handler(looper);
+        CountDownLatch latch = new CountDownLatch(1);
+        handler.post(latch::countDown);
+        try {
+            latch.await(5, TimeUnit.SECONDS);
+        } catch (InterruptedException e) {
+            // ignore
+        }
     }
 
     public static class TestSatelliteEntitlementController extends SatelliteEntitlementController {

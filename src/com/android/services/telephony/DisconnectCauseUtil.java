@@ -104,8 +104,12 @@ public class DisconnectCauseUtil {
     public static DisconnectCause toTelecomDisconnectCause(
             int telephonyDisconnectCause, int telephonyPreciseDisconnectCause, String reason,
             int phoneId, ImsReasonInfo imsReasonInfo, FlagsAdapter featureFlags) {
-        return toTelecomDisconnectCause(telephonyDisconnectCause, telephonyPreciseDisconnectCause,
-                reason, phoneId, imsReasonInfo, getCarrierConfigBundle(phoneId), featureFlags,
+        return toTelecomDisconnectCause(
+                PhoneGlobals.getInstance(),
+                telephonyDisconnectCause, telephonyPreciseDisconnectCause,
+                reason, phoneId, imsReasonInfo,
+                getCarrierConfigBundle(PhoneGlobals.getInstance(), phoneId),
+                featureFlags,
                 false);
     }
 
@@ -123,8 +127,12 @@ public class DisconnectCauseUtil {
             int telephonyDisconnectCause, int telephonyPreciseDisconnectCause, String reason,
             int phoneId, ImsReasonInfo imsReasonInfo, FlagsAdapter featureFlags,
             boolean shouldTreatAsEmergency) {
-        return toTelecomDisconnectCause(telephonyDisconnectCause, telephonyPreciseDisconnectCause,
-                reason, phoneId, imsReasonInfo, getCarrierConfigBundle(phoneId), featureFlags,
+        return toTelecomDisconnectCause(
+                PhoneGlobals.getInstance(),
+                telephonyDisconnectCause, telephonyPreciseDisconnectCause,
+                reason, phoneId, imsReasonInfo,
+                getCarrierConfigBundle(PhoneGlobals.getInstance(), phoneId),
+                featureFlags,
                 shouldTreatAsEmergency);
     }
 
@@ -136,20 +144,19 @@ public class DisconnectCauseUtil {
      */
     @VisibleForTesting
     static DisconnectCause toTelecomDisconnectCause(
+            Context context,
             int telephonyDisconnectCause, int telephonyPreciseDisconnectCause, String reason,
             int phoneId, ImsReasonInfo imsReasonInfo, PersistableBundle carrierConfig,
             FlagsAdapter featureFlags, boolean shouldTreatAsEmergency) {
-        Context context = PhoneGlobals.getInstance();
-
         return new DisconnectCause.Builder(
-                toTelecomDisconnectCauseCode(telephonyDisconnectCause, carrierConfig))
+                toTelecomDisconnectCauseCode(telephonyDisconnectCause, carrierConfig, featureFlags))
                 .setLabel(toTelecomDisconnectCauseLabel(context, telephonyDisconnectCause,
                         telephonyPreciseDisconnectCause, carrierConfig, featureFlags))
                 .setDescription(toTelecomDisconnectCauseDescription(
                         context, telephonyDisconnectCause, phoneId, shouldTreatAsEmergency,
                         carrierConfig))
                 .setReason(toTelecomDisconnectReason(
-                        context, telephonyDisconnectCause, reason, phoneId))
+                        context, telephonyDisconnectCause, reason, phoneId, featureFlags))
                 .setTone(toTelecomDisconnectCauseTone(
                         telephonyDisconnectCause, carrierConfig, featureFlags))
                 .setTelephonyDisconnectCause(telephonyDisconnectCause)
@@ -164,7 +171,9 @@ public class DisconnectCauseUtil {
      * @return The disconnect code as defined in {@link android.telecom.DisconnectCause}.
      */
     private static /*@DisconnectCause.DisconnectCauseCode*/ int toTelecomDisconnectCauseCode(
-            int telephonyDisconnectCause, PersistableBundle carrierConfig) {
+            int telephonyDisconnectCause,
+            PersistableBundle carrierConfig,
+            FlagsAdapter featureFlags) {
 
         // special case: some carriers determine what disconnect causes play the BUSY tone.
         // hence, must adjust the disconnectCause CODE to match the tone.
@@ -188,6 +197,16 @@ public class DisconnectCauseUtil {
 
             case android.telephony.DisconnectCause.INCOMING_MISSED:
                 return DisconnectCause.MISSED;
+
+            case android.telephony.DisconnectCause.UNWANTED:
+                if (android.telecom.flags.Flags.unwantedCallIndication()
+                        && featureFlags.unwantedCallIndication()) {
+                    return DisconnectCause.MISSED;
+                }
+                Log.w("DisconnectCauseUtil.toTelecomDisconnectCauseCode",
+                        "Unrecognized Telephony DisconnectCause "
+                        + telephonyDisconnectCause + " (flag disabled)");
+                return DisconnectCause.UNKNOWN;
 
             case android.telephony.DisconnectCause.INCOMING_REJECTED:
                 return DisconnectCause.REJECTED;
@@ -293,6 +312,9 @@ public class DisconnectCauseUtil {
     private static CharSequence toTelecomDisconnectCauseLabel(
             Context context, int telephonyDisconnectCause, int telephonyPreciseDisconnectCause,
             PersistableBundle carrierConfig, FlagsAdapter featureFlags) {
+        if (context == null) {
+            return "";
+        }
         CharSequence label;
 
         if (telephonyPreciseDisconnectCause != CallFailCause.NOT_VALID) {
@@ -899,7 +921,7 @@ public class DisconnectCauseUtil {
      * @return The disconnect reason.
      */
     private static String toTelecomDisconnectReason(Context context, int telephonyDisconnectCause,
-            String reason, int phoneId) {
+            String reason, int phoneId, FlagsAdapter featureFlags) {
 
         if (context == null) {
             return "";
@@ -919,6 +941,12 @@ public class DisconnectCauseUtil {
                 return DisconnectCause.REASON_IMS_ACCESS_BLOCKED;
             case android.telephony.DisconnectCause.OUTGOING_EMERGENCY_CALL_PLACED:
                 return DisconnectCause.REASON_EMERGENCY_CALL_PLACED;
+            case android.telephony.DisconnectCause.UNWANTED:
+                if (android.telecom.flags.Flags.unwantedCallIndication()
+                        && featureFlags.unwantedCallIndication()) {
+                    return android.telecom.DisconnectCause.REASON_UNWANTED;
+                }
+                break;
             case android.telephony.DisconnectCause.SATELLITE_ENABLED:
                 return reason;
         }
@@ -1026,17 +1054,21 @@ public class DisconnectCauseUtil {
         return false;
     }
 
-    private static PersistableBundle getCarrierConfigBundle(int phoneId) {
-        Phone phone = PhoneFactory.getPhone(phoneId);
-        PersistableBundle config;
-
-        if (phone != null) {
-            config = PhoneGlobals.getInstance().getCarrierConfigForSubId(phone.getSubId());
-        } else {
-            config = PhoneGlobals.getInstance().getCarrierConfig();
+    private static PersistableBundle getCarrierConfigBundle(Context context, int phoneId) {
+        if (context == null) {
+            return new PersistableBundle();
         }
-
-        return config;
+        Phone phone = PhoneFactory.getPhone(phoneId);
+        PersistableBundle config = null;
+        CarrierConfigManager ccm = context.getSystemService(CarrierConfigManager.class);
+        if (ccm != null) {
+            if (phone != null) {
+                config = ccm.getConfigForSubId(phone.getSubId());
+            } else {
+                config = ccm.getConfig();
+            }
+        }
+        return config != null ? config : new PersistableBundle();
     }
 
     /**

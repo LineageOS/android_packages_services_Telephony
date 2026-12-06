@@ -20,6 +20,8 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.Dialog;
 import android.app.DialogFragment;
+import android.app.FragmentManager;
+import android.app.FragmentTransaction;
 import android.content.DialogInterface;
 import android.os.Bundle;
 import android.view.WindowManager;
@@ -58,6 +60,47 @@ public class FdnErrorDialogFragment extends DialogFragment {
     static final int DIALOG_ID_INVALID_PIN2_ENTRY = 15;
     static final int DIALOG_ID_FDN_FAILED_ERROR = 16;
     static final int DIALOG_ID_PIN2_ALREADY_BLOCKED = 17;
+
+    /**
+     * Shows the FDN error dialog, replacing any existing instance.
+     *
+     * @param fragmentManager The fragment manager to use.
+     * @param dialogId The ID of the dialog to show.
+     * @param errorId The resource ID of the error message.
+     * @param attemptsRemaining The number of attempts remaining.
+     */
+    static void show(FragmentManager fragmentManager, int dialogId, int errorId,
+            int attemptsRemaining) {
+        FragmentTransaction transaction = fragmentManager.beginTransaction();
+        FdnErrorDialogFragment dialogFragment = (FdnErrorDialogFragment) fragmentManager
+                .findFragmentByTag(TAG_PIN2_LOCKED_DIALOG);
+        if (dialogFragment != null) {
+            transaction.remove(dialogFragment);
+        }
+        dialogFragment = new FdnErrorDialogFragment();
+        Bundle args = new Bundle();
+        args.putInt(KEY_DIALOG_ID, dialogId);
+        args.putInt(KEY_ERROR_MSG, errorId);
+        args.putInt(KEY_ATTEMPTS_REMAINING, attemptsRemaining);
+        dialogFragment.setArguments(args);
+        transaction.add(dialogFragment, TAG_PIN2_LOCKED_DIALOG);
+        // Using commitAllowingStateLoss() is acceptable here because this dialog
+        // displays transient error information. Losing the dialog's state upon
+        // activity state loss (e.g., during a configuration change) is
+        // preferable to crashing, as the error condition will likely be re-evaluated
+        // and the dialog re-shown if still relevant.
+        transaction.commitAllowingStateLoss();
+    }
+
+    /**
+     * Shows the FDN error dialog, replacing any existing instance.
+     *
+     * @param fragmentManager The fragment manager to use.
+     * @param dialogId The ID of the dialog to show.
+     */
+    static void show(FragmentManager fragmentManager, int dialogId) {
+        show(fragmentManager, dialogId, 0, 0);
+    }
 
     private Listener mListener;
     private int mId;

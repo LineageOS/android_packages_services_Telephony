@@ -34,6 +34,7 @@ import android.compat.annotation.EnabledAfter;
 import android.content.ContentProvider;
 import android.content.ContentValues;
 import android.content.Context;
+import android.content.UriMatcher;
 import android.database.Cursor;
 import android.database.MatrixCursor;
 import android.database.MatrixCursor.RowBuilder;
@@ -65,6 +66,17 @@ public class ServiceStateProvider extends ContentProvider {
 
     public static final String AUTHORITY = ServiceStateTable.AUTHORITY;
     public static final Uri AUTHORITY_URI = Uri.parse("content://" + AUTHORITY);
+
+    private static final int MATCH_SERVICE_STATE = 1;
+    private static final int MATCH_SERVICE_STATE_SUB_ID = 2;
+    private static final int MATCH_SERVICE_STATE_SUB_ID_FIELD = 3;
+
+    private static final UriMatcher URI_MATCHER = new UriMatcher(UriMatcher.NO_MATCH);
+    static {
+        URI_MATCHER.addURI(AUTHORITY, null, MATCH_SERVICE_STATE);
+        URI_MATCHER.addURI(AUTHORITY, "*", MATCH_SERVICE_STATE_SUB_ID);
+        URI_MATCHER.addURI(AUTHORITY, "*/*", MATCH_SERVICE_STATE_SUB_ID_FIELD);
+    }
 
     /**
      * The current service state.
@@ -275,6 +287,8 @@ public class ServiceStateProvider extends ContentProvider {
         DUPLEX_MODE,
     };
 
+    private static final Set<String> ALL_COLUMNS_SET = Set.of(ALL_COLUMNS);
+
     /**
      * Columns that are exposed to public surface.
      * These are the columns accessible to apps target S+ and lack
@@ -333,7 +347,7 @@ public class ServiceStateProvider extends ContentProvider {
     public Uri insert(Uri uri, ContentValues values) {
         if (isPathPrefixMatch(uri, CONTENT_URI)) {
             // Parse the subId
-            int subId = 0;
+            int subId = SubscriptionManager.INVALID_SUBSCRIPTION_ID;
             try {
                 subId = Integer.parseInt(uri.getLastPathSegment());
             } catch (NumberFormatException e) {
@@ -383,6 +397,19 @@ public class ServiceStateProvider extends ContentProvider {
         throw new RuntimeException("Not supported");
     }
 
+    private int parseSubId(String subIdStr) {
+        try {
+            int subId = Integer.parseInt(subIdStr);
+            if (subId == SubscriptionManager.DEFAULT_SUBSCRIPTION_ID) {
+                return getDefaultSubId();
+            }
+            return subId;
+        } catch (NumberFormatException e) {
+            Log.e(TAG, "parseSubId: invalid subId in uri: " + subIdStr + ", using default.");
+            return getDefaultSubId();
+        }
+    }
+
     @Override
     public Cursor query(Uri uri, String[] projection, String selection, String[] selectionArgs,
             String sortOrder) {
@@ -391,18 +418,26 @@ public class ServiceStateProvider extends ContentProvider {
         } else {
             // Parse the subId
             int subId = 0;
-            try {
-                subId = Integer.parseInt(uri.getLastPathSegment());
-            } catch (NumberFormatException e) {
-                Log.d(TAG, "query: no subId provided in uri, using default.");
-                subId = getDefaultSubId();
+            switch (URI_MATCHER.match(uri)) {
+                case MATCH_SERVICE_STATE:
+                    subId = getDefaultSubId();
+                    break;
+                case MATCH_SERVICE_STATE_SUB_ID_FIELD:
+                    String field = uri.getPathSegments().get(1);
+                    if (!ALL_COLUMNS_SET.contains(field)) {
+                        throw new IllegalArgumentException("Invalid field in URI: " + uri);
+                    }
+                    if (projection == null) {
+                        projection = new String[]{field};
+                    }
+                    // fall-through!
+                case MATCH_SERVICE_STATE_SUB_ID:
+                    subId = parseSubId(uri.getPathSegments().get(0));
+                    break;
+                default:
+                    throw new IllegalArgumentException("Invalid URI: " + uri);
             }
             Log.d(TAG, "subId=" + subId);
-
-            // handle DEFAULT_SUBSCRIPTION_ID
-            if (subId == SubscriptionManager.DEFAULT_SUBSCRIPTION_ID) {
-                subId = getDefaultSubId();
-            }
 
             // Get the service state
             ServiceState unredactedServiceState = getServiceState(subId);

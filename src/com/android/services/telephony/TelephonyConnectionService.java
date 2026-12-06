@@ -62,6 +62,7 @@ import android.telephony.NetworkRegistrationInfo;
 import android.telephony.PhoneNumberUtils;
 import android.telephony.RadioAccessFamily;
 import android.telephony.ServiceState;
+import android.telephony.SubscriptionInfo;
 import android.telephony.SubscriptionManager;
 import android.telephony.TelephonyManager;
 import android.telephony.emergency.EmergencyNumber;
@@ -72,7 +73,9 @@ import android.util.Pair;
 import android.view.WindowManager;
 import android.widget.Toast;
 
+import com.android.ims.ImsCall;
 import com.android.internal.annotations.VisibleForTesting;
+import com.android.phone.Constants;
 import com.android.internal.telephony.Call;
 import com.android.internal.telephony.CallFailCause;
 import com.android.internal.telephony.CallStateException;
@@ -83,6 +86,7 @@ import com.android.internal.telephony.Phone;
 import com.android.internal.telephony.PhoneConstants;
 import com.android.internal.telephony.PhoneFactory;
 import com.android.internal.telephony.RIL;
+import com.android.internal.telephony.RadioInterfaceCapabilityController;
 import com.android.internal.telephony.d2d.Communicator;
 import com.android.internal.telephony.data.PhoneSwitcher;
 import com.android.internal.telephony.domainselection.DomainSelectionConnection;
@@ -90,10 +94,13 @@ import com.android.internal.telephony.domainselection.DomainSelectionResolver;
 import com.android.internal.telephony.domainselection.EmergencyCallDomainSelectionConnection;
 import com.android.internal.telephony.domainselection.NormalCallDomainSelectionConnection;
 import com.android.internal.telephony.emergency.EmergencyStateTracker;
+import com.android.internal.telephony.emergency.Enable2gHelper;
+import com.android.internal.telephony.emergency.Enable2gStateListener;
 import com.android.internal.telephony.emergency.RadioOnHelper;
 import com.android.internal.telephony.emergency.RadioOnStateListener;
 import com.android.internal.telephony.flags.FeatureFlags;
 import com.android.internal.telephony.flags.FeatureFlagsImpl;
+import com.android.internal.telephony.flags.Flags;
 import com.android.internal.telephony.imsphone.ImsExternalCallTracker;
 import com.android.internal.telephony.imsphone.ImsPhone;
 import com.android.internal.telephony.imsphone.ImsPhoneConnection;
@@ -126,7 +133,10 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
+import java.util.function.Function;
+import java.util.function.ToIntFunction;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import javax.annotation.Nullable;
@@ -143,6 +153,10 @@ public class TelephonyConnectionService extends ConnectionService {
     // Timeout to start dynamic routing of normal routing emergency numbers.
     @VisibleForTesting
     public static final int TIMEOUT_TO_DYNAMIC_ROUTING_MS = 10000;
+
+    // This delay is to allow the modem time to apply the changes to the new allowed network
+    // configuration.
+    private static final int MODEM_RECONFIG_DELAY_MS = 2000;
 
     // Timeout before we terminate the outgoing DSDA call if HOLD did not complete in time on the
     // existing call.
@@ -253,6 +267,7 @@ public class TelephonyConnectionService extends ConnectionService {
 
     private ComponentName mExpectedComponentName = null;
     private RadioOnHelper mRadioOnHelper;
+    private Enable2gHelper mEnable2gHelper;
     private EmergencyTonePlayer mEmergencyTonePlayer;
     private HoldTracker mHoldTracker;
     private boolean mIsTtyEnabled;
@@ -294,6 +309,8 @@ public class TelephonyConnectionService extends ConnectionService {
         public boolean isLocked = false;
         // Is the emergency number associated with the slot
         public boolean hasDialedEmergencyNumber = false;
+        // Is the slot's subscription data only (private network)
+        public boolean isDataOnly = false;
         //SimState.
         public int simState;
 
@@ -320,6 +337,7 @@ public class TelephonyConnectionService extends ConnectionService {
         int getDefaultDataPhoneId();
         int getSimStateForSlotIdx(int slotId);
         int getPhoneId(int subId);
+        @Nullable SubscriptionInfo getActiveSubscriptionInfo(int subId);
     }
 
     private SubscriptionManagerProxy mSubscriptionManagerProxy = new SubscriptionManagerProxy() {
@@ -341,6 +359,14 @@ public class TelephonyConnectionService extends ConnectionService {
         @Override
         public int getPhoneId(int subId) {
             return SubscriptionManager.getPhoneId(subId);
+        }
+
+        @Override
+        public SubscriptionInfo getActiveSubscriptionInfo(int subId) {
+            SubscriptionManager subscriptionManager =
+                    getSystemService(SubscriptionManager.class);
+            return subscriptionManager == null
+                    ? null : subscriptionManager.getActiveSubscriptionInfo(subId);
         }
 
     };
@@ -365,6 +391,12 @@ public class TelephonyConnectionService extends ConnectionService {
          * configuration. Returns 1 for DSDS, 2 for DSDA.
          */
         int getMaxNumberOfSimultaneouslyActiveSims();
+
+        /**
+         * Returns the ISO-3166-1 alpha-2 country code equivalent of the MCC (Mobile Country Code)
+         * of the current registered operator or the cell nearby, if available.
+         */
+        String getNetworkCountryIso(int phoneId);
     }
 
     private TelephonyManagerProxy mTelephonyManagerProxy;
@@ -417,6 +449,11 @@ public class TelephonyConnectionService extends ConnectionService {
             } catch (IllegalStateException ise) {
                 return false;
             }
+        }
+
+        @Override
+        public String getNetworkCountryIso(int phoneId) {
+            return mTelephonyManager.getNetworkCountryIso(phoneId);
         }
     }
 
@@ -1068,6 +1105,12 @@ public class TelephonyConnectionService extends ConnectionService {
                     new DisconnectCause(DisconnectCause.ERROR, "IMPL_RETURNED_NULL_CONNECTION"),
                     request.getAccountHandle());
         }
+        if (connection instanceof TelephonyConnection) {
+            int telemetryId = getTelemetryId(request);
+            if (telemetryId != -1) {
+                ((TelephonyConnection) connection).setTelecomTelemetryId(telemetryId);
+            }
+        }
 
         final Phone phone = getPhoneForAccount(request.getAccountHandle(),
                 false /* isEmergencyCall*/, null /* not an emergency call */);
@@ -1095,6 +1138,12 @@ public class TelephonyConnectionService extends ConnectionService {
             return Conference.createFailedConference(
                     new DisconnectCause(DisconnectCause.ERROR, "IMPL_RETURNED_NULL_CONNECTION"),
                     request.getAccountHandle());
+        }
+        if (connection instanceof TelephonyConnection) {
+            int telemetryId = getTelemetryId(request);
+            if (telemetryId != -1) {
+                ((TelephonyConnection) connection).setTelecomTelemetryId(telemetryId);
+            }
         }
 
         final Phone phone = getPhoneForAccount(request.getAccountHandle(),
@@ -1128,7 +1177,7 @@ public class TelephonyConnectionService extends ConnectionService {
         Log.i(this, "onCreateOutgoingConnection, request: " + request);
 
         Uri handle = request.getAddress();
-        boolean isAdhocConference = request.isAdhocConferenceCall();
+        final boolean isAdhocConference = request.isAdhocConferenceCall();
 
         if (!isAdhocConference && handle == null) {
             Log.d(this, "onCreateOutgoingConnection, handle is null");
@@ -1184,6 +1233,17 @@ public class TelephonyConnectionService extends ConnectionService {
 
             final Phone phone = getPhoneForAccount(request.getAccountHandle(),
                     false /* isEmergencyCall*/, null /* not an emergency call */);
+            // Prevent adding more participants via in-call MMI merge command ("3")
+            // if the conference is already at its maximum capacity.
+            if (mFeatureFlags.limitConferenceSizeViaMmi()
+                    && phone != null
+                    && isInCallMergeCommand(phone, number)
+                    && isConferenceFull(phone)) {
+                return Connection.createFailedConnection(
+                        mDisconnectCauseFactory.toTelecomDisconnectCause(
+                                android.telephony.DisconnectCause.MAXIMUM_NUMBER_OF_CALLS_REACHED,
+                                "Conference is full", phone.getPhoneId()));
+            }
             if (phone != null && CDMA_ACTIVATION_CODE_REGEX_PATTERN.matcher(number).matches()) {
                 // Obtain the configuration for the outgoing phone's SIM. If the outgoing number
                 // matches the *228 regex pattern, fail the call. This number is used for OTASP, and
@@ -1239,12 +1299,12 @@ public class TelephonyConnectionService extends ConnectionService {
         final Phone phone = getPhoneForAccount(request.getAccountHandle(), isEmergencyNumber,
                 /* Note: when not an emergency, handle can be null for unknown callers */
                 handle == null ? null : handle.getSchemeSpecificPart());
-        ImsPhone imsPhone = phone != null ? (ImsPhone) phone.getImsPhone() : null;
 
-        boolean needToTurnOffSatellite = shouldExitSatelliteModeForEmergencyCall(isEmergencyNumber);
+        final boolean needToTurnOffSatellite = shouldExitSatelliteModeForEmergencyCall(
+                isEmergencyNumber);
 
         boolean isPhoneWifiCallingEnabled = phone != null && phone.isWifiCallingEnabled();
-        boolean needToTurnOnRadio = (isEmergencyNumber && (!isRadioOn() || isAirplaneModeOn))
+        final boolean needToTurnOnRadio = (isEmergencyNumber && (!isRadioOn() || isAirplaneModeOn))
                 || (isRadioPowerDownOnBluetooth() && !isPhoneWifiCallingEnabled);
 
         if (mSatelliteController.isSatelliteEnabledOrBeingEnabled()) {
@@ -1264,16 +1324,63 @@ public class TelephonyConnectionService extends ConnectionService {
             }
         }
 
+        boolean needToEnable2g = isEmergencyNumber && shouldEnable2gForEmergency(phone);
+        if (needToEnable2g) {
+            final Connection resultConnection = getTelephonyConnection(request, numberToDial, true,
+                    handle, phone);
+            if (mEnable2gHelper == null) {
+                mEnable2gHelper = new Enable2gHelper();
+            }
+            final Uri resultHandle = handle;
+            mEnable2gHelper.triggerEnable2gAndListen(phone, new Enable2gStateListener.Callback() {
+                @Override
+                public void onComplete(boolean isSuccess) {
+                    // Log success or failure
+                    if (!isSuccess) {
+                        Log.w(LOG_TAG, "Failed to enable 2G for emergency call");
+                    }
+                    // Make sure the Call has not already been canceled by the user.
+                    if (resultConnection.getState() == Connection.STATE_DISCONNECTED) {
+                        Log.i(this, "Call disconnected before enable 2G for the outgoing call. "
+                                    + "Skipping call placement.");
+                        return;
+                    }
+                    // Proceed with the call regardless of success/failure to ensure emergency
+                    // attempt
+                    onCreateOutgoingConnection(resultConnection, request, phone, isEmergencyNumber,
+                            isTestEmergencyNumber, numberToDial, resultHandle, needToTurnOnRadio,
+                            needToTurnOffSatellite, isAdhocConference, numberToDial);
+                }
+            }, MODEM_RECONFIG_DELAY_MS);
+            return resultConnection;
+        }
+        return onCreateOutgoingConnection(null, request, phone, isEmergencyNumber,
+                isTestEmergencyNumber, numberToDial, handle, needToTurnOnRadio,
+                needToTurnOffSatellite, isAdhocConference, number);
+    }
+
+    @VisibleForTesting
+    public Enable2gHelper getEnable2gHelper() {
+        return mEnable2gHelper;
+    }
+
+    private Connection onCreateOutgoingConnection(final Connection connection,
+                                                  final ConnectionRequest request, Phone phone,
+                                                  boolean isEmergencyNumber,
+                                                  boolean isTestEmergencyNumber,
+                                                  String numberToDial, Uri handle,
+                                                  boolean needToTurnOnRadio,
+                                                  boolean needToTurnOffSatellite,
+                                                  boolean isAdhocConference, String number) {
         if (mDomainSelectionResolver.isDomainSelectionSupported()) {
             // Normal routing emergency number shall be handled by normal call domain selector.
             int routing = (isEmergencyNumber)
                     ? getEmergencyCallRouting(phone, number, needToTurnOnRadio)
                     : EmergencyNumber.EMERGENCY_CALL_ROUTING_UNKNOWN;
             if (isEmergencyNumber && routing != EmergencyNumber.EMERGENCY_CALL_ROUTING_NORMAL) {
-                final Connection resultConnection =
-                        placeEmergencyConnection(phone,
-                                request, numberToDial, isTestEmergencyNumber,
-                                handle, needToTurnOnRadio, routing);
+                final Connection resultConnection = placeEmergencyConnection(connection, phone,
+                        request, numberToDial, isTestEmergencyNumber, handle, needToTurnOnRadio,
+                        routing);
                 if (resultConnection != null) return resultConnection;
             }
         }
@@ -1281,8 +1388,9 @@ public class TelephonyConnectionService extends ConnectionService {
         if (needToTurnOnRadio || needToTurnOffSatellite) {
             final Uri resultHandle = handle;
             final int originalPhoneType = (phone == null) ? PHONE_TYPE_GSM : phone.getPhoneType();
-            final Connection resultConnection = getTelephonyConnection(request, numberToDial,
-                    isEmergencyNumber, resultHandle, phone);
+            final Connection resultConnection = connection == null ? getTelephonyConnection(request,
+                    numberToDial, isEmergencyNumber, resultHandle, phone) : connection;
+
             if (mRadioOnHelper == null) {
                 mRadioOnHelper = new RadioOnHelper(this);
             }
@@ -1315,6 +1423,14 @@ public class TelephonyConnectionService extends ConnectionService {
 
                 @Override
                 public boolean isOkToCall(Phone phone, int serviceState, boolean imsVoiceCapable) {
+                    if (mFeatureFlags.preventRadioOnWhenApmOn()) {
+                        if (resultConnection != null
+                                && resultConnection.getState()
+                                        == Connection.STATE_DISCONNECTED) {
+                            // Dialing is discarded.
+                            return true;
+                        }
+                    }
                     // HAL 1.4 introduced a new variant of dial for emergency calls, which includes
                     // an isTesting parameter. For HAL 1.4+, do not wait for IN_SERVICE, this will
                     // be handled at the RIL/vendor level by emergencyDial(...).
@@ -1322,10 +1438,13 @@ public class TelephonyConnectionService extends ConnectionService {
                             && phone.getHalVersion(HAL_SERVICE_VOICE)
                             .less(RIL.RADIO_HAL_VERSION_1_4);
                     if (mDomainSelectionResolver.isDomainSelectionSupported()) {
-                        if (resultConnection != null
-                                && resultConnection.getState() == Connection.STATE_DISCONNECTED) {
-                            // Dialing is discarded.
-                            return true;
+                        if (!mFeatureFlags.preventRadioOnWhenApmOn()) {
+                            if (resultConnection != null
+                                    && resultConnection.getState()
+                                            == Connection.STATE_DISCONNECTED) {
+                                // Dialing is discarded.
+                                return true;
+                            }
                         }
                         if (isEmergencyNumber && phone == phoneForEmergency) {
                             // Since the domain selection service is enabled,
@@ -1377,6 +1496,7 @@ public class TelephonyConnectionService extends ConnectionService {
                                         R.string.incall_error_cannot_add_call),
                                 "Add call restricted due to ongoing video call"));
             }
+            ImsPhone imsPhone = phone != null ? (ImsPhone) phone.getImsPhone() : null;
 
             if (!isEmergencyNumber) {
                 if ((isCallDisallowedDueToSatellite(phone)
@@ -1403,8 +1523,8 @@ public class TelephonyConnectionService extends ConnectionService {
                     return placeOutgoingConnection(request, resultConnection, phone);
                 }
             } else {
-                final Connection resultConnection = getTelephonyConnection(request, numberToDial,
-                        true, handle, phone);
+                final Connection resultConnection = connection == null ? getTelephonyConnection(
+                        request, numberToDial, true, handle, phone) : connection;
 
                 if (mDomainSelectionResolver.isDomainSelectionSupported()) {
                     if (resultConnection instanceof TelephonyConnection) {
@@ -1425,6 +1545,49 @@ public class TelephonyConnectionService extends ConnectionService {
                 return resultConnection;
             }
         }
+    }
+
+    private boolean shouldEnable2gForEmergency(Phone phone) {
+        if (!mFeatureFlags.key2gToggleEmergency()) {
+            return false;
+        }
+        if (phone == null) {
+            return false;
+        }
+        if (!RadioInterfaceCapabilityController.getInstance().getCapabilities().contains(
+                TelephonyManager.CAPABILITY_USES_ALLOWED_NETWORK_TYPES_BITMASK)) {
+            return false;
+        }
+
+        // Checking if 2G already enabled
+        long allowedNetworkTypes = phone.getAllowedNetworkTypes(
+                TelephonyManager.ALLOWED_NETWORK_TYPES_REASON_ENABLE_2G);
+        if ((allowedNetworkTypes & TelephonyManager.NETWORK_TYPE_BITMASK_GSM) != 0) {
+            return false;
+        }
+
+        String currentCountryIso = mTelephonyManagerProxy.getNetworkCountryIso(phone.getPhoneId());
+        if (TextUtils.isEmpty(currentCountryIso)) {
+            CarrierConfigManager carrierConfigManager = (CarrierConfigManager)
+                    phone.getContext().getSystemService(Context.CARRIER_CONFIG_SERVICE);
+            if (carrierConfigManager == null) {
+                return false;
+            }
+            final PersistableBundle bundle = carrierConfigManager.getConfigForSubId(
+                    phone.getSubId(), CarrierConfigManager.KEY_ENABLE_2G_FOR_EMERGENCY_CALL);
+            if (bundle == null) {
+                return false;
+            }
+            return bundle.getBoolean(CarrierConfigManager.KEY_ENABLE_2G_FOR_EMERGENCY_CALL);
+        }
+        String[] allowedCountries = getResources().getStringArray(
+                com.android.internal.R.array.config_enable_2g_for_emergency_call_countries);
+        for (String country : allowedCountries) {
+            if (country.equalsIgnoreCase(currentCountryIso)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private CompletableFuture<Void> checkAndHoldOrDisconnectCallsOnOtherSubsForEmergencyCall(
@@ -1515,8 +1678,11 @@ public class TelephonyConnectionService extends ConnectionService {
             Log.i(this, "Call disconnected before the outgoing call was placed. Skipping call "
                     + "placement.");
             if (isEmergencyNumber) {
-                if (mDomainSelectionResolver.isDomainSelectionSupported()
-                        && mDeviceState.isAirplaneModeOn(this)) {
+                boolean apmCheck = mFeatureFlags.preventRadioOnWhenApmOn()
+                        ? mDeviceState.isAirplaneModeOn(this)
+                        : (mDomainSelectionResolver.isDomainSelectionSupported()
+                                && mDeviceState.isAirplaneModeOn(this));
+                if (apmCheck) {
                     mIsEmergencyCallPending = false;
                     return;
                 }
@@ -1568,26 +1734,51 @@ public class TelephonyConnectionService extends ConnectionService {
         if (phone.getPhoneType() != originalPhoneType) {
             Connection repConnection = getTelephonyConnection(request, numberToDial,
                     isEmergencyNumber, handle, phone);
-            // If there was a failure, the resulting connection will not be a TelephonyConnection,
-            // so don't place the call, just return!
-            if (repConnection instanceof TelephonyConnection) {
-                placeOutgoingConnection((TelephonyConnection) repConnection, phone, request);
+            if (mFeatureFlags.addExistingConnectionBeforePlaceOutgoingConnection()) {
+                if (repConnection instanceof TelephonyConnection) {
+                    boolean noActiveSimCard = SubscriptionManagerService.getInstance()
+                            .getActiveSubInfoCount(phone.getContext().getOpPackageName(),
+                                    phone.getContext().getAttributionTag(),
+                                    true/*isForAllProfile*/) == 0;
+                    // If there's no active sim card and the device is in emergency mode,
+                    // use E account.
+                    addExistingConnection(mPhoneUtilsProxy.makePstnPhoneAccountHandleWithPrefix(
+                            phone, "", isEmergencyNumber && noActiveSimCard),
+                            repConnection);
+                    // Remove the old connection from Telecom after.
+                    closeOrDestroyConnection(connectionToEvaluate,
+                            mDisconnectCauseFactory.toTelecomDisconnectCause(
+                                    android.telephony.DisconnectCause.OUTGOING_CANCELED,
+                                    "Reconnecting outgoing Emergency Call.",
+                                    phone.getPhoneId()));
+                    placeOutgoingConnection((TelephonyConnection) repConnection, phone, request);
+                } else {
+                    closeOrDestroyConnection(connectionToEvaluate,
+                            repConnection.getDisconnectCause());
+                }
+            } else {
+                // If there was a failure, the resulting connection will not be a
+                // TelephonyConnection, so don't place the call, just return!
+                if (repConnection instanceof TelephonyConnection) {
+                    placeOutgoingConnection((TelephonyConnection) repConnection, phone, request);
+                }
+                // Notify Telecom of the new Connection type.
+                // TODO: Switch out the underlying connection instead of creating a new
+                // one and causing UI Jank.
+                boolean noActiveSimCard = SubscriptionManagerService.getInstance()
+                        .getActiveSubInfoCount(phone.getContext().getOpPackageName(),
+                                phone.getContext().getAttributionTag(),
+                                true/*isForAllProfile*/) == 0;
+                // If there's no active sim card and the device is in emergency mode, use E account.
+                addExistingConnection(mPhoneUtilsProxy.makePstnPhoneAccountHandleWithPrefix(
+                        phone, "", isEmergencyNumber && noActiveSimCard), repConnection);
+                // Remove the old connection from Telecom after.
+                closeOrDestroyConnection(connectionToEvaluate,
+                        mDisconnectCauseFactory.toTelecomDisconnectCause(
+                                android.telephony.DisconnectCause.OUTGOING_CANCELED,
+                                "Reconnecting outgoing Emergency Call.",
+                                phone.getPhoneId()));
             }
-            // Notify Telecom of the new Connection type.
-            // TODO: Switch out the underlying connection instead of creating a new
-            // one and causing UI Jank.
-            boolean noActiveSimCard = SubscriptionManagerService.getInstance()
-                    .getActiveSubInfoCount(phone.getContext().getOpPackageName(),
-                            phone.getContext().getAttributionTag(), true/*isForAllProfile*/) == 0;
-            // If there's no active sim card and the device is in emergency mode, use E account.
-            addExistingConnection(mPhoneUtilsProxy.makePstnPhoneAccountHandleWithPrefix(
-                    phone, "", isEmergencyNumber && noActiveSimCard), repConnection);
-            // Remove the old connection from Telecom after.
-            closeOrDestroyConnection(connectionToEvaluate,
-                    mDisconnectCauseFactory.toTelecomDisconnectCause(
-                            android.telephony.DisconnectCause.OUTGOING_CANCELED,
-                            "Reconnecting outgoing Emergency Call.",
-                            phone.getPhoneId()));
         } else {
             placeOutgoingConnection((TelephonyConnection) connectionToEvaluate, phone, request);
         }
@@ -1758,6 +1949,10 @@ public class TelephonyConnectionService extends ConnectionService {
             connection.setPhoneAccountHandle(accountHandle);
         }
         connection.setAddress(handle, PhoneConstants.PRESENTATION_ALLOWED);
+        int telemetryId = getTelemetryId(request);
+        if (telemetryId != -1) {
+            connection.setTelecomTelemetryId(telemetryId);
+        }
         connection.setTelephonyConnectionInitializing();
         connection.setTelephonyVideoState(request.getVideoState());
         connection.setRttTextStream(request.getRttTextStream());
@@ -1817,7 +2012,8 @@ public class TelephonyConnectionService extends ConnectionService {
                 connection.setConnectTimeMillis(time);
             }
 
-            Uri address = extras.getParcelable(TelecomManager.EXTRA_INCOMING_CALL_ADDRESS);
+            Uri address = extras.getParcelable(
+                    TelecomManager.EXTRA_INCOMING_CALL_ADDRESS, Uri.class);
             if (address != null) {
                 Log.i(this, "onCreateIncomingConnection. Set caller id info.");
                 connection.setAddress(address, TelecomManager.PRESENTATION_ALLOWED);
@@ -1832,6 +2028,13 @@ public class TelephonyConnectionService extends ConnectionService {
         if (isOriginalConnectionKnown(originalConnection)) {
             Log.i(this, "onCreateIncomingConnection, original connection already registered");
             return Connection.createCanceledConnection();
+        }
+
+        if (originalConnection != null) {
+            int telemetryId = getTelemetryId(request);
+            if (telemetryId != -1) {
+                originalConnection.setTelecomTelemetryId(telemetryId);
+            }
         }
 
         TelephonyConnection connection =
@@ -1877,7 +2080,11 @@ public class TelephonyConnectionService extends ConnectionService {
         }
 
         Log.i(this, "Setting the call to be answered with RTT on.");
-        imsOriginalConnection.getImsCall().setAnswerWithRtt();
+        // Fix race condition issue. getImsCall() might be null.
+        ImsCall call = imsOriginalConnection.getImsCall();
+        if (call != null) {
+            call.setAnswerWithRtt();
+        }
     }
 
     /**
@@ -1897,6 +2104,14 @@ public class TelephonyConnectionService extends ConnectionService {
             if (mFeatureFlags.supportSameUriConferenceSrvcc()
                     && mTelephonyConferenceController.shouldRecalculate()) {
                 mTelephonyConferenceController.recalculate();
+            }
+            com.android.internal.telephony.Connection originalConnection =
+                    telephonyConnection.getOriginalConnection();
+            if (originalConnection != null) {
+                int telemetryId = getTelemetryId(telephonyConnection);
+                if (telemetryId != -1) {
+                    originalConnection.setTelecomTelemetryId(telemetryId);
+                }
             }
         }
     }
@@ -1946,6 +2161,13 @@ public class TelephonyConnectionService extends ConnectionService {
             return;
         }
 
+        if (originalConnection != null) {
+            int telemetryId = getTelemetryId(request);
+            if (telemetryId != -1) {
+                originalConnection.setTelecomTelemetryId(telemetryId);
+            }
+        }
+
         TelephonyConnection connection =
                 createConnectionFor(phone, originalConnection, false /* isOutgoing */,
                         request.getAccountHandle(), request.getTelecomCallId());
@@ -1974,7 +2196,17 @@ public class TelephonyConnectionService extends ConnectionService {
             ImsConference imsConference = (ImsConference)conference;
             TelephonyConnection telephonyConnection =
                     (TelephonyConnection)(imsConference.getConferenceHost());
-            maybeSendInternationalCallEvent(telephonyConnection);
+            if (telephonyConnection != null) {
+                maybeSendInternationalCallEvent(telephonyConnection);
+                com.android.internal.telephony.Connection originalConnection =
+                        telephonyConnection.getOriginalConnection();
+                if (originalConnection != null) {
+                    int telemetryId = getTelemetryId(conference);
+                    if (telemetryId != -1) {
+                        originalConnection.setTelecomTelemetryId(telemetryId);
+                    }
+                }
+            }
         }
     }
 
@@ -2068,6 +2300,13 @@ public class TelephonyConnectionService extends ConnectionService {
             return Connection.createCanceledConnection();
         }
 
+        if (unknownConnection != null) {
+            int telemetryId = getTelemetryId(request);
+            if (telemetryId != -1) {
+                unknownConnection.setTelecomTelemetryId(telemetryId);
+            }
+        }
+
         TelephonyConnection connection =
                 createConnectionFor(phone, unknownConnection,
                         !unknownConnection.isIncoming() /* isOutgoing */,
@@ -2078,8 +2317,7 @@ public class TelephonyConnectionService extends ConnectionService {
             return Connection.createCanceledConnection();
         } else {
             connection.updateState();
-            if (!mFeatureFlags.supportSameUriConferenceSrvcc()
-                    && mTelephonyConferenceController.shouldRecalculate()) {
+            if (mTelephonyConferenceController.shouldRecalculate()) {
                 mTelephonyConferenceController.recalculate();
             }
             return connection;
@@ -2347,7 +2585,8 @@ public class TelephonyConnectionService extends ConnectionService {
         }
 
         if (extras != null && extras.containsKey(TelecomManager.EXTRA_OUTGOING_PICTURE)) {
-            ParcelUuid uuid = extras.getParcelable(TelecomManager.EXTRA_OUTGOING_PICTURE);
+            ParcelUuid uuid = extras.getParcelable(
+                    TelecomManager.EXTRA_OUTGOING_PICTURE, ParcelUuid.class);
             CallComposerPictureManager.getInstance(phone.getContext(), phone.getSubId())
                     .storeUploadedPictureToCallLog(uuid.getUuid(), (uri) -> {
                         if (uri != null) {
@@ -2722,12 +2961,12 @@ public class TelephonyConnectionService extends ConnectionService {
 
     @SuppressWarnings("FutureReturnValueIgnored")
     private Connection placeEmergencyConnection(
-            final Phone phone, final ConnectionRequest request,
+            final Connection connection, final Phone phone, final ConnectionRequest request,
             final String numberToDial, final boolean isTestEmergencyNumber,
             final Uri handle, final boolean needToTurnOnRadio, int routing) {
 
-        final Connection resultConnection =
-                getTelephonyConnection(request, numberToDial, true, handle, phone);
+        final Connection resultConnection = connection == null ? getTelephonyConnection(request,
+                numberToDial, true, handle, phone) : connection;
 
         if (resultConnection instanceof TelephonyConnection) {
             Log.i(this, "placeEmergencyConnection");
@@ -2843,6 +3082,7 @@ public class TelephonyConnectionService extends ConnectionService {
                 EmergencyCallDomainSelectionConnection.getSelectionAttributes(
                         phone.getPhoneId(), phone.getSubId(), needToTurnOnRadio,
                         request.getTelecomCallId(), number, isTestEmergencyNumber,
+                        request.isRequestingRtt(),
                         0, null, regResult);
 
         CompletableFuture<Integer> future =
@@ -3152,7 +3392,7 @@ public class TelephonyConnectionService extends ConnectionService {
                     EmergencyCallDomainSelectionConnection.getSelectionAttributes(
                             c.getPhone().getPhoneId(), c.getPhone().getSubId(), false,
                             c.getTelecomCallId(), c.getAddress().getSchemeSpecificPart(),
-                            false, callFailCause, reasonInfo, null);
+                            false, c.isRtt(), callFailCause, reasonInfo, null);
 
             CompletableFuture<Integer> future =
                     mEmergencyCallDomainSelectionConnection.reselectDomain(attr);
@@ -3327,7 +3567,7 @@ public class TelephonyConnectionService extends ConnectionService {
             SelectionAttributes selectionAttributes = NormalCallDomainSelectionConnection
                     .getSelectionAttributes(phone.getPhoneId(), phone.getSubId(),
                             c.getTelecomCallId(), number, VideoProfile.isVideo(videoState),
-                            originalConn.getPreciseDisconnectCause(), reasonInfo);
+                            c.isRtt(), originalConn.getPreciseDisconnectCause(), reasonInfo);
 
             CompletableFuture<Integer> future = mDomainSelectionConnection
                     .reselectDomain(selectionAttributes);
@@ -3395,14 +3635,44 @@ public class TelephonyConnectionService extends ConnectionService {
                 Log.i(this, "onEmergencyRedialOnDomain reject incoming call failed");
             }
         });
-        CompletableFuture<Void> unused = future.thenRun(() -> {
-            if (connection.getState() == Connection.STATE_DISCONNECTED) {
-                Log.i(this, "onEmergencyRedialOnDomain "
-                        + "reject incoming, dialing canceled");
-                return;
-            }
-            onEmergencyRedialOnDomainInternal(connection, phone, extras);
-        });
+
+        if (mFeatureFlags.disconnectOtherDomainCallsOnEmergencyRedial()) {
+            CompletableFuture<Void> unused = future.thenRun(() -> {
+                if (connection.getState() == Connection.STATE_DISCONNECTED) {
+                    Log.i(this, "onEmergencyRedialOnDomain "
+                            + "reject incoming, dialing canceled");
+                    return;
+                }
+                // Hang up the active calls if the domain of currently active call is different
+                // from the domain selected by domain selector.
+                CompletableFuture<Void> disconnectCall = maybeDisconnectCallsOnOtherDomain(
+                        phone, connection, domain,
+                        getAllConnections(), getAllConferences(), (isDisconnected) -> {
+                            if (!isDisconnected) {
+                                Log.i(this, "onEmergencyRedialOnDomain: "
+                                        + "disconnecting call on other domain failed");
+                            }
+                        });
+
+                CompletableFuture<Void> unusedFuture = disconnectCall.thenRun(() -> {
+                    if (connection.getState() == Connection.STATE_DISCONNECTED) {
+                        Log.i(this, "onEmergencyRedialOnDomain "
+                                + "disconnecting call on other domain, dialing canceled");
+                        return;
+                    }
+                    onEmergencyRedialOnDomainInternal(connection, phone, extras);
+                });
+            });
+        } else {
+            CompletableFuture<Void> unused = future.thenRun(() -> {
+                if (connection.getState() == Connection.STATE_DISCONNECTED) {
+                    Log.i(this, "onEmergencyRedialOnDomain "
+                            + "reject incoming, dialing canceled");
+                    return;
+                }
+                onEmergencyRedialOnDomainInternal(connection, phone, extras);
+            });
+        }
     }
 
     private void onEmergencyRedialOnDomainInternal(TelephonyConnection connection,
@@ -3505,6 +3775,7 @@ public class TelephonyConnectionService extends ConnectionService {
                                 phone.getSubId(), airplaneMode,
                                 c.getTelecomCallId(),
                                 c.getAddress().getSchemeSpecificPart(), isTestEmergencyNumber,
+                                c.isRtt(),
                                 0, null, mEmergencyStateTracker.getEmergencyRegistrationResult());
 
                 CompletableFuture<Integer> domainFuture =
@@ -4185,7 +4456,8 @@ public class TelephonyConnectionService extends ConnectionService {
      *  4) Prioritize phones that have the dialed emergency number as part of their emergency
      *     number list
      *  5) If there is a PUK locked SIM, compare the SIMs that are not PUK locked. If all the SIMs
-     *     are locked, skip to condition 6).
+     *     are locked, skip to condition 6). Then prefer SIMs whose subscription is not data only
+     *     (private network or opportunistic subscription).
      *  6) The Phone with more Capabilities.
      *  7) The First Phone that has a SIM card in it (Starting from Slot 0...N)
      *  8) The Default Phone (Currently set as Slot 0)
@@ -4243,6 +4515,7 @@ public class TelephonyConnectionService extends ConnectionService {
             // Store the RAF Capabilities for sorting later.
             int radioAccessFamily = phone.getRadioAccessFamily();
             SlotStatus status = new SlotStatus(i, radioAccessFamily, phone.getSubId());
+            status.isDataOnly = isDataOnlyPhone(phone);
             phoneSlotStatus.add(status);
             Log.i(this, "getFirstPhoneForEmergencyCall, RAF:" +
                 Integer.toHexString(radioAccessFamily) + " saved for Phone Id:" + i + " subId:"
@@ -4318,6 +4591,14 @@ public class TelephonyConnectionService extends ConnectionService {
                         if (o2.isLocked && !o1.isLocked) {
                             return 1;
                         }
+                        // Prefer slots whose subscription is not data only, since a data only
+                        // subscription cannot carry an emergency call.
+                        if (o1.isDataOnly && !o2.isDataOnly) {
+                            return -1;
+                        }
+                        if (o2.isDataOnly && !o1.isDataOnly) {
+                            return 1;
+                        }
                         // Prefer slots where the number is considered emergency.
                         if (!o1.hasDialedEmergencyNumber && o2.hasDialedEmergencyNumber) {
                             return -1;
@@ -4375,17 +4656,32 @@ public class TelephonyConnectionService extends ConnectionService {
     @VisibleForTesting
     public boolean isAvailableForEmergencyCalls(Phone phone,
             @EmergencyNumber.EmergencyCallRouting int routing) {
+        if (isDataOnlyPhone(phone)) {
+            // A private network or opportunistic subscription is data only and cannot carry an
+            // emergency call. Never prefer it over another Phone.
+            Log.d(this, "isAvailableForEmergencyCalls: skipping over phone " + phone
+                    + " as it is data only");
+            return false;
+        }
+
         if (isCallDisallowedDueToSatellite(phone) && isTerrestrialNetworkAvailable()) {
             // Phone is connected to satellite due to which it is not preferred for emergency call.
             return false;
         }
 
         if (phone.getImsRegistrationTech() == ImsRegistrationImplBase.REGISTRATION_TECH_CROSS_SIM) {
-            // When a Phone is registered to Cross-SIM calling, there must always be a Phone on the
-            // other sub which is registered to cellular, so that must be selected.
-            Log.d(this, "isAvailableForEmergencyCalls: skipping over phone "
-                    + phone + " as it is registered to CROSS_SIM");
-            return false;
+            // When a Phone is registered to Cross-SIM calling, there is normally a Phone on the
+            // other sub which is registered to cellular, so that must be selected. That does not
+            // hold when every other sub is data only (private network or opportunistic) and cannot
+            // carry an emergency call. In that case this Phone is the best candidate available.
+            if (hasOnlyDataOnlyPeers(phone)) {
+                Log.i(this, "isAvailableForEmergencyCalls: retaining phone " + phone
+                        + " registered to CROSS_SIM as all other subs are data only");
+            } else {
+                Log.d(this, "isAvailableForEmergencyCalls: skipping over phone "
+                        + phone + " as it is registered to CROSS_SIM");
+                return false;
+            }
         }
 
         // In service phones are always appropriate for emergency calls.
@@ -4398,6 +4694,47 @@ public class TelephonyConnectionService extends ConnectionService {
         // placed on an emergency-only phone.
         return (routing != EmergencyNumber.EMERGENCY_CALL_ROUTING_NORMAL
                 && phone.getServiceState().isEmergencyOnly());
+    }
+
+    /**
+     * Determines whether the subscription associated with the given phone is data only, i.e. a
+     * private network (Non-Public Network) or an opportunistic subscription, which cannot route
+     * emergency calls.
+     *
+     * @param phone the phone to check
+     * @return {@code true} if the phone's subscription is data only
+     */
+    private boolean isDataOnlyPhone(@Nullable Phone phone) {
+        if (phone == null) {
+            return false;
+        }
+        SubscriptionInfo info = mSubscriptionManagerProxy.getActiveSubscriptionInfo(
+                phone.getSubId());
+        return info != null && (info.isPrivateNetwork() || info.isOpportunistic());
+    }
+
+    /**
+     * Determines whether every other phone with an active subscription is data only.
+     *
+     * @param self the phone to exclude from the check
+     * @return {@code true} if at least one other phone has an active subscription and all such
+     *         phones are data only
+     */
+    private boolean hasOnlyDataOnlyPeers(@Nullable Phone self) {
+        if (self == null) {
+            return false;
+        }
+        Phone[] phones = mPhoneFactoryProxy.getPhones();
+        if (phones == null) {
+            return false;
+        }
+        // A slot without an active subscription cannot carry a call, so it is not a peer.
+        List<Phone> peers = Arrays.stream(phones)
+                .filter(peer -> peer != null && peer.getPhoneId() != self.getPhoneId()
+                        && SubscriptionManager.isValidSubscriptionId(peer.getSubId()))
+                .collect(Collectors.toList());
+        // Require at least one peer so that a single SIM device does not vacuously qualify.
+        return !peers.isEmpty() && peers.stream().allMatch(this::isDataOnlyPhone);
     }
 
     private boolean isTerrestrialNetworkAvailable() {
@@ -4463,7 +4800,12 @@ public class TelephonyConnectionService extends ConnectionService {
                 }
             }
         } else {
-            int phoneType = connection.getCall().getPhone().getPhoneType();
+            Phone phone = connection.getPhone();
+            if (phone == null) {
+                Log.d(this, "Connection died, no need to add to conference controller");
+                return;
+            }
+            int phoneType = phone.getPhoneType();
             if (mFeatureFlags.deleteCdma() || phoneType == TelephonyManager.PHONE_TYPE_GSM) {
                 Log.d(this, "Adding GSM connection to conference controller: " + connection);
                 mTelephonyConferenceController.add(connection);
@@ -4756,7 +5098,9 @@ public class TelephonyConnectionService extends ConnectionService {
             @NonNull PhoneAccountHandle incomingHandle,
             boolean answeringDropsFgCall,
             TelephonyManagerProxy telephonyManagerProxy) {
-        if (telephonyManagerProxy.isConcurrentCallsPossible() && !answeringDropsFgCall) {
+        boolean shouldSkipDisconnect = telephonyManagerProxy.isConcurrentCallsPossible()
+                && (Flags.dynamicDropsFgCallExtra() || !answeringDropsFgCall);
+        if (shouldSkipDisconnect) {
             return;
         }
         connections.stream()
@@ -4976,7 +5320,87 @@ public class TelephonyConnectionService extends ConnectionService {
         mFeatureFlags = featureFlags;
     }
 
+    private static <T> int getTelemetryId(
+            @Nullable T target,
+            ToIntFunction<T> telemetryIdGetter,
+            Function<T, Bundle> extrasGetter) {
+        if (target == null) {
+            Log.d(LOG_TAG, "getTelemetryId: target is null");
+            return -1;
+        }
+
+        int id = telemetryIdGetter.applyAsInt(target);
+        if (id != -1) {
+            Log.d(LOG_TAG, "getTelemetryId: target " + target + " telemetryIdGetter " + id);
+            return id;
+        }
+
+        Bundle extras = extrasGetter.apply(target);
+        Log.d(LOG_TAG, "getTelemetryId: target " + target + " extras " + extras);
+        return extras != null ? extras.getInt(Constants.EXTRA_TELEMETRY_ID, -1) : -1;
+    }
+
+    private static int getTelemetryId(ConnectionRequest request) {
+        if (android.telecom.flags.Flags.callMetricsApi()) {
+            return getTelemetryId(request, ConnectionRequest::getTelemetryId,
+                    ConnectionRequest::getExtras);
+        } else {
+            return getTelemetryId(request, ignored -> -1, ConnectionRequest::getExtras);
+        }
+    }
+
+    private static int getTelemetryId(Connection connection) {
+        if (connection instanceof TelephonyConnection) {
+            int id = ((TelephonyConnection) connection).getTelecomTelemetryId();
+            if (id != -1) {
+                Log.d(LOG_TAG, "getTelemetryId: connection " + connection + " telemetryId " + id);
+                return id;
+            }
+        }
+        if (android.telecom.flags.Flags.callMetricsApi()) {
+            return getTelemetryId(connection, Connection::getTelemetryId, Connection::getExtras);
+        } else {
+            return getTelemetryId(connection, ignored -> -1, Connection::getExtras);
+        }
+    }
+
+    private static int getTelemetryId(Conference conference) {
+        if (android.telecom.flags.Flags.callMetricsApi()) {
+            return getTelemetryId(conference, Conference::getTelemetryId, Conference::getExtras);
+        } else {
+            return getTelemetryId(conference, ignored -> -1, Conference::getExtras);
+        }
+    }
+
     private void loge(String s) {
         Log.d(this, s);
     }
+
+    /**
+     * Checks if the dial string represents an in-call merge command (e.g., "3").
+     */
+    private boolean isInCallMergeCommand(Phone phone, String dialString) {
+        if (phone.getState() == PhoneConstants.State.IDLE) {
+            return false;
+        }
+        return "3".equals(dialString);
+    }
+
+    /**
+     * Checks whether the active IMS conference for the given phone is full.
+     */
+    private boolean isConferenceFull(Phone phone) {
+        PhoneAccountHandle phoneAccountHandle = mPhoneUtilsProxy.makePstnPhoneAccountHandle(phone);
+        for (Conference conference : getAllConferences()) {
+            if ((conference instanceof ImsConference)
+                    && ((ImsConference) conference).isFullConference()
+                    && Objects.equals(conference.getPhoneAccountHandle(), phoneAccountHandle)) {
+                // Do not send InCall MMI command "3", conference is full.
+                Log.d(this, "Don't send InCall MMI command 3, conference is full.");
+                return true;
+            }
+        }
+        return false;
+    }
 }
+

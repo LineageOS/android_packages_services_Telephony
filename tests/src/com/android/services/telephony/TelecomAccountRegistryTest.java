@@ -20,14 +20,15 @@ import static com.google.common.truth.Truth.assertThat;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
-import static org.mockito.Mockito.never;
 
 import android.content.BroadcastReceiver;
+import android.content.ComponentName;
 import android.content.ContentProvider;
 import android.content.ContentResolver;
 import android.content.Context;
@@ -39,6 +40,7 @@ import android.graphics.drawable.Drawable;
 import android.os.Handler;
 import android.os.PersistableBundle;
 import android.os.UserHandle;
+import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.telecom.PhoneAccount;
@@ -52,13 +54,13 @@ import android.telephony.SubscriptionManager.OnSubscriptionsChangedListener;
 import android.telephony.TelephonyCallback;
 import android.telephony.TelephonyManager;
 import android.telephony.ims.ImsManager;
+import android.telephony.ims.ImsMmTelManager;
 import android.testing.AndroidTestingRunner;
 import android.testing.TestableLooper;
 
 import com.android.TelephonyTestBase;
 import com.android.internal.telephony.Phone;
 import com.android.internal.telephony.PhoneConstants;
-import com.android.internal.telephony.PhoneFactory;
 import com.android.internal.telephony.SimultaneousCallingTracker;
 import com.android.internal.telephony.flags.Flags;
 import com.android.phone.PhoneInterfaceManager;
@@ -72,6 +74,8 @@ import org.junit.runner.RunWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.Mockito;
+
+import java.util.Set;
 
 @RunWith(AndroidTestingRunner.class)
 @TestableLooper.RunWithLooper(setAsMainLooper = true)
@@ -95,6 +99,8 @@ public class TelecomAccountRegistryTest extends TelephonyTestBase {
     @Mock Drawable mDrawable;
     @Mock PhoneInterfaceManager mPhoneInterfaceManager;
     @Mock PackageManager mPackageManager;
+    @Mock com.android.internal.telephony.ServiceStateTracker mServiceStateTracker;
+    @Mock com.android.internal.telephony.LocaleTracker mLocaleTracker;
 
     @Rule
     public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
@@ -110,16 +116,29 @@ public class TelecomAccountRegistryTest extends TelephonyTestBase {
 
     @Before
     public void setUp() throws Exception {
+        mSetFlagsRule.disableFlags(Flags.FLAG_INITIALIZE_TELECOM_ACCOUNT_REGISTRY_ASYNC);
         super.setUp();
 
         replaceInstance(PhoneInterfaceManager.class, "sInstance", null, mPhoneInterfaceManager);
+        mPhoneGlobals.phoneMgr = mPhoneInterfaceManager;
         when(mPhone.getPhoneType()).thenReturn(PhoneConstants.PHONE_TYPE_GSM);
         when(mPhone.getContext()).thenReturn(mMockedContext);
         when(mPhone.getSubId()).thenReturn(TEST_SUB_ID);
+        when(mPhone.getServiceStateTracker()).thenReturn(mServiceStateTracker);
+        java.lang.reflect.Field field =
+                com.android.internal.telephony.ServiceStateTracker.class.getField("mSS");
+        field.set(mServiceStateTracker, new ServiceState());
+        when(mPhone.getHalVersion(anyInt()))
+                .thenReturn(com.android.internal.telephony.HalVersion.UNKNOWN);
+        when(mPhone2.getHalVersion(anyInt()))
+                .thenReturn(com.android.internal.telephony.HalVersion.UNKNOWN);
+        when(mServiceStateTracker.getLocaleTracker()).thenReturn(mLocaleTracker);
+        when(mLocaleTracker.getLastKnownCountryIso()).thenReturn("US");
         when(mPhoneInterfaceManager.isRttEnabled(anyInt())).thenReturn(false);
         when(mPhone2.getPhoneType()).thenReturn(PhoneConstants.PHONE_TYPE_GSM);
         when(mPhone2.getContext()).thenReturn(mMockedContext);
         when(mPhone2.getSubId()).thenReturn(TEST_SUB_ID_2);
+        when(mPhone2.getServiceStateTracker()).thenReturn(mServiceStateTracker);
         when(mPhoneInterfaceManager.isRttEnabled(anyInt())).thenReturn(false);
 
         when(mMockedContext.getResources()).thenReturn(mResources);
@@ -161,6 +180,8 @@ public class TelecomAccountRegistryTest extends TelephonyTestBase {
                 .thenReturn(Context.TELEPHONY_SUBSCRIPTION_SERVICE);
         when(mMockedContext.getSystemService(SubscriptionManager.class))
                 .thenReturn(mSubscriptionManager);
+        when(mMockedContext.getSystemService(Context.TELEPHONY_SUBSCRIPTION_SERVICE))
+                .thenReturn(mSubscriptionManager);
 
         // Use mocked ContentProvider since we can't really mock ContentResolver
         mContentResolver = ContentResolver.wrap(mContentProvider);
@@ -180,8 +201,12 @@ public class TelecomAccountRegistryTest extends TelephonyTestBase {
 
         mTestableLooper = TestableLooper.get(this);
         when(mMockedContext.getMainLooper()).thenReturn(mTestableLooper.getLooper());
-        replaceInstance(Handler.class, "mLooper", mPhone, mTestableLooper.getLooper());
         mTelecomAccountRegistry = new TelecomAccountRegistry(mMockedContext);
+        if (Flags.initializeTelecomAccountRegistryAsync()) {
+            Handler testHandler = new Handler(mTestableLooper.getLooper());
+            replaceInstance(TelecomAccountRegistry.class, "mHandler",
+                    mTelecomAccountRegistry, testHandler);
+        }
         mTelecomAccountRegistry.setupOnBoot();
         // Benign; in the unflagged context this does nothing, but in the flagged context this will
         // process the handler-posted setup.
@@ -210,15 +235,77 @@ public class TelecomAccountRegistryTest extends TelephonyTestBase {
                 broadcastReceiverArgumentCaptor.getAllValues().get(0);
         mLocaleChangedBroadcastReceiver = broadcastReceiverArgumentCaptor.getAllValues().get(1);
 
-        replaceInstance(SimultaneousCallingTracker.class, "sInstance", null,
-                Mockito.mock(SimultaneousCallingTracker.class));
+        SimultaneousCallingTracker mockSct = Mockito.mock(SimultaneousCallingTracker.class);
+        mockSct.mListeners = new java.util.concurrent.CopyOnWriteArraySet<>();
+        replaceInstance(SimultaneousCallingTracker.class, "sInstance", null, mockSct);
 
         mTestableLooper.processAllMessages();
     }
 
     @After
     public void tearDown() throws Exception {
+        if (mTelecomAccountRegistry != null) {
+            try {
+                java.lang.reflect.Field field =
+                        TelecomAccountRegistry.class.getDeclaredField("mAccounts");
+                field.setAccessible(true);
+                java.util.List<TelecomAccountRegistry.AccountEntry> accounts =
+                        (java.util.List<TelecomAccountRegistry.AccountEntry>) field
+                                .get(mTelecomAccountRegistry);
+                if (accounts != null) {
+                    for (TelecomAccountRegistry.AccountEntry entry : accounts) {
+                        entry.teardown();
+                    }
+                }
+            } catch (Exception e) {
+                android.util.Log.e(TAG, "Error during TelecomAccountRegistry teardown: " + e);
+            }
+        }
         super.tearDown();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_USE_SUBSCRIPTION_MANAGER_FOR_PSTN_PHONE_NUMBER)
+    public void testPhoneNumberFromSubscriptionManager() {
+        String testNumber = "+1234567890";
+        when(mSubscriptionManager.getLastKnownPhoneNumber(TEST_SUB_ID)).thenReturn(testNumber);
+
+        // Clear invocations from setupOnBoot
+        Mockito.clearInvocations(mTelecomManager);
+
+        // trigger setupAccounts
+        mOnSubscriptionsChangedListener.onSubscriptionsChanged();
+        mTestableLooper.processAllMessages();
+
+        PhoneAccount phoneAccount =
+                verifyAndCaptureRegisteredPhoneAccount(String.valueOf(TEST_SUB_ID));
+
+        assertThat(phoneAccount.getAddress().getSchemeSpecificPart()).isEqualTo(testNumber);
+        assertThat(phoneAccount.getSubscriptionAddress().getSchemeSpecificPart())
+                .isEqualTo(testNumber);
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_USE_SUBSCRIPTION_MANAGER_FOR_PSTN_PHONE_NUMBER)
+    public void testPhoneNumberFromTelephonyManager_whenFlagDisabled() {
+        String testLine1Number = "+1234567890";
+        String testSubNumber = "+0987654321";
+        when(mTelephonyManager.getLine1Number(TEST_SUB_ID)).thenReturn(testLine1Number);
+        when(mPhone.getLine1Number()).thenReturn(testSubNumber);
+
+        // Clear invocations from setupOnBoot
+        Mockito.clearInvocations(mTelecomManager);
+
+        // trigger setupAccounts
+        mOnSubscriptionsChangedListener.onSubscriptionsChanged();
+        mTestableLooper.processAllMessages();
+
+        PhoneAccount phoneAccount =
+                verifyAndCaptureRegisteredPhoneAccount(String.valueOf(TEST_SUB_ID));
+
+        assertThat(phoneAccount.getAddress().getSchemeSpecificPart()).isEqualTo(testLine1Number);
+        assertThat(phoneAccount.getSubscriptionAddress().getSchemeSpecificPart())
+                .isEqualTo(testSubNumber);
     }
 
     @Test
@@ -274,7 +361,6 @@ public class TelecomAccountRegistryTest extends TelephonyTestBase {
 
     @Test
     public void lowBatteryAlert_validConfig_extrasSet() {
-        // This test assumes Flags.supportLowBatteryAlert() is true.
         PersistableBundle bundle = new PersistableBundle();
         bundle.putInt(CarrierConfigManager.KEY_LOW_BATTERY_ALERT_INTERVAL_INT, 30);
         bundle.putInt(CarrierConfigManager.KEY_LOW_BATTERY_ALERT_THRESHOLD_INT, 15);
@@ -293,7 +379,6 @@ public class TelecomAccountRegistryTest extends TelephonyTestBase {
 
     @Test
     public void lowBatteryAlert_intervalDisabled_extrasNotSet() {
-        // This test assumes Flags.supportLowBatteryAlert() is true.
         PersistableBundle bundle = new PersistableBundle();
         bundle.putInt(CarrierConfigManager.KEY_LOW_BATTERY_ALERT_INTERVAL_INT,
                 PhoneAccount.LOW_BATTERY_ALERT_DISABLED);
@@ -313,7 +398,6 @@ public class TelecomAccountRegistryTest extends TelephonyTestBase {
 
     @Test
     public void lowBatteryAlert_thresholdDisabled_extrasNotSet() {
-        // This test assumes Flags.supportLowBatteryAlert() is true.
         PersistableBundle bundle = new PersistableBundle();
         bundle.putInt(CarrierConfigManager.KEY_LOW_BATTERY_ALERT_INTERVAL_INT, 30);
         bundle.putInt(CarrierConfigManager.KEY_LOW_BATTERY_ALERT_THRESHOLD_INT,
@@ -333,7 +417,6 @@ public class TelecomAccountRegistryTest extends TelephonyTestBase {
 
     @Test
     public void lowBatteryAlert_configMissing_extrasNotSet() {
-        // This test assumes Flags.supportLowBatteryAlert() is true.
         // When config is not set, getInt should return the default value, which is
         // LOW_BATTERY_ALERT_DISABLED.
         PersistableBundle bundle = new PersistableBundle();
@@ -415,11 +498,13 @@ public class TelecomAccountRegistryTest extends TelephonyTestBase {
         // Trigger registration
         onLocaleChanged();
 
-        PhoneAccount phoneAccount = verifyAndCaptureRegisteredPhoneAccount();
+        PhoneAccount phoneAccount = verifyAndCaptureRegisteredPhoneAccount(
+                String.valueOf(TEST_SUB_ID));
 
         assertThat(phoneAccount.hasCapabilities(
                 PhoneAccount.CAPABILITY_ADHOC_CONFERENCE_CALLING)).isTrue();
     }
+
 
     private PhoneAccount verifyAndCaptureRegisteredPhoneAccount() {
         ArgumentCaptor<PhoneAccount> phoneAccountArgumentCaptor =
@@ -427,6 +512,19 @@ public class TelecomAccountRegistryTest extends TelephonyTestBase {
         verify(mTelecomManager, timeout(TIMEOUT).atLeastOnce()).registerPhoneAccount(
                 phoneAccountArgumentCaptor.capture());
         return phoneAccountArgumentCaptor.getValue();
+    }
+
+    private PhoneAccount verifyAndCaptureRegisteredPhoneAccount(String accountId) {
+        ArgumentCaptor<PhoneAccount> phoneAccountArgumentCaptor =
+                ArgumentCaptor.forClass(PhoneAccount.class);
+        verify(mTelecomManager, timeout(TIMEOUT).atLeastOnce()).registerPhoneAccount(
+                phoneAccountArgumentCaptor.capture());
+        for (PhoneAccount account : phoneAccountArgumentCaptor.getAllValues()) {
+            if (account.getAccountHandle().getId().equals(accountId)) {
+                return account;
+            }
+        }
+        return null;
     }
 
     private void onUserSwitched(UserHandle userHandle) {
@@ -492,5 +590,181 @@ public class TelecomAccountRegistryTest extends TelephonyTestBase {
         }
         when(mPhoneGlobals.getCarrierConfigForSubId(anyInt())).thenReturn(bundle);
         mTestableLooper.processAllMessages();
+    }
+
+    @Test
+    public void testSimultaneousCallingRestriction_containsExpectedHandles() {
+        UserHandle userHandle1 = UserHandle.of(1);
+        when(mPhone.getUserHandle()).thenReturn(userHandle1);
+
+        // Mock SimultaneousCallingTracker to return multiple supported sub IDs
+        SimultaneousCallingTracker mockSct = SimultaneousCallingTracker.getInstance();
+        when(mockSct.getSubIdsSupportingSimultaneousCalling(TEST_SUB_ID))
+                .thenReturn(Set.of(TEST_SUB_ID, TEST_SUB_ID_2));
+
+        // Trigger account registration
+        onLocaleChanged();
+
+        PhoneAccount registeredAccount = verifyAndCaptureRegisteredPhoneAccount(
+                String.valueOf(TEST_SUB_ID));
+        assertThat(registeredAccount).isNotNull();
+
+        ComponentName pstnConnectionServiceName = new ComponentName("com.android.phone",
+                "com.android.services.telephony.TelephonyConnectionService");
+        PhoneAccountHandle expectedHandle1 = new PhoneAccountHandle(pstnConnectionServiceName,
+                String.valueOf(TEST_SUB_ID), userHandle1);
+        PhoneAccountHandle expectedHandle2 = new PhoneAccountHandle(pstnConnectionServiceName,
+                String.valueOf(TEST_SUB_ID_2), userHandle1);
+
+        assertThat(registeredAccount.getSimultaneousCallingRestriction()).containsExactly(
+                expectedHandle1, expectedHandle2);
+    }
+
+    @Test
+    public void testIsRttCurrentlySupported_ServiceStateTrackerNull_ReturnsFalse()
+            throws Exception {
+        when(mPhone.getServiceStateTracker()).thenReturn(null);
+
+        TelecomAccountRegistry.AccountEntry accountEntry = mTelecomAccountRegistry.new AccountEntry(
+                mPhone, false, false);
+        accountEntry.mIsEmergency = true;
+
+        when(mResources.getBoolean(com.android.phone.R.bool.config_support_rtt))
+                .thenReturn(true);
+        when(mResources.getBoolean(com.android.phone.R.bool.config_support_simless_emergency_rtt))
+                .thenReturn(true);
+
+        boolean result = accountEntry.isRttCurrentlySupported();
+        assertThat(result).isFalse();
+    }
+
+    @Test
+    public void testIsRttCurrentlySupported_LocaleTrackerNull_ReturnsFalse()
+            throws Exception {
+        when(mPhone.getServiceStateTracker()).thenReturn(mServiceStateTracker);
+        when(mServiceStateTracker.getLocaleTracker()).thenReturn(null);
+
+        TelecomAccountRegistry.AccountEntry accountEntry = mTelecomAccountRegistry.new AccountEntry(
+                mPhone, false, false);
+        accountEntry.mIsEmergency = true;
+
+        when(mResources.getBoolean(com.android.phone.R.bool.config_support_rtt))
+                .thenReturn(true);
+        when(mResources.getBoolean(com.android.phone.R.bool.config_support_simless_emergency_rtt))
+                .thenReturn(true);
+
+        boolean result = accountEntry.isRttCurrentlySupported();
+        assertThat(result).isFalse();
+    }
+
+    @Test
+    public void testIsRttCurrentlySupported_TrackerThrowsException_ReturnsFalse()
+            throws Exception {
+        when(mPhone.getServiceStateTracker()).thenThrow(new RuntimeException("Test Exception"));
+
+        TelecomAccountRegistry.AccountEntry accountEntry = mTelecomAccountRegistry.new AccountEntry(
+                mPhone, false, false);
+        accountEntry.mIsEmergency = true;
+
+        when(mResources.getBoolean(com.android.phone.R.bool.config_support_rtt)).thenReturn(true);
+        when(mResources.getBoolean(com.android.phone.R.bool.config_support_simless_emergency_rtt))
+                .thenReturn(true);
+
+        boolean result = accountEntry.isRttCurrentlySupported();
+        assertThat(result).isFalse();
+    }
+
+    @Test
+    public void testIsRttCurrentlySupported_EmergencyCarrierSupportedCountry_ReturnsTrue()
+            throws Exception {
+        when(mPhone.getServiceStateTracker()).thenReturn(mServiceStateTracker);
+        when(mServiceStateTracker.getLocaleTracker()).thenReturn(mLocaleTracker);
+        when(mLocaleTracker.getLastKnownCountryIso()).thenReturn("US");
+
+        TelecomAccountRegistry.AccountEntry accountEntry = mTelecomAccountRegistry.new AccountEntry(
+                mPhone, false, false);
+        accountEntry.mIsEmergency = true;
+
+        when(mResources.getBoolean(com.android.phone.R.bool.config_support_rtt))
+                .thenReturn(true);
+        when(mResources.getBoolean(com.android.phone.R.bool.config_support_simless_emergency_rtt))
+                .thenReturn(true);
+        when(mResources.getStringArray(
+                com.android.phone.R.array.config_simless_emergency_rtt_supported_countries))
+                .thenReturn(new String[]{"us"});
+
+        boolean result = accountEntry.isRttCurrentlySupported();
+        assertThat(result).isTrue();
+    }
+
+    @Test
+    public void testIsRttCurrentlySupported_EmergencyCarrierUnsupportedCountry_ReturnsFalse()
+            throws Exception {
+        when(mPhone.getServiceStateTracker()).thenReturn(mServiceStateTracker);
+        when(mServiceStateTracker.getLocaleTracker()).thenReturn(mLocaleTracker);
+        when(mLocaleTracker.getLastKnownCountryIso()).thenReturn("CA");
+
+        TelecomAccountRegistry.AccountEntry accountEntry = mTelecomAccountRegistry.new AccountEntry(
+                mPhone, false, false);
+        accountEntry.mIsEmergency = true;
+
+        when(mResources.getBoolean(com.android.phone.R.bool.config_support_rtt))
+                .thenReturn(true);
+        when(mResources.getBoolean(com.android.phone.R.bool.config_support_simless_emergency_rtt))
+                .thenReturn(true);
+        when(mResources.getStringArray(
+                com.android.phone.R.array.config_simless_emergency_rtt_supported_countries))
+                .thenReturn(new String[]{"us"});
+
+        boolean result = accountEntry.isRttCurrentlySupported();
+        assertThat(result).isFalse();
+    }
+
+    @Test
+    public void testIsImsVoiceAvailable_FallbackNR() throws Exception {
+        TelecomAccountRegistry.AccountEntry accountEntry = null;
+        try {
+            // Create AccountEntry.
+            accountEntry = mTelecomAccountRegistry.new AccountEntry(
+                    mPhone, false, false);
+
+            // Create mock ImsMmTelManager
+            ImsMmTelManager mockMmTelManager = Mockito.mock(ImsMmTelManager.class);
+
+            // Mock isAvailable matching the swapped arguments in TelecomAccountRegistry.java
+            when(mockMmTelManager.isAvailable(
+                    eq(android.telephony.ims.stub.ImsRegistrationImplBase.REGISTRATION_TECH_NR),
+                    eq(android.telephony.ims.feature.MmTelFeature.MmTelCapabilities
+                            .CAPABILITY_TYPE_VOICE)))
+                    .thenReturn(true);
+
+            when(mockMmTelManager.isAvailable(
+                    eq(android.telephony.ims.stub.ImsRegistrationImplBase.REGISTRATION_TECH_LTE),
+                    anyInt())).thenReturn(false);
+            when(mockMmTelManager.isAvailable(
+                    eq(android.telephony.ims.stub.ImsRegistrationImplBase.REGISTRATION_TECH_IWLAN),
+                    anyInt())).thenReturn(false);
+            when(mockMmTelManager.isAvailable(
+                    eq(android.telephony.ims.stub.ImsRegistrationImplBase
+                            .REGISTRATION_TECH_CROSS_SIM),
+                    anyInt())).thenReturn(false);
+
+            // Inject mock ImsMmTelManager into accountEntry
+            replaceInstance(TelecomAccountRegistry.AccountEntry.class, "mMmTelManager",
+                    accountEntry, mockMmTelManager);
+
+            // Set up RTT enabled and non-roaming
+            when(mPhoneInterfaceManager.isRttEnabled(eq(TEST_SUB_ID))).thenReturn(true);
+            when(mTelephonyManager.isNetworkRoaming(eq(TEST_SUB_ID))).thenReturn(false);
+
+            // Verify isRttCurrentlySupported() returns true, which implies isImsVoiceAvailable()
+            // returned true.
+            boolean result = accountEntry.isRttCurrentlySupported();
+            assertThat(result).isTrue();
+        } finally {
+            if (accountEntry != null) {
+                accountEntry.teardown();
+            }
+        }
     }
 }

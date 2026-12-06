@@ -650,8 +650,8 @@
     <string name="phone_in_ecm_notification_title" msgid="6825016389926367946">"የአደጋጊዜ ተዘዋዋሪጥሪ ሁነታ"</string>
     <string name="phone_in_ecm_call_notification_text" msgid="653972232922670335">"የውሂብ ተያያዥነት አልነቃም"</string>
     <string name="phone_in_ecm_notification_complete_time" msgid="7341624337163082759">"እሰከ <xliff:g id="COMPLETETIME">%s</xliff:g> የውሂብ ግንኙነት የለም"</string>
-    <!-- format error in translation for alert_dialog_exit_ecm (7661603870224398025) -->
-    <!-- format error in translation for alert_dialog_not_avaialble_in_ecm (8717711120099503279) -->
+    <string name="alert_dialog_exit_ecm" msgid="688793320796782136">"ስልኩ ለ<xliff:g id="TIME_REMAINING">%1$s</xliff:g> ያህል የአደጋ ጊዜ የመልሶ ጥሪ ሁነታ ውስጥ ይሆናል። በዚህ ሁነታ ላይ በሚሆንበት ጊዜ የውሂብ ግንኙነትን የሚጠቀሙ ማናቸውም መተግበሪያዎች ጥቅም ላይ ሊውሉ አይችሉም። አሁን መውጣት ይፈልጋሉ?"</string>
+    <string name="alert_dialog_not_available_in_ecm" msgid="3329354632010047680">"የተመረጠው እርምጃ የአደጋ ጊዜ የመልሶ ጥሪ ሁነታ ላይ ባለበት ጊዜ ሊገኝ አይችልም። ስልኩ ለ<xliff:g id="TIME_REMAINING">%1$s</xliff:g> ያህሉ በዚህ ሁነታ ውስጥ ይሆናል። አሁን መውጣት ይፈልጋሉ?"</string>
     <string name="alert_dialog_in_ecm_call" msgid="1207545603149771978">"የተመረጠው እርምጃ በአደጋ ጥሪ ጊዜ ለክንውን ሊገኝ አይችልም።"</string>
     <string name="progress_dialog_exiting_ecm" msgid="9159080081676927217">"የአደጋ ጊዜ ተዘዋዋሪ ጥሪ ሁኔታ ወጥቷል"</string>
     <string name="alert_dialog_yes" msgid="3532525979632841417">"አዎ"</string>
@@ -659,7 +659,7 @@
     <string name="alert_dialog_dismiss" msgid="1336356286354517054">"አሰናብት"</string>
     <string name="phone_in_ecm_call_notification_text_without_data_restriction_hint" msgid="3747860785153531225">"ስልኩ የአደጋ ጊዜ ተዘዋዋሪ ጥሪ ሁነታ ውስጥ ነው ያለው።"</string>
     <string name="phone_in_ecm_notification_complete_time_without_data_restriction_hint" msgid="3690292264812050858">"እስከ <xliff:g id="COMPLETETIME">%s</xliff:g>"</string>
-    <!-- format error in translation for alert_dialog_exit_ecm_without_data_restriction_hint (7549850847524907932) -->
+    <string name="alert_dialog_exit_ecm_without_data_restriction_hint" msgid="2589478191423222223">"ስልኩ ለ<xliff:g id="TIME_REMAINING">%1$s</xliff:g> ያህል የአደጋ ጊዜ የመልሶ ጥሪ ሁነታ ውስጥ ይሆናል።\nአሁን መውጣት ይፈልጋሉ?"</string>
     <string name="voicemail_provider" msgid="4158806657253745294">"አገልግሎት"</string>
     <string name="voicemail_settings" msgid="4451045613238972776">"አዋቅር"</string>
     <string name="voicemail_number_not_set" msgid="8831561283386938155">"&lt;አልተዘጋጀም &gt;"</string>
@@ -809,7 +809,7 @@
     <string name="messageCallBarring" msgid="5537730400652466912">"የይለፍ ቃል አስገባ"</string>
     <string name="call_barring_settings" msgid="4616607285790258919">"የጥሪ ክልከላ ቅንብሮች"</string>
     <string name="callFailed_NetworkBusy" msgid="5437103975842913681">"አውታረመረብ ተጨናንቋል። እባክዎ ጥሪዎን በኋላ እንደገና ይሞክሩ።"</string>
-    <string name="callFailed_NetworkCongested" msgid="6801283142342775380">"አውታረመረብ ተጨናንቋል ለእገዛ የሞባይል አከናዋኝዎን ያነጋግሩ"</string>
+    <string name="callFailed_NetworkCongested" msgid="6435774140964732036">"አውታረመረብ ተጨናንቋል። እባክዎ ጥሪዎን በኋላ እንደገና ይሞክሩ።"</string>
     <string name="supp_service_notification_call_deflected" msgid="4980942818105909813">"ጥሪ አቅጣጫውን ቀይሯል።"</string>
     <string name="supp_service_notification_call_forwarded" msgid="7102930311735433088">"ጥሪ ተላልፏል።"</string>
     <string name="supp_service_notification_call_waiting" msgid="4577403881609445324">"ጥሪ በመጠበቅ ላይ ነው።"</string>
@@ -876,6 +876,7 @@
     <string name="satellite_data_restricted_string" msgid="8729402021843670205">"ተገድቧል"</string>
     <string name="satellite_data_constrained_string" msgid="4594481912792241881">"የተወሰነ"</string>
     <string name="satellite_data_unConstrained_string" msgid="3957333012703408141">"ያልተወሰነ"</string>
+    <string name="satellite_data_purchaseMode_string" msgid="6679321502869610051">"የግዢ ሁነታ"</string>
     <string name="esos_satellite_string" msgid="7274794226125968657">"የእውነተኛ ሳተላይት eSOS ሁነታን ይሞክሩ (የስህተት ማረሚያ ግንብ ብቻ)"</string>
     <string name="esos_satellite_label" msgid="4640776617354089322">"የእውነተኛ ሳተላይት eSOS ሁነታን ይሞክሩ"</string>
     <string name="satellite_enable_non_emergency_mode_string" msgid="9005332650950637932">"የእውነተኛ ሳተላይት eSOS ያልሆነ ሁነታን ይሞክሩ (የስህተት ማረሚያ ግንብ ብቻ)"</string>
@@ -891,7 +892,7 @@
     <string name="radio_info_ims_reg_status_not_registered" msgid="8045821447288876085">"አልተመዘገበም"</string>
     <string name="radio_info_ims_feature_status_available" msgid="6493200914756969292">"የሚገኙ"</string>
     <string name="radio_info_ims_feature_status_unavailable" msgid="8930391136839759778">"አይገኝም"</string>
-    <string name="radio_info_ims_reg_status" msgid="25582845222446390">"የIMS ምዝገባ፦ <xliff:g id="STATUS">%1$s</xliff:g>\n የድምጽ ቅጂ LTE፡ <xliff:g id="AVAILABILITY_0">%2$s</xliff:g>\nየድምጽ ቅጂ WiFi፡ <xliff:g id="AVAILABILITY_1">%3$s</xliff:g>\nየቪድዮ ጥሪ፦ <xliff:g id="AVAILABILITY_2">%4$s</xliff:g>\nUT በይነገጽ፡ <xliff:g id="AVAILABILITY_3">%5$s</xliff:g>"</string>
+    <string name="radio_info_ims_reg_status" msgid="6148299348990353595">"የIMS ምዝገባ፦ <xliff:g id="STATUS">%1$s</xliff:g>\nድምፅ በLTE፦ <xliff:g id="AVAILABILITY_0">%2$s</xliff:g>\nበድምፅ ብቻ NR፦ <xliff:g id="AVAILABILITY_1">%3$s</xliff:g>\nበድምፅ ብቻ ሲም ተሻጋሪ፦ <xliff:g id="AVAILABILITY_2">%4$s</xliff:g>\nበድምፅ ብቻ WiFi፦ <xliff:g id="AVAILABILITY_3">%5$s</xliff:g>\nየቪድዮ ጥሪ፦ <xliff:g id="AVAILABILITY_4">%6$s</xliff:g>\nUT በይነገፅ፦ <xliff:g id="AVAILABILITY_5">%7$s</xliff:g>"</string>
     <string name="radioInfo_service_in" msgid="45753418231446400">"በአገልግሎት ውስጥ"</string>
     <string name="radioInfo_service_out" msgid="287972405416142312">"ከአገልግሎት ውጭ"</string>
     <string name="radioInfo_service_emergency" msgid="4763879891415016848">"የአደጋ ጊዜ ጥሪዎች ብቻ"</string>
@@ -993,6 +994,8 @@
     <string name="nb_iot_config_viewer" msgid="1427724000750959794">"NB-IOT ውቅረት ተመልካች"</string>
     <string name="ims_registration_value" msgid="3195763957048314776">"የውይይት ምዝገባ፦"</string>
     <string name="voice_over_lte_value" msgid="1317318233598235658">"ድምፅ በLTE፦"</string>
+    <string name="voice_over_nr_value" msgid="6079800359344928663">"በድምፅ ብቻ NR፦"</string>
+    <string name="voice_over_xsim_value" msgid="7006166015206853203">"በድምፅ ብቻ ሲም ተሻጋሪ፦"</string>
     <string name="voice_over_wifi_value" msgid="4958925307364093356">"ድምፅ በWiFi፦"</string>
     <string name="video_calling_value" msgid="156519861684819255">"የቪድዮ ጥሪ፦"</string>
     <string name="ut_interface_value" msgid="9038789989481463774">"UT በይነገፅ፦"</string>

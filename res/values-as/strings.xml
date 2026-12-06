@@ -650,8 +650,8 @@
     <string name="phone_in_ecm_notification_title" msgid="6825016389926367946">"জৰুৰীকালীন কলবেক ম\'ড"</string>
     <string name="phone_in_ecm_call_notification_text" msgid="653972232922670335">"ডেটা সংযোগ অক্ষম কৰা হ’ল"</string>
     <string name="phone_in_ecm_notification_complete_time" msgid="7341624337163082759">"<xliff:g id="COMPLETETIME">%s</xliff:g>লৈকে কোনো ডেটা সংযোগ নাথাকে"</string>
-    <!-- format error in translation for alert_dialog_exit_ecm (7661603870224398025) -->
-    <!-- format error in translation for alert_dialog_not_avaialble_in_ecm (8717711120099503279) -->
+    <string name="alert_dialog_exit_ecm" msgid="688793320796782136">"ফ’নটো <xliff:g id="TIME_REMAINING">%1$s</xliff:g>ৰ বাবে জৰুৰীকালীন কলবেক ম’ডত থাকিব। এই ম’ডটোত থাকিলে ডেটা সংযোগ ব্যৱহাৰ কৰি থকা কোনো এপ্লিকেশ্বন ব্যৱহাৰ কৰিব নোৱাৰি। আপুনি এতিয়াই বাহিৰ হ’ব বিচাৰে নেকি?"</string>
+    <string name="alert_dialog_not_available_in_ecm" msgid="3329354632010047680">"বাছনি কৰা কাৰ্যটো জৰুৰীকালীন কলবেক ম’ডত থকা সময়ত উপলব্ধ নহয়। ফ’নটো <xliff:g id="TIME_REMAINING">%1$s</xliff:g>ৰ বাবে এই ম’ডটোত থাকিব। আপুনি এতিয়াই বাহিৰ হ’ব বিচাৰে নেকি?"</string>
     <string name="alert_dialog_in_ecm_call" msgid="1207545603149771978">"জৰুৰীকালীন কল চলি থকাৰ সময়ত বাছনি কৰা কাৰ্যটো উপলব্ধ নহয়।"</string>
     <string name="progress_dialog_exiting_ecm" msgid="9159080081676927217">"জৰুৰীকালীন কলবেক ম\'ডৰ পৰা প্ৰস্থান কৰা হৈছে"</string>
     <string name="alert_dialog_yes" msgid="3532525979632841417">"হয়"</string>
@@ -659,7 +659,7 @@
     <string name="alert_dialog_dismiss" msgid="1336356286354517054">"অগ্ৰাহ্য কৰক"</string>
     <string name="phone_in_ecm_call_notification_text_without_data_restriction_hint" msgid="3747860785153531225">"ফ’নটো জৰুৰীকালীন কলবেক ম’ডত আছে"</string>
     <string name="phone_in_ecm_notification_complete_time_without_data_restriction_hint" msgid="3690292264812050858">"<xliff:g id="COMPLETETIME">%s</xliff:g> পৰ্যন্ত"</string>
-    <!-- format error in translation for alert_dialog_exit_ecm_without_data_restriction_hint (7549850847524907932) -->
+    <string name="alert_dialog_exit_ecm_without_data_restriction_hint" msgid="2589478191423222223">"ফ’নটো <xliff:g id="TIME_REMAINING">%1$s</xliff:g>ৰ বাবে জৰুৰীকালীন কলবেক ম’ডত থাকিব।\nআপুনি এতিয়াই বাহিৰ হ’ব বিচাৰে নেকি?"</string>
     <string name="voicemail_provider" msgid="4158806657253745294">"সেৱা"</string>
     <string name="voicemail_settings" msgid="4451045613238972776">"ছেট আপ কৰক"</string>
     <string name="voicemail_number_not_set" msgid="8831561283386938155">"&lt;ছেট কৰা হোৱা নাই&gt;"</string>
@@ -809,7 +809,7 @@
     <string name="messageCallBarring" msgid="5537730400652466912">"পাছৱৰ্ড দিয়ক"</string>
     <string name="call_barring_settings" msgid="4616607285790258919">"কল প্ৰতিবন্ধক ছেটিংসমূহ"</string>
     <string name="callFailed_NetworkBusy" msgid="5437103975842913681">"নেটৱৰ্ক ব্যস্ত। অনুগ্ৰহ কৰি কিছুসময় পাছত আকৌ কল কৰাৰ চেষ্টা কৰক।"</string>
-    <string name="callFailed_NetworkCongested" msgid="6801283142342775380">"নেটৱর্ক ব্যস্ত আছে। সহায়তাৰ বাবে আপোনাৰ ম\'বাইল অ\'পাৰেটৰৰ সৈতে যোগাযোগ কৰক।"</string>
+    <string name="callFailed_NetworkCongested" msgid="6435774140964732036">"নেটৱর্ক সম্পূৰ্ণৰূপে ব্যস্ত আছে। অনুগ্ৰহ কৰি কিছুসময়ৰ পাছত পুনৰ কল কৰাৰ চেষ্টা কৰক।"</string>
     <string name="supp_service_notification_call_deflected" msgid="4980942818105909813">"কলটো বিচ্যুত কৰা হৈছে।"</string>
     <string name="supp_service_notification_call_forwarded" msgid="7102930311735433088">"কলটো ফৰৱাৰ্ড কৰা হ’ল।"</string>
     <string name="supp_service_notification_call_waiting" msgid="4577403881609445324">"কল অপেক্ষাৰত।"</string>
@@ -876,6 +876,7 @@
     <string name="satellite_data_restricted_string" msgid="8729402021843670205">"প্ৰতিবন্ধিত"</string>
     <string name="satellite_data_constrained_string" msgid="4594481912792241881">"সীমিত"</string>
     <string name="satellite_data_unConstrained_string" msgid="3957333012703408141">"অসীমিত"</string>
+    <string name="satellite_data_purchaseMode_string" msgid="6679321502869610051">"ক্ৰয়ৰ ম’ড"</string>
     <string name="esos_satellite_string" msgid="7274794226125968657">"বাস্তৱিক উপগ্ৰহৰ eSOS ম’ড পৰীক্ষা কৰক (কেৱল ডিবাগ বিল্ড)"</string>
     <string name="esos_satellite_label" msgid="4640776617354089322">"বাস্তৱিক উপগ্ৰহৰ eSOS ম’ড পৰীক্ষা কৰক"</string>
     <string name="satellite_enable_non_emergency_mode_string" msgid="9005332650950637932">"বাস্তৱিক উপগ্ৰহৰ অনা eSOS ম’ড পৰীক্ষা কৰক (কেৱল ডিবাগ বিল্ড)"</string>
@@ -891,7 +892,7 @@
     <string name="radio_info_ims_reg_status_not_registered" msgid="8045821447288876085">"পঞ্জীকৃত নহয়"</string>
     <string name="radio_info_ims_feature_status_available" msgid="6493200914756969292">"উপলব্ধ"</string>
     <string name="radio_info_ims_feature_status_unavailable" msgid="8930391136839759778">"উপলব্ধ নহয়"</string>
-    <string name="radio_info_ims_reg_status" msgid="25582845222446390">"IMS পঞ্জীয়ন: <xliff:g id="STATUS">%1$s</xliff:g>\nভইচ অভাৰ LTE: <xliff:g id="AVAILABILITY_0">%2$s</xliff:g>\nভইচ অভাৰ ৱাই-ফাই: <xliff:g id="AVAILABILITY_1">%3$s</xliff:g>\nভিডিঅ’ কলিং: <xliff:g id="AVAILABILITY_2">%4$s</xliff:g>\nUT ইণ্টাৰফে’চ: <xliff:g id="AVAILABILITY_3">%5$s</xliff:g>"</string>
+    <string name="radio_info_ims_reg_status" msgid="6148299348990353595">"IMS পঞ্জীয়ন: <xliff:g id="STATUS">%1$s</xliff:g>\nভইচ অ’ভাৰ LTE: <xliff:g id="AVAILABILITY_0">%2$s</xliff:g>\nভইচ অ’ভাৰ NR: <xliff:g id="AVAILABILITY_1">%3$s</xliff:g>\nভইচ অ’ভাৰ ক্ৰছ ছিম: <xliff:g id="AVAILABILITY_2">%4$s</xliff:g>\nভইচ অ’ভাৰ ৱাইফাই: <xliff:g id="AVAILABILITY_3">%5$s</xliff:g>\nভিডিঅ’ কলিং: <xliff:g id="AVAILABILITY_4">%6$s</xliff:g>\nUT ইণ্টাৰফে’চ: <xliff:g id="AVAILABILITY_5">%7$s</xliff:g>"</string>
     <string name="radioInfo_service_in" msgid="45753418231446400">"সেৱাত আছে"</string>
     <string name="radioInfo_service_out" msgid="287972405416142312">"সেৱাত নাই"</string>
     <string name="radioInfo_service_emergency" msgid="4763879891415016848">"কেৱল জৰুৰীকালীন কল"</string>
@@ -993,6 +994,8 @@
     <string name="nb_iot_config_viewer" msgid="1427724000750959794">"NB-IOT কনফিগাৰেশ্বন ভিউৱাৰ"</string>
     <string name="ims_registration_value" msgid="3195763957048314776">"IMS পঞ্জীয়ন:"</string>
     <string name="voice_over_lte_value" msgid="1317318233598235658">"ভইচ অ’ভাৰ LTE:"</string>
+    <string name="voice_over_nr_value" msgid="6079800359344928663">"ভইচ অ’ভাৰ NR:"</string>
+    <string name="voice_over_xsim_value" msgid="7006166015206853203">"ভইচ অ’ভাৰ ক্ৰছ ছিম:"</string>
     <string name="voice_over_wifi_value" msgid="4958925307364093356">"ভইচ অ’ভাৰ ৱাই-ফাই:"</string>
     <string name="video_calling_value" msgid="156519861684819255">"ভিডিঅ’ কলিং:"</string>
     <string name="ut_interface_value" msgid="9038789989481463774">"UT ইণ্টাৰফে’চ:"</string>

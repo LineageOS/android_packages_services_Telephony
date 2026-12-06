@@ -133,7 +133,6 @@ import android.view.Display;
 import androidx.test.filters.SmallTest;
 
 import com.android.TestContext;
-import com.android.internal.telephony.flags.Flags;
 import com.android.internal.telephony.subscription.SubscriptionInfoInternal;
 import com.android.internal.telephony.subscription.SubscriptionManagerService;
 import com.android.phone.R;
@@ -1523,7 +1522,6 @@ public class EmergencyCallDomainSelectorTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_EMERGENCY_OVER_NR_REQUIRES_VONR_ENABLED)
     public void testVoNrOnEpsImsNotRegisteredSelectPs() throws Exception {
         PersistableBundle bundle = getDefaultPersistableBundle();
         bundle.putBoolean(KEY_EMERGENCY_REQUIRES_VONR_ENABLED_BOOL, true);
@@ -1549,7 +1547,6 @@ public class EmergencyCallDomainSelectorTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_EMERGENCY_OVER_NR_REQUIRES_VONR_ENABLED)
     public void testVoNrOffEpsImsNotRegisteredScanEutranPreferred() throws Exception {
         PersistableBundle bundle = getDefaultPersistableBundle();
         bundle.putBoolean(KEY_EMERGENCY_REQUIRES_VONR_ENABLED_BOOL, true);

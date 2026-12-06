@@ -16,6 +16,12 @@
 
 package com.android.services.telephony.domainselection;
 
+import static android.telephony.AccessNetworkConstants.AccessNetworkType.EUTRAN;
+import static android.telephony.AccessNetworkConstants.AccessNetworkType.NGRAN;
+import static android.telephony.CarrierConfigManager.KEY_SUPPORT_EMERGENCY_SMS_OVER_IMS_BOOL;
+import static android.telephony.CarrierConfigManager.ImsEmergency.KEY_EMERGENCY_OVER_IMS_ROAMING_SUPPORTED_3GPP_NETWORK_TYPES_INT_ARRAY;
+import static android.telephony.CarrierConfigManager.ImsEmergency.KEY_EMERGENCY_OVER_IMS_SUPPORTED_3GPP_NETWORK_TYPES_INT_ARRAY;
+import static android.telephony.CarrierConfigManager.ImsSms.KEY_EMERGENCY_SMS_OVER_EMERGENCY_PDN_INT_ARRAY;
 import static android.telephony.DomainSelectionService.SELECTOR_TYPE_SMS;
 
 import static org.junit.Assert.assertFalse;
@@ -26,6 +32,7 @@ import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -40,6 +47,7 @@ import android.telephony.AccessNetworkConstants.RadioAccessNetworkType;
 import android.telephony.BarringInfo;
 import android.telephony.CarrierConfigManager;
 import android.telephony.DataSpecificRegistrationInfo;
+import android.telephony.DomainSelectionService;
 import android.telephony.DomainSelectionService.SelectionAttributes;
 import android.telephony.EmergencyRegistrationResult;
 import android.telephony.NetworkRegistrationInfo;
@@ -139,7 +147,8 @@ public class EmergencySmsDomainSelectorTest {
         mBarringInfoListener = barringInfoListenerCaptor.getValue();
         assertNotNull(mBarringInfoListener);
 
-        mSetFlagsRule.disableFlags(Flags.FLAG_ENABLE_EMERGENCY_SMS_ROAMING_PDN_SELECTION);
+        mSetFlagsRule.disableFlags(Flags
+                .FLAG_USE_EMERGENCY_OVER_IMS_SUPPORTED_3GPP_NETWORK_TYPES_FOR_EMERGENCY_SMS_ON_NR);
     }
 
     @After
@@ -477,7 +486,6 @@ public class EmergencySmsDomainSelectorTest {
     @Test
     @SmallTest
     public void testIsSmsOverImsAvailableInNrAndEmergencyNotSupportedAndConfigIsMatched() {
-        mSetFlagsRule.enableFlags(Flags.FLAG_ENABLE_EMERGENCY_SMS_ROAMING_PDN_SELECTION);
         setUpImsStateTracker(AccessNetworkType.NGRAN);
         setUpCarrierConfig(true, new int[] { CarrierConfigManager.Ims.NETWORK_TYPE_HOME });
         setUpNrInService(false, false, false, false);
@@ -489,7 +497,6 @@ public class EmergencySmsDomainSelectorTest {
     @Test
     @SmallTest
     public void testIsSmsOverImsAvailableInNrAndEmergencyNotSupportedAndConfigIsNotMatched() {
-        mSetFlagsRule.enableFlags(Flags.FLAG_ENABLE_EMERGENCY_SMS_ROAMING_PDN_SELECTION);
         setUpImsStateTracker(AccessNetworkType.NGRAN);
         setUpCarrierConfig(true, new int[] { CarrierConfigManager.Ims.NETWORK_TYPE_ROAMING });
         setUpNrInService(false, false, false, false);
@@ -501,7 +508,6 @@ public class EmergencySmsDomainSelectorTest {
     @Test
     @SmallTest
     public void testIsSmsOverImsAvailableInNrAndEmergencySupportedAndConfigIsMatched() {
-        mSetFlagsRule.enableFlags(Flags.FLAG_ENABLE_EMERGENCY_SMS_ROAMING_PDN_SELECTION);
         setUpImsStateTracker(AccessNetworkType.NGRAN);
         setUpCarrierConfig(true, new int[] { CarrierConfigManager.Ims.NETWORK_TYPE_HOME });
         setUpNrInService(false, false, true, false);
@@ -513,7 +519,6 @@ public class EmergencySmsDomainSelectorTest {
     @Test
     @SmallTest
     public void testIsSmsOverImsAvailableInNrAndEmergencySupportedAndConfigIsNotMatched() {
-        mSetFlagsRule.enableFlags(Flags.FLAG_ENABLE_EMERGENCY_SMS_ROAMING_PDN_SELECTION);
         setUpImsStateTracker(AccessNetworkType.NGRAN);
         setUpCarrierConfig(true, new int[] { CarrierConfigManager.Ims.NETWORK_TYPE_ROAMING });
         setUpNrInService(false, false, true, false);
@@ -844,6 +849,48 @@ public class EmergencySmsDomainSelectorTest {
 
     @Test
     @SmallTest
+    public void testSelectDomainWhenNrEmergencyServiceSupportedWithSupportedRatFlag() {
+        mSetFlagsRule.enableFlags(Flags
+                .FLAG_USE_EMERGENCY_OVER_IMS_SUPPORTED_3GPP_NETWORK_TYPES_FOR_EMERGENCY_SMS_ON_NR);
+        setUpImsStateTracker(AccessNetworkType.NGRAN);
+        setUpEmergencyRegResult(AccessNetworkType.NGRAN, NetworkRegistrationInfo.DOMAIN_PS, 1, 0);
+        setUpWwanSelectorCallback();
+        setUpCarrierConfig(true, null, new int[] { EUTRAN });
+        setUpNrInService(false, false, true, false);
+        setUpImsStateListener(true, true, true);
+
+        mDomainSelector.selectDomain(mSelectionAttributes, mTransportSelectorCallback);
+        processAllMessages();
+
+        verify(mWwanSelectorCallback).onDomainSelected(eq(NetworkRegistrationInfo.DOMAIN_CS),
+                eq(false));
+        verify(mWwanSelectorCallback, times(0)).onRequestEmergencyNetworkScan(
+                any(), eq(DomainSelectionService.SCAN_TYPE_FULL_SERVICE), eq(false), any(), any());
+    }
+
+    @Test
+    @SmallTest
+    public void testSelectDomainWhenNrEmergencyServiceAndFallbackSupportedWithSupportedRatFlag() {
+        mSetFlagsRule.enableFlags(Flags
+                .FLAG_USE_EMERGENCY_OVER_IMS_SUPPORTED_3GPP_NETWORK_TYPES_FOR_EMERGENCY_SMS_ON_NR);
+        setUpImsStateTracker(AccessNetworkType.NGRAN);
+        setUpEmergencyRegResult(AccessNetworkType.NGRAN, NetworkRegistrationInfo.DOMAIN_PS, 1, 0);
+        setUpWwanSelectorCallback();
+        setUpCarrierConfig(true, null, new int[] { EUTRAN });
+        setUpNrInService(false, false, true, true);
+        setUpImsStateListener(true, true, true);
+
+        mDomainSelector.selectDomain(mSelectionAttributes, mTransportSelectorCallback);
+        processAllMessages();
+
+        verify(mWwanSelectorCallback).onDomainSelected(eq(NetworkRegistrationInfo.DOMAIN_PS),
+                eq(true));
+        verify(mWwanSelectorCallback, times(1)).onRequestEmergencyNetworkScan(
+                any(), eq(DomainSelectionService.SCAN_TYPE_FULL_SERVICE), eq(false), any(), any());
+    }
+
+    @Test
+    @SmallTest
     public void testSelectDomainWhenEmergencyRegistrationResultNgranAndPsDomain() {
         setUpImsStateTracker(AccessNetworkType.NGRAN);
         setUpEmergencyRegResult(AccessNetworkType.NGRAN, NetworkRegistrationInfo.DOMAIN_PS, 1, 0);
@@ -915,15 +962,26 @@ public class EmergencySmsDomainSelectorTest {
     }
 
     private void setUpCarrierConfig(boolean supported) {
-        setUpCarrierConfig(supported, null);
+        setUpCarrierConfig(supported, null, null);
     }
 
     private void setUpCarrierConfig(boolean supported, int[] networkTypes) {
+        setUpCarrierConfig(supported, networkTypes, null);
+    }
+
+    private void setUpCarrierConfig(boolean supported, int[] networkTypes, int[] supportedRats) {
         PersistableBundle b = new PersistableBundle();
-        b.putBoolean(CarrierConfigManager.KEY_SUPPORT_EMERGENCY_SMS_OVER_IMS_BOOL, supported);
+        b.putBoolean(KEY_SUPPORT_EMERGENCY_SMS_OVER_IMS_BOOL, supported);
+        b.putIntArray(KEY_EMERGENCY_SMS_OVER_EMERGENCY_PDN_INT_ARRAY, networkTypes);
+        if (supportedRats == null) {
+            supportedRats = new int[] { EUTRAN, NGRAN };
+        }
         b.putIntArray(
-                CarrierConfigManager.ImsSms.KEY_EMERGENCY_SMS_OVER_EMERGENCY_PDN_INT_ARRAY,
-                networkTypes);
+                KEY_EMERGENCY_OVER_IMS_SUPPORTED_3GPP_NETWORK_TYPES_INT_ARRAY, supportedRats);
+        b.putIntArray(
+                KEY_EMERGENCY_OVER_IMS_ROAMING_SUPPORTED_3GPP_NETWORK_TYPES_INT_ARRAY,
+                supportedRats);
+
         when(mCarrierConfigManager.getConfigForSubId(anyInt())).thenReturn(b);
     }
 

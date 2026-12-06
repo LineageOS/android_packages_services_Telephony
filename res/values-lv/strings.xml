@@ -500,7 +500,7 @@
     <string name="confirmPinLabel" msgid="7783531218662473778">"Apstiprināt jauno PIN"</string>
     <string name="badPin" msgid="4549286285015892321">"Ievadītais iepriekšējais PIN nav pareizs. Mēģiniet vēlreiz."</string>
     <string name="mismatchPin" msgid="1467254768290323845">"Ievadītie PIN neatbilst. Mēģiniet vēlreiz."</string>
-    <string name="invalidPin" msgid="7363723429414001979">"Ierakstiet PIN, kas sastāv no 4 līdz 8 cipariem."</string>
+    <string name="invalidPin" msgid="7363723429414001979">"Ievadiet 4–8 ciparu PIN kodu."</string>
     <string name="disable_sim_pin" msgid="3112303905548613752">"SIM kartes PIN notīrīšana"</string>
     <string name="enable_sim_pin" msgid="445461050748318980">"SIM kartes PIN iestatīšana"</string>
     <string name="enable_in_progress" msgid="4135305985717272592">"Notiek PIN iestatīšana…"</string>
@@ -650,8 +650,8 @@
     <string name="phone_in_ecm_notification_title" msgid="6825016389926367946">"Ārkārtas atzvana režīms"</string>
     <string name="phone_in_ecm_call_notification_text" msgid="653972232922670335">"Datu savienojums ir atspējots."</string>
     <string name="phone_in_ecm_notification_complete_time" msgid="7341624337163082759">"Datu savienojums nebūs pieejams līdz plkst. <xliff:g id="COMPLETETIME">%s</xliff:g>"</string>
-    <!-- format error in translation for alert_dialog_exit_ecm (7661603870224398025) -->
-    <!-- format error in translation for alert_dialog_not_avaialble_in_ecm (8717711120099503279) -->
+    <string name="alert_dialog_exit_ecm" msgid="688793320796782136">"Tālrunis būs ārkārtas atzvana režīmā šādu laika periodu: <xliff:g id="TIME_REMAINING">%1$s</xliff:g>. Šajā režīmā nevar izmantot nevienu lietojumprogrammu, kurai nepieciešams datu savienojums. Vai vēlaties iziet tūlīt?"</string>
+    <string name="alert_dialog_not_available_in_ecm" msgid="3329354632010047680">"Atlasītā darbība nav pieejama ārkārtas atzvana režīmā. Tālrunis būs šajā režīmā šādu laika periodu: <xliff:g id="TIME_REMAINING">%1$s</xliff:g>. Vai vēlaties iziet tūlīt?"</string>
     <string name="alert_dialog_in_ecm_call" msgid="1207545603149771978">"Atlasītā darbība nav pieejama, veicot ārkārtas izsaukumu."</string>
     <string name="progress_dialog_exiting_ecm" msgid="9159080081676927217">"Notiek iziešana no ārkārtas atzvana režīma"</string>
     <string name="alert_dialog_yes" msgid="3532525979632841417">"Jā"</string>
@@ -659,7 +659,7 @@
     <string name="alert_dialog_dismiss" msgid="1336356286354517054">"Noraidīt"</string>
     <string name="phone_in_ecm_call_notification_text_without_data_restriction_hint" msgid="3747860785153531225">"Tālrunis atrodas ārkārtas atzvana režīmā."</string>
     <string name="phone_in_ecm_notification_complete_time_without_data_restriction_hint" msgid="3690292264812050858">"Līdz plkst. <xliff:g id="COMPLETETIME">%s</xliff:g>"</string>
-    <!-- format error in translation for alert_dialog_exit_ecm_without_data_restriction_hint (7549850847524907932) -->
+    <string name="alert_dialog_exit_ecm_without_data_restriction_hint" msgid="2589478191423222223">"Tālrunis būs ārkārtas atzvana režīmā šādu laika periodu: <xliff:g id="TIME_REMAINING">%1$s</xliff:g>.\nVai vēlaties iziet tūlīt?"</string>
     <string name="voicemail_provider" msgid="4158806657253745294">"Pakalpojums"</string>
     <string name="voicemail_settings" msgid="4451045613238972776">"Iestatīšana"</string>
     <string name="voicemail_number_not_set" msgid="8831561283386938155">"&lt;Nav iestatīts&gt;"</string>
@@ -809,7 +809,7 @@
     <string name="messageCallBarring" msgid="5537730400652466912">"Ievadiet paroli"</string>
     <string name="call_barring_settings" msgid="4616607285790258919">"Zvanu aizliegšanas iestatījumi"</string>
     <string name="callFailed_NetworkBusy" msgid="5437103975842913681">"Tīkls ir aizņemts. Lūdzu, vēlāk mēģiniet zvanīt vēlreiz."</string>
-    <string name="callFailed_NetworkCongested" msgid="6801283142342775380">"Tīkls ir pārpildīts. Lai saņemtu palīdzību, sazinieties ar savu mobilo sakaru operatoru."</string>
+    <string name="callFailed_NetworkCongested" msgid="6435774140964732036">"Tīkls ir pārpildīts. Lūdzu, vēlāk mēģiniet zvanīt vēlreiz."</string>
     <string name="supp_service_notification_call_deflected" msgid="4980942818105909813">"Zvans novirzīts."</string>
     <string name="supp_service_notification_call_forwarded" msgid="7102930311735433088">"Zvans pāradresēts."</string>
     <string name="supp_service_notification_call_waiting" msgid="4577403881609445324">"Notiek zvana gaidīšana."</string>
@@ -876,6 +876,7 @@
     <string name="satellite_data_restricted_string" msgid="8729402021843670205">"Ierobežots"</string>
     <string name="satellite_data_constrained_string" msgid="4594481912792241881">"Ierobežots"</string>
     <string name="satellite_data_unConstrained_string" msgid="3957333012703408141">"Neierobežots"</string>
+    <string name="satellite_data_purchaseMode_string" msgid="6679321502869610051">"Iegādes režīms"</string>
     <string name="esos_satellite_string" msgid="7274794226125968657">"Izmēģināt īsta satelīta eSOS režīmu (tikai atkļūdošanas būvējumā)"</string>
     <string name="esos_satellite_label" msgid="4640776617354089322">"Izmēģināt īsta satelīta eSOS režīmu"</string>
     <string name="satellite_enable_non_emergency_mode_string" msgid="9005332650950637932">"Izmēģināt īsta satelīta režīmu, kas nav eSOS režīms (tikai atkļūdošanas būvējumā)"</string>
@@ -891,7 +892,7 @@
     <string name="radio_info_ims_reg_status_not_registered" msgid="8045821447288876085">"Nav reģistrēts"</string>
     <string name="radio_info_ims_feature_status_available" msgid="6493200914756969292">"Pieejams"</string>
     <string name="radio_info_ims_feature_status_unavailable" msgid="8930391136839759778">"Nav pieejams"</string>
-    <string name="radio_info_ims_reg_status" msgid="25582845222446390">"Tūlītējās ziņojumapmaiņas reģistrācija: <xliff:g id="STATUS">%1$s</xliff:g>\nBalss pārraide ar LTE: <xliff:g id="AVAILABILITY_0">%2$s</xliff:g>\nBalss pārraide ar Wi-Fi: <xliff:g id="AVAILABILITY_1">%3$s</xliff:g>\nVideozvani: <xliff:g id="AVAILABILITY_2">%4$s</xliff:g>\nUT saskarne: <xliff:g id="AVAILABILITY_3">%5$s</xliff:g>"</string>
+    <string name="radio_info_ims_reg_status" msgid="6148299348990353595">"Tūlītējās ziņojumapmaiņas reģistrācija: <xliff:g id="STATUS">%1$s</xliff:g>\nBalss, izmantojot LTE: <xliff:g id="AVAILABILITY_0">%2$s</xliff:g>\nBalss, izmantojot NR: <xliff:g id="AVAILABILITY_1">%3$s</xliff:g>\nBalss, izmantojot dažādas SIM kartes: <xliff:g id="AVAILABILITY_2">%4$s</xliff:g>\nBalss, izmantojot Wi-Fi: <xliff:g id="AVAILABILITY_3">%5$s</xliff:g>\nVideozvani: <xliff:g id="AVAILABILITY_4">%6$s</xliff:g>\nUT saskarne: <xliff:g id="AVAILABILITY_5">%7$s</xliff:g>"</string>
     <string name="radioInfo_service_in" msgid="45753418231446400">"Darbojas"</string>
     <string name="radioInfo_service_out" msgid="287972405416142312">"Nedarbojas"</string>
     <string name="radioInfo_service_emergency" msgid="4763879891415016848">"Tikai ārkārtas izsaukumi"</string>
@@ -993,6 +994,8 @@
     <string name="nb_iot_config_viewer" msgid="1427724000750959794">"NB-IOT konfigurācijas skatītājs"</string>
     <string name="ims_registration_value" msgid="3195763957048314776">"IMS reģistrācija:"</string>
     <string name="voice_over_lte_value" msgid="1317318233598235658">"Balss, izmant. LTE:"</string>
+    <string name="voice_over_nr_value" msgid="6079800359344928663">"Balss, izmantojot NR:"</string>
+    <string name="voice_over_xsim_value" msgid="7006166015206853203">"Balss, izmantojot dažādas SIM kartes:"</string>
     <string name="voice_over_wifi_value" msgid="4958925307364093356">"Balss pārraide, izmantojot Wi-Fi:"</string>
     <string name="video_calling_value" msgid="156519861684819255">"Videozvanīšana."</string>
     <string name="ut_interface_value" msgid="9038789989481463774">"UT saskarne:"</string>

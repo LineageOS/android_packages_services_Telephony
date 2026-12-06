@@ -624,7 +624,7 @@
     <item msgid="6044210222666533564">"长"</item>
   </string-array>
     <string name="network_info_message" msgid="7599413947016532355">"网络消息"</string>
-    <string name="network_error_message" msgid="4271579424089326618">"错误消息"</string>
+    <string name="network_error_message" msgid="4271579424089326618">"出错提示"</string>
     <string name="ota_title_activate" msgid="4049645324841263423">"激活您的手机"</string>
     <string name="ota_touch_activate" msgid="838764494319694754">"需要拨打特别号码才能激活您的手机服务。\n\n在按下“激活”后，按照语音提示激活您的手机。"</string>
     <string name="ota_hfa_activation_title" msgid="3300556778212729671">"正在激活…"</string>
@@ -650,8 +650,8 @@
     <string name="phone_in_ecm_notification_title" msgid="6825016389926367946">"紧急回拨模式"</string>
     <string name="phone_in_ecm_call_notification_text" msgid="653972232922670335">"数据连接已停用"</string>
     <string name="phone_in_ecm_notification_complete_time" msgid="7341624337163082759">"<xliff:g id="COMPLETETIME">%s</xliff:g> 之后才有数据网络连接"</string>
-    <string name="alert_dialog_exit_ecm" msgid="7661603870224398025">"{count,plural, =1{手机在接下来的 1 分钟内将处于紧急回拨模式，此模式下无法使用任何需要连接数据网络的应用。您要立即退出吗？}other{手机在接下来的 %s 分钟内将处于紧急回拨模式，此模式下无法使用任何需要连接数据网络的应用。您要立即退出吗？}}"</string>
-    <string name="alert_dialog_not_avaialble_in_ecm" msgid="8717711120099503279">"{count,plural, =1{无法在紧急回拨模式下执行所选操作，而手机在接下来的 1 分钟内将处于此模式。您要立即退出吗？}other{无法在紧急回拨模式下执行所选操作，而手机在接下来的 %s 分钟内将处于此模式。您要立即退出吗？}}"</string>
+    <string name="alert_dialog_exit_ecm" msgid="688793320796782136">"手机在接下来的 <xliff:g id="TIME_REMAINING">%1$s</xliff:g>内将处于紧急回拨模式，此模式下无法使用任何需要连接数据网络的应用。您要立即退出吗？"</string>
+    <string name="alert_dialog_not_available_in_ecm" msgid="3329354632010047680">"无法在紧急回拨模式下执行所选操作，而手机在接下来的 <xliff:g id="TIME_REMAINING">%1$s</xliff:g>内将处于此模式。您要立即退出吗？"</string>
     <string name="alert_dialog_in_ecm_call" msgid="1207545603149771978">"进行紧急呼救时无法执行所选操作。"</string>
     <string name="progress_dialog_exiting_ecm" msgid="9159080081676927217">"正在退出紧急回拨模式"</string>
     <string name="alert_dialog_yes" msgid="3532525979632841417">"是"</string>
@@ -659,7 +659,7 @@
     <string name="alert_dialog_dismiss" msgid="1336356286354517054">"关闭"</string>
     <string name="phone_in_ecm_call_notification_text_without_data_restriction_hint" msgid="3747860785153531225">"手机正处于紧急回拨模式"</string>
     <string name="phone_in_ecm_notification_complete_time_without_data_restriction_hint" msgid="3690292264812050858">"直到 <xliff:g id="COMPLETETIME">%s</xliff:g>"</string>
-    <string name="alert_dialog_exit_ecm_without_data_restriction_hint" msgid="7549850847524907932">"{count,plural, =1{手机在接下来的 1 分钟内将处于紧急回拨模式。\n您要立即退出吗？}other{手机在接下来的 %s 分钟内将处于紧急回拨模式。\n您要立即退出吗？}}"</string>
+    <string name="alert_dialog_exit_ecm_without_data_restriction_hint" msgid="2589478191423222223">"手机在接下来的 <xliff:g id="TIME_REMAINING">%1$s</xliff:g>内将处于紧急回拨模式。\n您要立即退出吗？"</string>
     <string name="voicemail_provider" msgid="4158806657253745294">"服务"</string>
     <string name="voicemail_settings" msgid="4451045613238972776">"设置"</string>
     <string name="voicemail_number_not_set" msgid="8831561283386938155">"&lt;未设置&gt;"</string>
@@ -809,7 +809,7 @@
     <string name="messageCallBarring" msgid="5537730400652466912">"输入密码"</string>
     <string name="call_barring_settings" msgid="4616607285790258919">"通话限制设置"</string>
     <string name="callFailed_NetworkBusy" msgid="5437103975842913681">"网络繁忙，请稍后再次尝试致电。"</string>
-    <string name="callFailed_NetworkCongested" msgid="6801283142342775380">"网络拥挤，请联系您的移动运营商寻求协助。"</string>
+    <string name="callFailed_NetworkCongested" msgid="6435774140964732036">"网络拥挤，请稍后再次尝试致电。"</string>
     <string name="supp_service_notification_call_deflected" msgid="4980942818105909813">"已转移通话。"</string>
     <string name="supp_service_notification_call_forwarded" msgid="7102930311735433088">"已转接通话。"</string>
     <string name="supp_service_notification_call_waiting" msgid="4577403881609445324">"呼叫等待。"</string>
@@ -876,6 +876,7 @@
     <string name="satellite_data_restricted_string" msgid="8729402021843670205">"受限"</string>
     <string name="satellite_data_constrained_string" msgid="4594481912792241881">"有限"</string>
     <string name="satellite_data_unConstrained_string" msgid="3957333012703408141">"无限制"</string>
+    <string name="satellite_data_purchaseMode_string" msgid="6679321502869610051">"购买模式"</string>
     <string name="esos_satellite_string" msgid="7274794226125968657">"测试真实的卫星 eSOS 模式（仅限调试 build）"</string>
     <string name="esos_satellite_label" msgid="4640776617354089322">"测试真实的卫星紧急呼救功能模式"</string>
     <string name="satellite_enable_non_emergency_mode_string" msgid="9005332650950637932">"测试真实的卫星非 eSOS 模式（仅限调试 build）"</string>
@@ -891,7 +892,7 @@
     <string name="radio_info_ims_reg_status_not_registered" msgid="8045821447288876085">"未注册"</string>
     <string name="radio_info_ims_feature_status_available" msgid="6493200914756969292">"可用"</string>
     <string name="radio_info_ims_feature_status_unavailable" msgid="8930391136839759778">"不支持该付款方式"</string>
-    <string name="radio_info_ims_reg_status" msgid="25582845222446390">"IMS 注册：<xliff:g id="STATUS">%1$s</xliff:g>\nLTE 语音通话：<xliff:g id="AVAILABILITY_0">%2$s</xliff:g>\nWLAN 语音通话：<xliff:g id="AVAILABILITY_1">%3$s</xliff:g>\n视频通话：<xliff:g id="AVAILABILITY_2">%4$s</xliff:g>\nUT 接口：<xliff:g id="AVAILABILITY_3">%5$s</xliff:g>"</string>
+    <string name="radio_info_ims_reg_status" msgid="6148299348990353595">"IMS 注册：<xliff:g id="STATUS">%1$s</xliff:g>\nLTE 语音通话 (VoLTE)：<xliff:g id="AVAILABILITY_0">%2$s</xliff:g>\nNR 语音通话：<xliff:g id="AVAILABILITY_1">%3$s</xliff:g>\n跨 SIM 卡语音通话：<xliff:g id="AVAILABILITY_2">%4$s</xliff:g>\nWLAN 语音通话：<xliff:g id="AVAILABILITY_3">%5$s</xliff:g>\n视频通话：<xliff:g id="AVAILABILITY_4">%6$s</xliff:g>\nUT 接口：<xliff:g id="AVAILABILITY_5">%7$s</xliff:g>"</string>
     <string name="radioInfo_service_in" msgid="45753418231446400">"服务中"</string>
     <string name="radioInfo_service_out" msgid="287972405416142312">"不在服务区"</string>
     <string name="radioInfo_service_emergency" msgid="4763879891415016848">"只能拨打紧急求助电话"</string>
@@ -993,6 +994,8 @@
     <string name="nb_iot_config_viewer" msgid="1427724000750959794">"NB-IOT 配置查看器"</string>
     <string name="ims_registration_value" msgid="3195763957048314776">"IMS 注册："</string>
     <string name="voice_over_lte_value" msgid="1317318233598235658">"LTE 语音通话："</string>
+    <string name="voice_over_nr_value" msgid="6079800359344928663">"NR 语音通话："</string>
+    <string name="voice_over_xsim_value" msgid="7006166015206853203">"跨 SIM 卡语音通话："</string>
     <string name="voice_over_wifi_value" msgid="4958925307364093356">"WLAN 语音通话："</string>
     <string name="video_calling_value" msgid="156519861684819255">"视频通话："</string>
     <string name="ut_interface_value" msgid="9038789989481463774">"UT 接口："</string>

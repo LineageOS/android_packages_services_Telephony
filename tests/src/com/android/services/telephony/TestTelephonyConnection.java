@@ -335,6 +335,30 @@ public class TestTelephonyConnection extends TelephonyConnection {
         return mImsPhoneConnection;
     }
 
+    private Boolean mIsWifiOverride = null;
+    private boolean mIsCrossSimCall;
+
+    public void setIsWifi(boolean isWifi) {
+        mIsWifiOverride = isWifi;
+    }
+
+    @Override
+    boolean isWifi() {
+        if (mIsWifiOverride != null) {
+            return mIsWifiOverride;
+        }
+        return super.isWifi();
+    }
+
+    public void setIsCrossSimCall(boolean isCrossSimCall) {
+        mIsCrossSimCall = isCrossSimCall;
+    }
+
+    @Override
+    boolean isCrossSimCall() {
+        return mIsCrossSimCall;
+    }
+
     public void setMockImsPhoneConnection(ImsPhoneConnection connection) {
         mImsPhoneConnection = connection;
     }

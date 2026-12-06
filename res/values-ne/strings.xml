@@ -95,7 +95,7 @@
     <string name="sum_cdma_call_settings" msgid="3185825305136993636">"अतिरिक्त CDMA कल सेटिङहरू मात्र"</string>
     <string name="labelNwService" msgid="6015891883487125120">"नेटवर्क सेवा सेटिङहरू"</string>
     <string name="labelCallerId" msgid="2090540744550903172">"कलर ID"</string>
-    <string name="sum_loading_settings" msgid="434063780286688775">"सेटिङहरू लोड हुँदै..."</string>
+    <string name="sum_loading_settings" msgid="434063780286688775">"सेटिङहरू लोड हुँदै छ..."</string>
     <string name="sum_hide_caller_id" msgid="131100328602371933">"बहिर्गमन कलहरूमा नम्बर लुकाइएको"</string>
     <string name="sum_show_caller_id" msgid="3571854755324664591">"बहिर्गमन कलहरूमा प्रदर्शित नम्बर"</string>
     <string name="sum_default_caller_id" msgid="1767070797135682959">"बहिर्गमन कलमा मेरो नम्बर देखाउन डिफल्ट अपरेटर सेटिङहरू प्रयोग गर्नुहोस्"</string>
@@ -466,7 +466,7 @@
     <string name="playing_tone_for_outgoing_call_accepted_title" msgid="856074537423753072">"कल कनेक्ट हुँदा बज्ने टोनहरू"</string>
     <string name="playing_tone_for_outgoing_call_accepted_summary" msgid="2442128058517260047">"बहिर्गमन कल उठाइँदा बज्ने टोन प्ले गरिँदै छ"</string>
     <string name="tty_mode_not_allowed_video_call" msgid="6551976083652752815">"भिडियो कल गर्ने क्रममा TTY मोड परिवर्तन गर्न अनुमति छैन"</string>
-    <string name="menu_add" msgid="5616487894975773141">"सम्पर्क थप्नुहोस्"</string>
+    <string name="menu_add" msgid="5616487894975773141">"कन्ट्याक्ट हाल्नुहोस्"</string>
     <string name="menu_edit" msgid="3593856941552460706">"सम्पर्क सम्पादन गर्नुहोस्"</string>
     <string name="menu_delete" msgid="6326861853830546488">"सम्पर्क मेटाउनुहोस्"</string>
     <string name="menu_dial" msgid="4178537318419450012">"डायल गर्ने सम्पर्क"</string>
@@ -494,7 +494,7 @@
     <string name="simContacts_airplaneMode" msgid="4654884030631503808">"SIM कार्डबाट कन्ट्याक्टहरू इम्पोर्ट गर्न हवाइजहाज मोड बन्द गर्नुहोस्।"</string>
     <string name="enable_pin" msgid="967674051730845376">"SIM PIN सक्षम/अक्षम गर्नुहोस्"</string>
     <string name="change_pin" msgid="3657869530942905790">"SIM को PIN परिवर्तन गर्नुहोस्"</string>
-    <string name="enter_pin_text" msgid="3182311451978663356">"SIM PIN:"</string>
+    <string name="enter_pin_text" msgid="3182311451978663356">"SIM को PIN:"</string>
     <string name="oldPinLabel" msgid="8618515202411987721">"पुरानो PIN"</string>
     <string name="newPinLabel" msgid="3585899083055354732">"नयाँ PIN"</string>
     <string name="confirmPinLabel" msgid="7783531218662473778">"नयाँ PIN निश्चित गर्नुहोस्"</string>
@@ -528,7 +528,7 @@
     <string name="puk2_locked" msgid="6497760825455461057">"SIM कार्ड PUK2 बाट लक गरिएको छ। अनलक गर्न सेवा प्रदायकलाई सम्पर्क गर्नुहोस्।"</string>
     <string name="pin2_unblocked" msgid="4481107908727789303">"PIN2 अब ब्लक गरिएको छैन"</string>
     <string name="pin2_error_exception" msgid="8116103864600823641">"नेटवर्क वा SIM कार्ड त्रुटि।"</string>
-    <string name="doneButton" msgid="7371209609238460207">"सम्पन्न भयो"</string>
+    <string name="doneButton" msgid="7371209609238460207">"भयो"</string>
     <string name="voicemail_settings_number_label" msgid="1265118640154688162">"भ्वाइसमेल नम्बर"</string>
     <string name="card_title_dialing" msgid="8742182654254431781">"डायल गर्दै"</string>
     <string name="card_title_redialing" msgid="18130232613559964">"पुन: डायल गर्दै"</string>
@@ -650,8 +650,8 @@
     <string name="phone_in_ecm_notification_title" msgid="6825016389926367946">"आपत्‌कालीन कलब्याक मोड"</string>
     <string name="phone_in_ecm_call_notification_text" msgid="653972232922670335">"डेटा जडान अक्षम भयो"</string>
     <string name="phone_in_ecm_notification_complete_time" msgid="7341624337163082759">"<xliff:g id="COMPLETETIME">%s</xliff:g> सम्म डेटा कनेक्ट भएको छैन"</string>
-    <string name="alert_dialog_exit_ecm" msgid="7661603870224398025">"{count,plural, =1{यो फोन एक मिनेटसम्म आपत्‌कालीन कलब्याक मोडमा हुने छ। उक्त फोन यो मोडमा हुँदा डेटा कनेक्सन प्रयोग गर्ने कुनै पनि एप प्रयोग गर्न मिल्दैन। तपाईं अहिले नै यो मोडबाट बाहिरिन चाहनुहुन्छ?}other{यो फोन %s मिनेटसम्म आपत्‌कालीन कलब्याक मोडमा हुने छ। उक्त फोन यो मोडमा हुँदा डेटा कनेक्सन प्रयोग गर्ने कुनै पनि एप प्रयोग गर्न मिल्दैन। तपाईं अहिले नै यो मोडबाट बाहिरिन चाहनुहुन्छ?}}"</string>
-    <string name="alert_dialog_not_avaialble_in_ecm" msgid="8717711120099503279">"{count,plural, =1{आपत्‌कालीन कलब्याक मोडमा हुँदा चयन गरिएको कारबाही गर्न मिल्दैन। फोन एक मिनेटसम्म यो मोडमा हुने छ। तपाईं अहिले नै यो मोडबाट बाहिरिन चाहनुहुन्छ?}other{आपत्‌कालीन कलब्याक मोडमा हुँदा चयन गरिएको कारबाही गर्न मिल्दैन। फोन %s मिनेटसम्म यो मोडमा हुने छ। तपाईं अहिले नै यो मोडबाट बाहिरिन चाहनुहुन्छ?}}"</string>
+    <string name="alert_dialog_exit_ecm" msgid="688793320796782136">"फोन <xliff:g id="TIME_REMAINING">%1$s</xliff:g> सम्म आपत्‌कालीन कलब्याक मोडमा हुने छ। यो मोडमा हुँदा एप बिना नै डेटा कनेक्ट गरी प्रयोग गर्न सकिन्छ। के तपाईं अहिले नै बाहिरिन चाहनुहुन्छ?"</string>
+    <string name="alert_dialog_not_available_in_ecm" msgid="3329354632010047680">"चयन गरिएको कार्य आपत्‌कालीन कलब्याक मोडमा हुँदा उपलब्ध हुँदैन। फोन <xliff:g id="TIME_REMAINING">%1$s</xliff:g> सम्म यो मोडमा हुने छ। तपाईं अहिले नै बाहिरिन चाहनुहुन्छ?"</string>
     <string name="alert_dialog_in_ecm_call" msgid="1207545603149771978">"आपत्‌कालीन कल हुँदा चयन भएको कार्य उपलब्ध हुँदैन।"</string>
     <string name="progress_dialog_exiting_ecm" msgid="9159080081676927217">"आपत्‌कालीन कलब्याक मोडबाट निस्कदै"</string>
     <string name="alert_dialog_yes" msgid="3532525979632841417">"हो"</string>
@@ -659,7 +659,7 @@
     <string name="alert_dialog_dismiss" msgid="1336356286354517054">"खारेज गर्नुहोस्"</string>
     <string name="phone_in_ecm_call_notification_text_without_data_restriction_hint" msgid="3747860785153531225">"यो फोन आपत्‌कालीन कलब्याक मोडमा छ"</string>
     <string name="phone_in_ecm_notification_complete_time_without_data_restriction_hint" msgid="3690292264812050858">"<xliff:g id="COMPLETETIME">%s</xliff:g> सम्म"</string>
-    <string name="alert_dialog_exit_ecm_without_data_restriction_hint" msgid="7549850847524907932">"{count,plural, =1{यो फोन एक मिनेटसम्म आपत्‌कालीन कलब्याक मोडमा हुने छ।\nतपाईं अहिले नै यो मोडबाट बाहिरिन चाहनुहुन्छ?}other{यो फोन %s मिनेटसम्म आपत्‌कालीन कलब्याक मोडमा हुने छ।\nतपाईं अहिले नै यो मोडबाट बाहिरिन चाहनुहुन्छ?}}"</string>
+    <string name="alert_dialog_exit_ecm_without_data_restriction_hint" msgid="2589478191423222223">"फोन <xliff:g id="TIME_REMAINING">%1$s</xliff:g> सम्म आपत्‌कालीन कलब्याक मोडमा हुने छ।\nतपाईं अहिले नै बाहिरिन चाहनुहुन्छ?"</string>
     <string name="voicemail_provider" msgid="4158806657253745294">"सेवा"</string>
     <string name="voicemail_settings" msgid="4451045613238972776">"सेटअप"</string>
     <string name="voicemail_number_not_set" msgid="8831561283386938155">"सेट गरिएको छैन"</string>
@@ -801,15 +801,15 @@
     <string name="call_barring_change_pwd_description" msgid="1274245130382054227">"कल ब्यारिङको पासवर्ड परिवर्तन गर्नुहोस्"</string>
     <string name="call_barring_change_pwd_description_disabled" msgid="2911647051915343920">"कल ब्यारिङको पासवर्ड परिवर्तन गर्न सकिँदैन"</string>
     <string name="call_barring_pwd_not_match" msgid="7638198747579019826">"पासवर्डहरू मेल खाँदैनन्"</string>
-    <string name="call_barring_right_pwd_number" msgid="3860630926460851330">"कुनै ४ अङ्कको पासवर्ड प्रविष्टि गर्नुहोस्"</string>
+    <string name="call_barring_right_pwd_number" msgid="3860630926460851330">"कुनै ४ अङ्कको पासवर्ड हाल्नुहोस्"</string>
     <string name="call_barring_change_pwd_success" msgid="1837437691277936903">"पासवर्ड परिवर्तन गरियो"</string>
     <string name="call_barring_old_pwd" msgid="5500085633281388281">"पुरानो पासवर्ड"</string>
     <string name="call_barring_new_pwd" msgid="2515524903813227732">"नयाँ पासवर्ड"</string>
     <string name="call_barring_confirm_pwd" msgid="7552526161616461858">"पासवर्ड निश्चित गर्नुहोस्"</string>
-    <string name="messageCallBarring" msgid="5537730400652466912">"पासवर्ड प्रविष्टि गर्नुहोस्"</string>
+    <string name="messageCallBarring" msgid="5537730400652466912">"पासवर्ड हाल्नुहोस्"</string>
     <string name="call_barring_settings" msgid="4616607285790258919">"कल ब्यारिङसम्बन्धी सेटिङहरू"</string>
     <string name="callFailed_NetworkBusy" msgid="5437103975842913681">"नेटवर्क व्यस्त छ। कृपया पछि फेरि कल गरी हेर्नुहोस्।"</string>
-    <string name="callFailed_NetworkCongested" msgid="6801283142342775380">"नेटवर्कका पर्याप्त स्रोतहरू छैनन्। सहायताका लागि आफ्नो मोबाइल अपरेटरसँग सम्पर्क गर्नुहोस्।"</string>
+    <string name="callFailed_NetworkCongested" msgid="6435774140964732036">"नेटवर्क व्यस्त छ। कृपया पछि फेरि कल गरी हेर्नुहोस्।"</string>
     <string name="supp_service_notification_call_deflected" msgid="4980942818105909813">"कल अर्को नम्बरमा स्थानान्तरण गरियो।"</string>
     <string name="supp_service_notification_call_forwarded" msgid="7102930311735433088">"कल फर्वार्ड गरियो।"</string>
     <string name="supp_service_notification_call_waiting" msgid="4577403881609445324">"कल प्रतीक्षामा छ।"</string>
@@ -876,6 +876,7 @@
     <string name="satellite_data_restricted_string" msgid="8729402021843670205">"प्रतिबन्धित"</string>
     <string name="satellite_data_constrained_string" msgid="4594481912792241881">"सीमित"</string>
     <string name="satellite_data_unConstrained_string" msgid="3957333012703408141">"असीमित"</string>
+    <string name="satellite_data_purchaseMode_string" msgid="6679321502869610051">"खरिद मोड"</string>
     <string name="esos_satellite_string" msgid="7274794226125968657">"वास्तविक स्याटेलाइट eSOS मोड परीक्षण गर्नुहोस् (डिबग बिल्ड मात्र)"</string>
     <string name="esos_satellite_label" msgid="4640776617354089322">"वास्तविक स्याटलाइटको परीक्षण गर्ने eSOS मोड"</string>
     <string name="satellite_enable_non_emergency_mode_string" msgid="9005332650950637932">"वास्तविक स्याटेलाइट eSOS बाहेकका मोड (डिबग बिल्ड मात्र) परीक्षण गर्नुहोस्"</string>
@@ -891,7 +892,7 @@
     <string name="radio_info_ims_reg_status_not_registered" msgid="8045821447288876085">"दर्ता नगरिएको"</string>
     <string name="radio_info_ims_feature_status_available" msgid="6493200914756969292">"उपलब्ध छ"</string>
     <string name="radio_info_ims_feature_status_unavailable" msgid="8930391136839759778">"उपलब्ध छैन"</string>
-    <string name="radio_info_ims_reg_status" msgid="25582845222446390">"IMS को दर्ता: <xliff:g id="STATUS">%1$s</xliff:g>\nभ्वाइस ओभर LTE: <xliff:g id="AVAILABILITY_0">%2$s</xliff:g>\nभ्वाइस ओभर WiFi: <xliff:g id="AVAILABILITY_1">%3$s</xliff:g>\nभिडियो कलिङ: <xliff:g id="AVAILABILITY_2">%4$s</xliff:g>\nUT को इन्टरफेस: <xliff:g id="AVAILABILITY_3">%5$s</xliff:g>"</string>
+    <string name="radio_info_ims_reg_status" msgid="6148299348990353595">"IMS को दर्ता: <xliff:g id="STATUS">%1$s</xliff:g>\nLTE मार्फत भ्वाइस कल: <xliff:g id="AVAILABILITY_0">%2$s</xliff:g>\nNR मार्फत भ्वाइस कल: <xliff:g id="AVAILABILITY_1">%3$s</xliff:g>\nक्रस SIM मार्फत भ्वाइस कल: <xliff:g id="AVAILABILITY_2">%4$s</xliff:g>\nWi-Fi मार्फत भ्वाइस कल: <xliff:g id="AVAILABILITY_3">%5$s</xliff:g>\nभिडियो कलिङ: <xliff:g id="AVAILABILITY_4">%6$s</xliff:g>\nUT इन्टरफेस: <xliff:g id="AVAILABILITY_5">%7$s</xliff:g>"</string>
     <string name="radioInfo_service_in" msgid="45753418231446400">"सेवामा"</string>
     <string name="radioInfo_service_out" msgid="287972405416142312">"सेवा उपलब्ध छैन"</string>
     <string name="radioInfo_service_emergency" msgid="4763879891415016848">"आपत्‌कालीन कल मात्र"</string>
@@ -993,6 +994,8 @@
     <string name="nb_iot_config_viewer" msgid="1427724000750959794">"NB-IOT कन्फिगुरेसन भ्युअर"</string>
     <string name="ims_registration_value" msgid="3195763957048314776">"IMS दर्ता नम्बर:"</string>
     <string name="voice_over_lte_value" msgid="1317318233598235658">"LTE मार्फत भ्वाइस कल:"</string>
+    <string name="voice_over_nr_value" msgid="6079800359344928663">"NR मार्फत भ्वाइस कल:"</string>
+    <string name="voice_over_xsim_value" msgid="7006166015206853203">"क्रस SIM मार्फत भ्वाइस कल:"</string>
     <string name="voice_over_wifi_value" msgid="4958925307364093356">"Wi-Fi मार्फत भ्वाइस कल:"</string>
     <string name="video_calling_value" msgid="156519861684819255">"भिडियो कलिङ:"</string>
     <string name="ut_interface_value" msgid="9038789989481463774">"UT इन्टरफेस:"</string>

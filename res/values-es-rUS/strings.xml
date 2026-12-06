@@ -650,8 +650,8 @@
     <string name="phone_in_ecm_notification_title" msgid="6825016389926367946">"Modo de devolución de llamada de emergencia"</string>
     <string name="phone_in_ecm_call_notification_text" msgid="653972232922670335">"La conexión de datos se ha desactivado"</string>
     <string name="phone_in_ecm_notification_complete_time" msgid="7341624337163082759">"Hora de restablecimiento de conexión de datos: <xliff:g id="COMPLETETIME">%s</xliff:g>"</string>
-    <string name="alert_dialog_exit_ecm" msgid="7661603870224398025">"{count,plural, =1{El teléfono estará en modo de devolución de llamada de emergencia durante un minuto. En este modo, no se podrá usar ninguna app que requiera una conexión de datos. ¿Quieres salir ahora?}other{El teléfono estará en modo de devolución de llamada de emergencia durante %s minutos. En este modo, no se podrá usar ninguna app que requiera una conexión de datos. ¿Quieres salir ahora?}}"</string>
-    <string name="alert_dialog_not_avaialble_in_ecm" msgid="8717711120099503279">"{count,plural, =1{La acción seleccionada no está disponible cuando el teléfono se encuentra en modo de devolución de llamada de emergencia. El teléfono estará en este modo durante un minuto. ¿Quieres salir ahora?}other{La acción seleccionada no está disponible cuando el teléfono se encuentra en modo de devolución de llamada de emergencia. El teléfono estará en este modo durante %s minutos. ¿Quieres salir ahora?}}"</string>
+    <string name="alert_dialog_exit_ecm" msgid="688793320796782136">"El teléfono permanecerá en modo devolución de llamada de emergencia por <xliff:g id="TIME_REMAINING">%1$s</xliff:g>. En este modo, no se podrá usar ninguna app que utilice conexiones de datos. ¿Quieres salir ahora?"</string>
+    <string name="alert_dialog_not_available_in_ecm" msgid="3329354632010047680">"La acción seleccionada no está disponible en el modo devolución de llamada de emergencia. El teléfono permanecerá en este modo por <xliff:g id="TIME_REMAINING">%1$s</xliff:g>. ¿Quieres salir ahora?"</string>
     <string name="alert_dialog_in_ecm_call" msgid="1207545603149771978">"La acción seleccionada no está disponible durante una llamada de emergencia."</string>
     <string name="progress_dialog_exiting_ecm" msgid="9159080081676927217">"Saliendo del modo de llamada de retorno de emergencia"</string>
     <string name="alert_dialog_yes" msgid="3532525979632841417">"Sí"</string>
@@ -659,7 +659,7 @@
     <string name="alert_dialog_dismiss" msgid="1336356286354517054">"Descartar"</string>
     <string name="phone_in_ecm_call_notification_text_without_data_restriction_hint" msgid="3747860785153531225">"El teléfono está en modo de devolución de llamadas de emergencia"</string>
     <string name="phone_in_ecm_notification_complete_time_without_data_restriction_hint" msgid="3690292264812050858">"Hasta las <xliff:g id="COMPLETETIME">%s</xliff:g>"</string>
-    <string name="alert_dialog_exit_ecm_without_data_restriction_hint" msgid="7549850847524907932">"{count,plural, =1{El teléfono estará en modo de devolución de llamada de emergencia durante un minuto.\n¿Quieres salir ahora?}other{El teléfono estará en modo de devolución de llamada de emergencia durante %s minutos.\n¿Quieres salir ahora?}}"</string>
+    <string name="alert_dialog_exit_ecm_without_data_restriction_hint" msgid="2589478191423222223">"El teléfono permanecerá en modo devolución de llamada de emergencia por <xliff:g id="TIME_REMAINING">%1$s</xliff:g>.\n¿Quieres salir ahora?"</string>
     <string name="voicemail_provider" msgid="4158806657253745294">"Servicio"</string>
     <string name="voicemail_settings" msgid="4451045613238972776">"Configuración"</string>
     <string name="voicemail_number_not_set" msgid="8831561283386938155">"&lt;Sin configurar&gt;"</string>
@@ -809,7 +809,7 @@
     <string name="messageCallBarring" msgid="5537730400652466912">"Ingresa la contraseña"</string>
     <string name="call_barring_settings" msgid="4616607285790258919">"Configuración de restricción de llamadas"</string>
     <string name="callFailed_NetworkBusy" msgid="5437103975842913681">"La red está ocupada. Vuelve a realizar la llamada más tarde."</string>
-    <string name="callFailed_NetworkCongested" msgid="6801283142342775380">"La red está congestionada. Comunícate con tu operador de telefonía celular para recibir asistencia."</string>
+    <string name="callFailed_NetworkCongested" msgid="6435774140964732036">"La red está congestionada. Vuelve a realizar la llamada más tarde."</string>
     <string name="supp_service_notification_call_deflected" msgid="4980942818105909813">"Se desvió la llamada."</string>
     <string name="supp_service_notification_call_forwarded" msgid="7102930311735433088">"Se desvió la llamada."</string>
     <string name="supp_service_notification_call_waiting" msgid="4577403881609445324">"Llamada en espera."</string>
@@ -876,6 +876,7 @@
     <string name="satellite_data_restricted_string" msgid="8729402021843670205">"Restringido"</string>
     <string name="satellite_data_constrained_string" msgid="4594481912792241881">"Limitado"</string>
     <string name="satellite_data_unConstrained_string" msgid="3957333012703408141">"Ilimitado"</string>
+    <string name="satellite_data_purchaseMode_string" msgid="6679321502869610051">"Modo de compra"</string>
     <string name="esos_satellite_string" msgid="7274794226125968657">"Prueba el modo eSOS de satélite real (solo en la compilación de depuración)"</string>
     <string name="esos_satellite_label" msgid="4640776617354089322">"Prueba el modo eSOS por satélite real"</string>
     <string name="satellite_enable_non_emergency_mode_string" msgid="9005332650950637932">"Prueba el modo que no es eSOS por satélite real (solo en la compilación de depuración)"</string>
@@ -891,7 +892,7 @@
     <string name="radio_info_ims_reg_status_not_registered" msgid="8045821447288876085">"No registrado"</string>
     <string name="radio_info_ims_feature_status_available" msgid="6493200914756969292">"Disponible"</string>
     <string name="radio_info_ims_feature_status_unavailable" msgid="8930391136839759778">"No disponible"</string>
-    <string name="radio_info_ims_reg_status" msgid="25582845222446390">"Registro de IMS: <xliff:g id="STATUS">%1$s</xliff:g>\nVoz por LTE: <xliff:g id="AVAILABILITY_0">%2$s</xliff:g>\nVoz por Wi-Fi: <xliff:g id="AVAILABILITY_1">%3$s</xliff:g>\nVideollamada: <xliff:g id="AVAILABILITY_2">%4$s</xliff:g>\nInterfaz de UT: <xliff:g id="AVAILABILITY_3">%5$s</xliff:g>"</string>
+    <string name="radio_info_ims_reg_status" msgid="6148299348990353595">"Registro de IMS: <xliff:g id="STATUS">%1$s</xliff:g>\nVoz por LTE: <xliff:g id="AVAILABILITY_0">%2$s</xliff:g>\nVoz por NR: <xliff:g id="AVAILABILITY_1">%3$s</xliff:g>\nVoz por distinta SIM: <xliff:g id="AVAILABILITY_2">%4$s</xliff:g>\nVoz por Wi-Fi: <xliff:g id="AVAILABILITY_3">%5$s</xliff:g>\nVideollamadas: <xliff:g id="AVAILABILITY_4">%6$s</xliff:g>\nInterfaz de UT: <xliff:g id="AVAILABILITY_5">%7$s</xliff:g>"</string>
     <string name="radioInfo_service_in" msgid="45753418231446400">"En servicio"</string>
     <string name="radioInfo_service_out" msgid="287972405416142312">"Fuera de servicio"</string>
     <string name="radioInfo_service_emergency" msgid="4763879891415016848">"Solo llamadas de emergencia"</string>
@@ -993,6 +994,8 @@
     <string name="nb_iot_config_viewer" msgid="1427724000750959794">"Visualizador de configuración de NB-IOT"</string>
     <string name="ims_registration_value" msgid="3195763957048314776">"Registro de IMS:"</string>
     <string name="voice_over_lte_value" msgid="1317318233598235658">"Voz por LTE:"</string>
+    <string name="voice_over_nr_value" msgid="6079800359344928663">"Voz por NR:"</string>
+    <string name="voice_over_xsim_value" msgid="7006166015206853203">"Voz por distinta SIM:"</string>
     <string name="voice_over_wifi_value" msgid="4958925307364093356">"Voz por Wi-Fi:"</string>
     <string name="video_calling_value" msgid="156519861684819255">"Videollamada:"</string>
     <string name="ut_interface_value" msgid="9038789989481463774">"Interfaz de UT:"</string>

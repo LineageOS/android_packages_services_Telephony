@@ -88,6 +88,7 @@ import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.content.res.Resources;
+import android.hardware.devicestate.DeviceStateManager;
 import android.location.Location;
 import android.location.LocationManager;
 import android.location.LocationRequest;
@@ -117,17 +118,20 @@ import android.telephony.satellite.SatelliteInfo;
 import android.telephony.satellite.SatelliteManager;
 import android.telephony.satellite.SatellitePosition;
 import android.telephony.satellite.SystemSelectionSpecifier;
-import android.text.TextUtils;
 import android.testing.AndroidTestingRunner;
 import android.testing.TestableLooper;
+import android.text.TextUtils;
 import android.util.Log;
 import android.util.Pair;
 
 import androidx.test.InstrumentationRegistry;
 
 import com.android.TelephonyTestBase;
+import com.android.internal.telephony.CommandsInterface;
+import com.android.internal.telephony.DeviceStateMonitor;
 import com.android.internal.telephony.Phone;
 import com.android.internal.telephony.PhoneFactory;
+import com.android.internal.telephony.SignalStrengthController;
 import com.android.internal.telephony.TelephonyCountryDetector;
 import com.android.internal.telephony.data.DataNetworkController;
 import com.android.internal.telephony.flags.FeatureFlags;
@@ -176,6 +180,10 @@ import java.util.stream.IntStream;
 @RunWith(AndroidTestingRunner.class)
 @TestableLooper.RunWithLooper
 public class SatelliteAccessControllerTest extends TelephonyTestBase {
+    private static final java.util.concurrent.atomic.AtomicBoolean sCacheCleared =
+            new java.util.concurrent.atomic.AtomicBoolean(false);
+    private static java.io.File sDexcacheDir;
+    private String mOriginalDexcache;
     @Rule
     public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
@@ -240,6 +248,7 @@ public class SatelliteAccessControllerTest extends TelephonyTestBase {
             mMockCachedAccessRestrictionMap;
     @Mock
     Map<Integer, SatelliteAccessConfiguration> mMockSatelliteAccessConfigMap;
+    private SatelliteController mCreatedSatelliteController;
 
     @Mock
     private Intent mMockLocationIntent;
@@ -355,10 +364,75 @@ public class SatelliteAccessControllerTest extends TelephonyTestBase {
         }
     };
 
+    private void cleanupRealSatelliteController() {
+        try {
+            SatelliteController controller = mCreatedSatelliteController;
+            if (controller == null) {
+                SatelliteController inst = SatelliteController.getInstance();
+                // ONLY clean up if it is a real instance and NOT a mock!
+                if (inst != null && !org.mockito.Mockito.mockingDetails(inst).isMock()) {
+                    controller = inst;
+                }
+            }
+            if (controller != null) {
+                // 1. Unregister mSubscriptionsChangedListener
+                try {
+                    java.lang.reflect.Field listenerField = SatelliteController.class
+                            .getDeclaredField("mSubscriptionsChangedListener");
+                    listenerField.setAccessible(true);
+                    Object listener = listenerField.get(controller);
+                    if (listener != null) {
+                        SubscriptionManager sm = mContext.getSystemService(
+                                SubscriptionManager.class);
+                        if (sm != null) {
+                            SubscriptionManager.OnSubscriptionsChangedListener subListener =
+                                    (SubscriptionManager.OnSubscriptionsChangedListener) listener;
+                            sm.removeOnSubscriptionsChangedListener(subListener);
+                            logd("cleanupRealSatelliteController: "
+                                    + "Unregistered subscription listener");
+                        }
+                    }
+                } catch (Exception e) {
+                    Log.e("SatelliteAccessControllerTest",
+                            "Failed to unregister subscription listener: " + e);
+                }
+
+                // 2. Unregister mDefaultSmsSubscriptionChangedBroadcastReceiver
+                try {
+                    java.lang.reflect.Field receiverField = SatelliteController.class
+                            .getDeclaredField(
+                                    "mDefaultSmsSubscriptionChangedBroadcastReceiver");
+                    receiverField.setAccessible(true);
+                    Object receiver = receiverField.get(controller);
+                    if (receiver != null) {
+                        mContext.unregisterReceiver((BroadcastReceiver) receiver);
+                        logd("cleanupRealSatelliteController: Unregistered SMS broadcast receiver");
+                    }
+                } catch (Exception e) {
+                    Log.e("SatelliteAccessControllerTest",
+                            "Failed to unregister SMS broadcast receiver: " + e);
+                }
+
+                // 3. Call the original cleanUp()
+                logd("cleanupRealSatelliteController: Calling controller.cleanUp() directly");
+                controller.cleanUp();
+                mCreatedSatelliteController = null;
+            }
+        } catch (IllegalStateException e) {
+            Log.e("SatelliteAccessControllerTest", "cleanupRealSatelliteController: " + e, e);
+        }
+    }
+
     @Before
     public void setUp() throws Exception {
         logd("SatelliteAccessControllerTest setUp");
+        setupDexmakerCache();
+        cleanupRealSatelliteController();
         super.setUp();
+        Resources spyResources = spy(mContext.getResources());
+        doReturn(spyResources).when(mContext).getResources();
+        doReturn(false).when(spyResources).getBoolean(
+                com.android.internal.R.bool.skip_restoring_network_selection);
 
         mMockContext = mContext;
         mTestableLooper = TestableLooper.get(this);
@@ -374,6 +448,12 @@ public class SatelliteAccessControllerTest extends TelephonyTestBase {
                 mMockTelecomManager);
         when(mMockContext.getSystemService(DropBoxManager.class)).thenReturn(
                 mMockDropBoxManager);
+        when(mMockContext.getSystemServiceName(DeviceStateManager.class)).thenReturn(
+                Context.DEVICE_STATE_SERVICE);
+        DeviceStateManager realDeviceStateManager = InstrumentationRegistry.getTargetContext()
+                .getSystemService(DeviceStateManager.class);
+        when(mMockContext.getSystemService(DeviceStateManager.class)).thenReturn(
+                realDeviceStateManager);
         when(mMockPhone.getDataNetworkController()).thenReturn(mMockDataNetworkController);
         when(mMockDataNetworkController.getInternetDataDisallowedReasons()).thenReturn(listOf());
         doAnswer(inv -> {
@@ -492,13 +572,19 @@ public class SatelliteAccessControllerTest extends TelephonyTestBase {
                 mMockFeatureFlags, mTestableLooper.getLooper(), mMockLocationManager,
                 mMockTelecomManager, mMockSatelliteOnDeviceAccessController, mMockSatS2File);
         mTestableLooper.processAllMessages();
-
-        doReturn(true).when(mMockFeatureFlags).satelliteImproveMultiThreadDesign();
     }
 
     @After
     public void tearDown() throws Exception {
+        cleanupRealSatelliteController();
         super.tearDown();
+        if (mOriginalDexcache != null) {
+            logd("tearDown: Restoring dexmaker.dexcache to " + mOriginalDexcache);
+            System.setProperty("dexmaker.dexcache", mOriginalDexcache);
+        } else {
+            logd("tearDown: Clearing dexmaker.dexcache");
+            System.clearProperty("dexmaker.dexcache");
+        }
     }
 
     @Test
@@ -508,6 +594,106 @@ public class SatelliteAccessControllerTest extends TelephonyTestBase {
         SatelliteAccessController inst2 =
                 SatelliteAccessController.getOrCreateInstance(mMockContext, mMockFeatureFlags);
         assertEquals(inst1, inst2);
+    }
+
+    @Test
+    public void testSatelliteControllerLeakIsCleanedUp() throws Exception {
+        // 1. Create a fully controlled mock Phone for this isolated test
+        Phone localMockPhone = mock(Phone.class);
+        CommandsInterface mockCi = mock(CommandsInterface.class);
+        SignalStrengthController mockSsc = mock(SignalStrengthController.class);
+        DeviceStateMonitor mockDsm = mock(DeviceStateMonitor.class);
+        android.telephony.ServiceState mockServiceState =
+                mock(android.telephony.ServiceState.class);
+        android.telephony.SignalStrength mockSignalStrength =
+                mock(android.telephony.SignalStrength.class);
+
+        localMockPhone.mCi = mockCi;
+        when(localMockPhone.getContext()).thenReturn(mContext);
+        when(localMockPhone.getSignalStrengthController()).thenReturn(mockSsc);
+        when(localMockPhone.getDeviceStateMonitor()).thenReturn(mockDsm);
+        when(localMockPhone.getServiceState()).thenReturn(mockServiceState);
+        when(localMockPhone.getSignalStrength()).thenReturn(mockSignalStrength);
+        // Default setting to return a valid ID when getSubId() is called
+        when(localMockPhone.getSubId()).thenReturn(
+                SubscriptionManager.getDefaultSubscriptionId());
+
+        // Inject mock phone into PhoneFactory
+        Phone[] localPhones = new Phone[]{localMockPhone};
+        Phone[] originalPhones = PhoneFactory.getPhones();
+
+        java.lang.reflect.Field madeDefaultsField =
+                PhoneFactory.class.getDeclaredField("sMadeDefaults");
+        madeDefaultsField.setAccessible(true);
+        boolean originalMadeDefaults = (boolean) madeDefaultsField.get(null);
+
+        replaceInstance(PhoneFactory.class, "sPhones", null, localPhones);
+        replaceInstance(PhoneFactory.class, "sPhone", null, localMockPhone);
+        replaceInstance(PhoneFactory.class, "sMadeDefaults", null, true);
+
+        // Start background thread for testing
+        android.os.HandlerThread testHandlerThread =
+                new android.os.HandlerThread("TestSatelliteControllerThread");
+        testHandlerThread.start();
+
+        try {
+            // [Step 1] Create real SatelliteController instance
+            // (listeners are registered to system)
+            SatelliteController realController = new SatelliteController(
+                    mContext, testHandlerThread.getLooper(), mMockFeatureFlags);
+            mCreatedSatelliteController = realController;
+
+            // Wait synchronously until all initialization messages in the constructor
+            // are processed on the background thread
+            final java.util.concurrent.CountDownLatch initLatch =
+                    new java.util.concurrent.CountDownLatch(1);
+            testHandlerThread.getThreadHandler().post(initLatch::countDown);
+            if (!initLatch.await(2, java.util.concurrent.TimeUnit.SECONDS)) {
+                fail("Timed out waiting for controller initialization");
+            }
+
+            // [Step 2] Immediately call the official cleanUp method to unregister listeners
+            cleanupRealSatelliteController();
+
+            // [Step 3] Reset mock invocation history occurred during initialization
+            org.mockito.Mockito.clearInvocations(localMockPhone);
+
+            // [Step 4] Send system broadcast event to trigger the leaked receiver
+            Intent intent = new Intent(
+                    SubscriptionManager.ACTION_DEFAULT_SMS_SUBSCRIPTION_CHANGED);
+            mContext.sendBroadcast(intent);
+
+            // Wait for the broadcast to be dispatched from the main thread queue
+            androidx.test.platform.app.InstrumentationRegistry.getInstrumentation()
+                    .waitForIdleSync();
+
+            // If the receiver had leaked and operated, messages would have been queued
+            // in the background, so wait for barrier synchronization until all queued
+            // messages are processed.
+            final java.util.concurrent.CountDownLatch barrierLatch =
+                    new java.util.concurrent.CountDownLatch(1);
+            testHandlerThread.getThreadHandler().post(barrierLatch::countDown);
+            assertTrue("Barrier timed out",
+                    barrierLatch.await(1, java.util.concurrent.TimeUnit.SECONDS));
+
+            // [Step 5] Core Verification: If cleanup was successful, the receiver is
+            // unregistered, so getSubId() of mock Phone must never be called!
+            verify(localMockPhone, never()).getSubId();
+
+        } finally {
+            // Terminate test thread safely and restore mocks
+            testHandlerThread.quit();
+            try {
+                testHandlerThread.join(1000);
+            } catch (InterruptedException e) {
+                Log.e("SatelliteAccessControllerTest", "Interrupted waiting for thread join", e);
+            }
+            replaceInstance(PhoneFactory.class, "sPhones", null, originalPhones);
+            if (originalPhones != null && originalPhones.length > 0) {
+                replaceInstance(PhoneFactory.class, "sPhone", null, originalPhones[0]);
+            }
+            replaceInstance(PhoneFactory.class, "sMadeDefaults", null, originalMadeDefaults);
+        }
     }
 
     @Test
@@ -3276,6 +3462,20 @@ public class SatelliteAccessControllerTest extends TelephonyTestBase {
             super.checkSatelliteAccessRestrictionUsingGPS();
         }
 
+        private Boolean mIsMockModemAllowedOverride = null;
+
+        void setMockModemAllowedOverride(boolean allowed) {
+            mIsMockModemAllowedOverride = allowed;
+        }
+
+        @Override
+        protected boolean isMockModemAllowed() {
+            if (mIsMockModemAllowedOverride != null) {
+                return mIsMockModemAllowedOverride;
+            }
+            return super.isMockModemAllowed();
+        }
+
         public boolean isKeepOnDeviceAccessControllerResourcesTimerStarted() {
             return hasMessages(EVENT_KEEP_ON_DEVICE_ACCESS_CONTROLLER_RESOURCES_TIMEOUT);
         }
@@ -3381,6 +3581,149 @@ public class SatelliteAccessControllerTest extends TelephonyTestBase {
 
         public int getSatelliteAccessConfigVersion() {
             return mSatelliteAccessConfigVersion.get();
+        }
+    }
+
+    @Test
+    public void testMockLocation_blockedWhenMockModemDisallowed() throws Exception {
+        // 1. Configure mock modem to be DISALLOWED
+        mSatelliteAccessControllerUT.setMockModemAllowedOverride(false);
+
+        // Configure satellite to be SUPPORTED and ENABLED
+        setUpResponseForRequestIsSatelliteSupported(true, SATELLITE_RESULT_SUCCESS);
+        doReturn(true).when(mMockLocationManager).isLocationEnabled();
+
+        // 2. Request allowed state with a mock location
+        clearAllInvocations();
+        when(mMockCountryDetector.getCurrentNetworkCountryIso()).thenReturn(EMPTY_STRING_LIST);
+        when(mMockTelecomManager.isInEmergencyCall()).thenReturn(false);
+        when(mMockPhone.isInEcm()).thenReturn(true);
+        mSatelliteAccessControllerUT.elapsedRealtimeNanos = TEST_LOCATION_FRESH_DURATION_NANOS + 1;
+
+        // Create a real Location object and set it as mock!
+        Location realMockLocation = new Location(LocationManager.GPS_PROVIDER);
+        realMockLocation.setLatitude(0.0);
+        realMockLocation.setLongitude(0.0);
+        realMockLocation.setElapsedRealtimeNanos(0L);
+        realMockLocation.setMock(true);
+
+        mSatelliteAccessControllerUT.requestIsCommunicationAllowedForCurrentLocation(
+                mSatelliteAllowedReceiver, false);
+        mTestableLooper.processAllMessages();
+
+        // Verify location request
+        verify(mMockLocationManager).getCurrentLocation(eq(LocationManager.FUSED_PROVIDER),
+                any(LocationRequest.class), mLocationRequestCancellationSignalCaptor.capture(),
+                any(Executor.class), mLocationRequestConsumerCaptor.capture());
+
+        logd("testMockLocation_blocked: isMock=" + realMockLocation.isMock()
+                + ", isMockModemAllowed=" + mSatelliteAccessControllerUT.isMockModemAllowed());
+
+        // 3. Feed the mock location
+        sendLocationRequestResult(realMockLocation);
+
+        // 4. Assert that it is BLOCKED (allowed = false)
+        assertTrue(waitForRequestIsSatelliteAllowedForCurrentLocationResult(
+                mSatelliteAllowedSemaphore, 1));
+        assertEquals(SATELLITE_RESULT_SUCCESS, mQueriedSatelliteAllowedResultCode);
+        assertFalse(mQueriedSatelliteAllowed); // Must be false
+    }
+
+    @Test
+    public void testMockLocation_allowedWhenMockModemAllowed() throws Exception {
+        // 1. Configure mock modem to be ALLOWED
+        mSatelliteAccessControllerUT.setMockModemAllowedOverride(true);
+
+        // Configure satellite to be SUPPORTED and ENABLED
+        setUpResponseForRequestIsSatelliteSupported(true, SATELLITE_RESULT_SUCCESS);
+        doReturn(true).when(mMockLocationManager).isLocationEnabled();
+
+        // 2. Request allowed state with a mock location
+        clearAllInvocations();
+        when(mMockCountryDetector.getCurrentNetworkCountryIso()).thenReturn(EMPTY_STRING_LIST);
+        when(mMockTelecomManager.isInEmergencyCall()).thenReturn(false);
+        when(mMockPhone.isInEcm()).thenReturn(true);
+        mSatelliteAccessControllerUT.elapsedRealtimeNanos = TEST_LOCATION_FRESH_DURATION_NANOS + 1;
+
+        // Create a real Location object and set it as mock
+        Location realMockLocation = new Location(LocationManager.GPS_PROVIDER);
+        realMockLocation.setLatitude(0.0);
+        realMockLocation.setLongitude(0.0);
+        realMockLocation.setElapsedRealtimeNanos(0L);
+        realMockLocation.setMock(true);
+
+        // Mock on-device access controller to return allowed (config ID 1)
+        when(mMockSatelliteOnDeviceAccessController.getRegionalConfigIdForLocation(any()))
+                .thenReturn(1);
+
+        mSatelliteAccessControllerUT.requestIsCommunicationAllowedForCurrentLocation(
+                mSatelliteAllowedReceiver, false);
+        mTestableLooper.processAllMessages();
+
+        verify(mMockLocationManager).getCurrentLocation(eq(LocationManager.FUSED_PROVIDER),
+                any(LocationRequest.class), mLocationRequestCancellationSignalCaptor.capture(),
+                any(Executor.class), mLocationRequestConsumerCaptor.capture());
+
+        logd("testMockLocation_allowed: isMock=" + realMockLocation.isMock()
+                + ", isMockModemAllowed=" + mSatelliteAccessControllerUT.isMockModemAllowed());
+
+        // 3. Feed the mock location
+        sendLocationRequestResult(realMockLocation);
+
+        // 4. Assert that it is ALLOWED (allowed = true)
+        assertTrue(waitForRequestIsSatelliteAllowedForCurrentLocationResult(
+                mSatelliteAllowedSemaphore, 1));
+        assertEquals(SATELLITE_RESULT_SUCCESS, mQueriedSatelliteAllowedResultCode);
+        assertTrue(mQueriedSatelliteAllowed); // Should be true
+    }
+
+    private void setupDexmakerCache() {
+        mOriginalDexcache = System.getProperty("dexmaker.dexcache");
+
+        java.io.File cacheDir = InstrumentationRegistry.getTargetContext().getCacheDir();
+        if (cacheDir == null) {
+            cacheDir = InstrumentationRegistry.getTargetContext().getFilesDir();
+        }
+
+        if (cacheDir != null) {
+            String dexcache = cacheDir.getPath() + "/dxmaker_cache_" + getClass().getSimpleName();
+            sDexcacheDir = new java.io.File(dexcache);
+
+            if (sCacheCleared.compareAndSet(false, true)) {
+                if (sDexcacheDir.exists()) {
+                    logd("setupDexmakerCache: Deleting existing cache dir: " + dexcache);
+                    deleteDirectory(sDexcacheDir);
+                }
+                logd("setupDexmakerCache: Creating cache dir: " + dexcache);
+                sDexcacheDir.mkdirs();
+            }
+            logd("setupDexmakerCache: Setting dexmaker.dexcache to " + dexcache);
+            System.setProperty("dexmaker.dexcache", dexcache);
+        } else {
+            logd("setupDexmakerCache: WARNING: Both getCacheDir() and getFilesDir() are null. "
+                    + "Cannot isolate cache.");
+        }
+    }
+
+    private void deleteDirectory(java.io.File path) {
+        if (path.exists()) {
+            java.io.File[] files = path.listFiles();
+            if (files != null) {
+                for (java.io.File file : files) {
+                    if (file.isDirectory()) {
+                        deleteDirectory(file);
+                    } else {
+                        if (!file.delete()) {
+                            logd("deleteDirectory: WARNING: Failed to delete file: "
+                                    + file.getAbsolutePath());
+                        }
+                    }
+                }
+            }
+            if (!path.delete()) {
+                logd("deleteDirectory: WARNING: Failed to delete directory: "
+                        + path.getAbsolutePath());
+            }
         }
     }
 }

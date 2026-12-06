@@ -56,7 +56,6 @@ import android.service.carrier.CarrierIdentifier;
 import android.service.carrier.CarrierService;
 import android.service.carrier.ICarrierService;
 import android.telecom.TelecomManager;
-import android.telephony.AnomalyReporter;
 import android.telephony.CarrierConfigManager;
 import android.telephony.SubscriptionManager;
 import android.telephony.TelephonyFrameworkInitializer;
@@ -101,7 +100,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
-import java.util.UUID;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -137,6 +135,7 @@ public class CarrierConfigLoader extends ICarrierConfigLoader.Stub {
     @NonNull private PersistableBundle[] mPersistentOverrideConfigs;
     // Carrier configs that are provided via the override test API, indexed by phone ID.
     @NonNull private PersistableBundle[] mOverrideConfigs;
+    private final Object mLock = new Object();
     // Carrier configs to override code default when there is no SIM inserted
     @NonNull private PersistableBundle mNoSimConfig;
     // Service connection for binding to config app.
@@ -233,10 +232,6 @@ public class CarrierConfigLoader extends ICarrierConfigLoader.Stub {
             CarrierConfigManager.KEY_CARRIER_CONFIG_VERSION_STRING,
             CarrierConfigManager.KEY_CARRIER_CONFIG_APPLIED_BOOL
     };
-
-    // UUID to report anomaly when config changed reported with subId that map to invalid phone
-    private static final String UUID_NOTIFY_CONFIG_CHANGED_WITH_INVALID_PHONE =
-            "d81cef11-c2f1-4d76-955d-7f50e8590c48";
 
     private static final int INVALID_UID = -1;
 
@@ -340,8 +335,8 @@ public class CarrierConfigLoader extends ICarrierConfigLoader.Stub {
                             // Put a stub bundle in place so that the rest of the logic continues
                             // smoothly.
                             mConfigFromDefaultApp[phoneId] = new PersistableBundle();
-                            // Send broadcast if bind fails.
-                            updateSubscriptionDatabase(phoneId);
+                            // Transition to the next step to check for a carrier-privileged app
+                            sendMessage(obtainMessage(EVENT_FETCH_DEFAULT_DONE, phoneId, -1));
                             // TODO: We *must* call unbindService even if bindService returns false.
                             // (And possibly if SecurityException was thrown.)
                             loge("binding to default app: "
@@ -376,11 +371,16 @@ public class CarrierConfigLoader extends ICarrierConfigLoader.Stub {
                                     if (resultCode == RESULT_ERROR || resultData == null) {
                                         // On error, abort config fetching.
                                         loge("Failed to get carrier config");
-                                        updateSubscriptionDatabase(phoneId);
+                                        // Transition to the next step to check for a
+                                        // carrier-privileged app
+                                        mConfigFromDefaultApp[phoneId] = new PersistableBundle();
+                                        sendMessage(obtainMessage(
+                                                EVENT_FETCH_DEFAULT_DONE, phoneId, -1));
                                         return;
                                     }
                                     PersistableBundle config =
-                                            resultData.getParcelable(KEY_CONFIG_BUNDLE);
+                                            resultData.getParcelable(KEY_CONFIG_BUNDLE,
+                                                    PersistableBundle.class);
                                     saveConfigToXml(mPlatformCarrierConfigPackage, "", phoneId,
                                             carrierId, config);
                                     mConfigFromDefaultApp[phoneId] = config;
@@ -401,6 +401,9 @@ public class CarrierConfigLoader extends ICarrierConfigLoader.Stub {
                         loge("Failed to get carrier config from default app: " +
                                 mPlatformCarrierConfigPackage + " err: " + e);
                         unbindIfBound(mContext, conn, phoneId);
+                        // Transition to the next step to check for a carrier-privileged app
+                        mConfigFromDefaultApp[phoneId] = new PersistableBundle();
+                        sendMessage(obtainMessage(EVENT_FETCH_DEFAULT_DONE, phoneId, -1));
                         break; // So we don't set a timeout.
                     }
                     sendMessageDelayed(
@@ -425,7 +428,8 @@ public class CarrierConfigLoader extends ICarrierConfigLoader.Stub {
                     }
                     // Put a stub bundle in place so that the rest of the logic continues smoothly.
                     mConfigFromDefaultApp[phoneId] = new PersistableBundle();
-                    updateSubscriptionDatabase(phoneId);
+                    // Transition to the next step to check for a carrier-privileged app
+                    sendMessage(obtainMessage(EVENT_FETCH_DEFAULT_DONE, phoneId, -1));
                     break;
                 }
 
@@ -503,11 +507,13 @@ public class CarrierConfigLoader extends ICarrierConfigLoader.Stub {
                                         loge("Failed to get carrier config from carrier app: "
                                                 + getCarrierPackageForPhoneId(phoneId));
                                         broadcastConfigChangedIntent(phoneId);
+                                        mConfigFromCarrierApp[phoneId] = new PersistableBundle();
                                         updateSubscriptionDatabase(phoneId);
                                         return;
                                     }
                                     PersistableBundle config =
-                                            resultData.getParcelable(KEY_CONFIG_BUNDLE);
+                                            resultData.getParcelable(KEY_CONFIG_BUNDLE,
+                                                    PersistableBundle.class);
                                     saveConfigToXml(getCarrierPackageForPhoneId(phoneId), "",
                                             phoneId, carrierId, config);
                                     if (config != null) {
@@ -536,6 +542,8 @@ public class CarrierConfigLoader extends ICarrierConfigLoader.Stub {
                     } catch (RemoteException e) {
                         loge("Failed to get carrier config: " + e);
                         unbindIfBound(mContext, conn, phoneId);
+                        mConfigFromCarrierApp[phoneId] = new PersistableBundle();
+                        updateSubscriptionDatabase(phoneId);
                         break; // So we don't set a timeout.
                     }
                     sendMessageDelayed(
@@ -682,7 +690,8 @@ public class CarrierConfigLoader extends ICarrierConfigLoader.Stub {
                                         return;
                                     }
                                     PersistableBundle config =
-                                            resultData.getParcelable(KEY_CONFIG_BUNDLE);
+                                            resultData.getParcelable(KEY_CONFIG_BUNDLE,
+                                                    PersistableBundle.class);
                                     saveNoSimConfigToXml(mPlatformCarrierConfigPackage, config);
                                     mNoSimConfig = config;
                                     sendMessage(
@@ -1341,10 +1350,12 @@ public class CarrierConfigLoader extends ICarrierConfigLoader.Stub {
         }
 
         // Copy the original arrays, truncate or padding with zeros (if necessary) to new length
-        mConfigFromDefaultApp = Arrays.copyOf(mConfigFromDefaultApp, mNumPhones);
-        mConfigFromCarrierApp = Arrays.copyOf(mConfigFromCarrierApp, mNumPhones);
-        mPersistentOverrideConfigs = Arrays.copyOf(mPersistentOverrideConfigs, mNumPhones);
-        mOverrideConfigs = Arrays.copyOf(mOverrideConfigs, mNumPhones);
+        synchronized (mLock) {
+            mConfigFromDefaultApp = Arrays.copyOf(mConfigFromDefaultApp, mNumPhones);
+            mConfigFromCarrierApp = Arrays.copyOf(mConfigFromCarrierApp, mNumPhones);
+            mPersistentOverrideConfigs = Arrays.copyOf(mPersistentOverrideConfigs, mNumPhones);
+            mOverrideConfigs = Arrays.copyOf(mOverrideConfigs, mNumPhones);
+        }
         mServiceConnection = Arrays.copyOf(mServiceConnection, mNumPhones);
         mServiceConnectionForNoSimConfig =
                 Arrays.copyOf(mServiceConnectionForNoSimConfig, mNumPhones);
@@ -1390,28 +1401,44 @@ public class CarrierConfigLoader extends ICarrierConfigLoader.Stub {
         int phoneId = SubscriptionManager.getPhoneId(subscriptionId);
         PersistableBundle retConfig = CarrierConfigManager.getDefaultConfig();
         if (SubscriptionManager.isValidPhoneId(phoneId)) {
-            PersistableBundle config = mConfigFromDefaultApp[phoneId];
-            if (config != null) {
-                retConfig.putAll(config);
-            }
-            config = mConfigFromCarrierApp[phoneId];
-            if (config != null) {
-                retConfig.putAll(config);
-            }
-            config = mPersistentOverrideConfigs[phoneId];
-            if (config != null) {
-                retConfig.putAll(config);
-            }
-            config = mOverrideConfigs[phoneId];
-            if (config != null) {
-                retConfig.putAll(config);
-            }
-            // Ignore the theoretical case of the default app not being present since that won't
-            // work in CarrierConfigLoader today.
+            boolean hasCarrierAppConfig = false;
+            boolean hasDefaultAppConfig = false;
+
+            synchronized (mLock) {
+                // HIGH-RISK FIX: Guard against concurrent array truncation (AIOOBE)
+                if (phoneId >= 0 && phoneId < mConfigFromDefaultApp.length) {
+
+                    PersistableBundle config = mConfigFromDefaultApp[phoneId];
+                    if (config != null) {
+                        retConfig.putAll(config);
+                    }
+                    config = mConfigFromCarrierApp[phoneId];
+                    if (config != null) {
+                        retConfig.putAll(config);
+                    }
+                    config = mPersistentOverrideConfigs[phoneId];
+                    if (config != null) {
+                        retConfig.putAll(config);
+                    }
+                    config = mOverrideConfigs[phoneId];
+                    if (config != null) {
+                        retConfig.putAll(config);
+                    }
+
+                    // Safely capture array item existence while holding the lock
+                    hasCarrierAppConfig = mConfigFromCarrierApp[phoneId] != null;
+                    hasDefaultAppConfig = mConfigFromDefaultApp[phoneId] != null;
+                } else {
+                    // Log a warning if the phoneId became obsolete mid-flight
+                    logd("phoneId " + phoneId + " is out of bounds due to concurrent re-sizing.");
+                }
+            } // Lock is safely released here
+
+            // Safe Zone: Invoke external subsystem methods without holding a monitor lock
             final boolean allConfigsApplied =
-                    (mConfigFromCarrierApp[phoneId] != null
-                        || getCarrierPackageForPhoneId(phoneId) == null)
-                    && mConfigFromDefaultApp[phoneId] != null;
+                    (hasCarrierAppConfig || getCarrierPackageForPhoneId(phoneId) == null)
+                            && hasDefaultAppConfig;
+
             retConfig.putBoolean(
                     CarrierConfigManager.KEY_CARRIER_CONFIG_APPLIED_BOOL, allConfigsApplied);
         } else {
@@ -1526,16 +1553,17 @@ public class CarrierConfigLoader extends ICarrierConfigLoader.Stub {
         // Post to run on handler thread on which all states should be confined.
         mHandler.post(() -> {
             mNeedNotifyCallback[phoneId] = true;
-            overrideConfig(mOverrideConfigs, phoneId, overrides);
+            overrideConfig(false /* persistent */, phoneId, overrides);
 
             if (persistent) {
-                overrideConfig(mPersistentOverrideConfigs, phoneId, overrides);
+                PersistableBundle updatedPersistentConfig =
+                        overrideConfig(true /* persistent */, phoneId, overrides);
 
                 if (overrides != null) {
                     final CarrierIdentifier carrierId = getCarrierIdentifierForPhoneId(phoneId);
                     saveConfigToXml(mPlatformCarrierConfigPackage, OVERRIDE_PACKAGE_ADDITION,
                             phoneId,
-                            carrierId, mPersistentOverrideConfigs[phoneId]);
+                            carrierId, updatedPersistentConfig);
                 } else {
                     final String iccid = getIccIdForPhoneId(phoneId);
                     final int cid = getSpecificCarrierIdForPhoneId(phoneId);
@@ -1583,14 +1611,19 @@ public class CarrierConfigLoader extends ICarrierConfigLoader.Stub {
         return "user".equals(android.os.Build.TYPE);
     }
 
-    private void overrideConfig(@NonNull PersistableBundle[] currentOverrides, int phoneId,
+    private PersistableBundle overrideConfig(boolean persistent, int phoneId,
             @Nullable PersistableBundle overrides) {
-        if (overrides == null) {
-            currentOverrides[phoneId] = new PersistableBundle();
-        } else if (currentOverrides[phoneId] == null) {
-            currentOverrides[phoneId] = overrides;
-        } else {
-            currentOverrides[phoneId].putAll(overrides);
+        synchronized (mLock) {
+            PersistableBundle[] targetOverrides =
+                    persistent ? mPersistentOverrideConfigs : mOverrideConfigs;
+            if (overrides == null) {
+                targetOverrides[phoneId] = new PersistableBundle();
+            } else if (targetOverrides[phoneId] == null) {
+                targetOverrides[phoneId] = new PersistableBundle(overrides);
+            } else {
+                targetOverrides[phoneId].putAll(overrides);
+            }
+            return targetOverrides[phoneId];
         }
     }
 
@@ -1605,10 +1638,8 @@ public class CarrierConfigLoader extends ICarrierConfigLoader.Stub {
         if (!SubscriptionManager.isValidPhoneId(phoneId)) {
             final String msg =
                     "Ignore invalid phoneId: " + phoneId + " for subId: " + subscriptionId;
-            AnomalyReporter.reportAnomaly(
-                    UUID.fromString(UUID_NOTIFY_CONFIG_CHANGED_WITH_INVALID_PHONE), msg);
             logd(msg);
-            throw new IllegalArgumentException(msg);
+            return;
         }
 
         enforceTelephonyFeatureWithException(getCurrentPackageName(),

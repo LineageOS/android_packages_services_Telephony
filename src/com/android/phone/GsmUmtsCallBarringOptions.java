@@ -29,6 +29,7 @@ import android.preference.PreferenceScreen;
 import android.telephony.CarrierConfigManager;
 import android.telephony.SubscriptionManager;
 import android.telephony.TelephonyManager;
+import android.text.TextUtils;
 import android.util.Log;
 import android.view.MenuItem;
 import android.widget.Toast;
@@ -140,6 +141,9 @@ public class GsmUmtsCallBarringOptions extends TimeConsumingPreferenceActivity
         }
 
         String password = mButtonDisableAll.getText();
+        if (password == null) {
+            password = "";
+        }
         // Validate the length of password first, before submitting it to the
         // RIL for CB disable.
         if (!validatePassword(password)) {
@@ -345,7 +349,11 @@ public class GsmUmtsCallBarringOptions extends TimeConsumingPreferenceActivity
      * @param password This is the password to validate
      */
     private boolean validatePassword(String password) {
-        return password != null && password.length() == PW_LENGTH;
+        boolean isValidLength = password != null && password.length() == PW_LENGTH;
+        boolean isSkipped = !PhoneUtils.requiresPasswordForCallBarring(mPhone.getSubId())
+                && TextUtils.isEmpty(password);
+
+        return isValidLength || isSkipped;
     }
 
     @Override
@@ -363,6 +371,11 @@ public class GsmUmtsCallBarringOptions extends TimeConsumingPreferenceActivity
 
         mSubscriptionInfoHelper = new SubscriptionInfoHelper(this, getIntent());
         mPhone = mSubscriptionInfoHelper.getPhone();
+        if (mPhone == null) {
+            Log.e(LOG_TAG, "onCreate: mPhone is null, finishing");
+            finish();
+            return;
+        }
         if (DBG) {
             Log.d(LOG_TAG, "onCreate, reading callbarring_options.xml file finished!");
         }
@@ -378,10 +391,13 @@ public class GsmUmtsCallBarringOptions extends TimeConsumingPreferenceActivity
         boolean isPwChangeButtonVisible = true;
         boolean isDisableAllButtonVisible = true;
         if (carrierConfig != null) {
-            isPwChangeButtonVisible = carrierConfig.getBoolean(
+            boolean supportsPasswordChange = carrierConfig.getBoolean(
                     CarrierConfigManager.KEY_CALL_BARRING_SUPPORTS_PASSWORD_CHANGE_BOOL, true);
             isDisableAllButtonVisible = carrierConfig.getBoolean(
                     CarrierConfigManager.KEY_CALL_BARRING_SUPPORTS_DEACTIVATE_ALL_BOOL, true);
+
+            boolean requiresPassword = PhoneUtils.requiresPasswordForCallBarring(mPhone.getSubId());
+            isPwChangeButtonVisible = supportsPasswordChange && requiresPassword;
         } else {
             Log.w(LOG_TAG, "Couldn't access CarrierConfig bundle");
         }
@@ -395,6 +411,9 @@ public class GsmUmtsCallBarringOptions extends TimeConsumingPreferenceActivity
         mButtonBAICr = (CallBarringEditPreference) prefSet.findPreference(BUTTON_BAICr_KEY);
         mButtonDisableAll = (CallBarringDeselectAllPreference)
                 prefSet.findPreference(BUTTON_BA_ALL_KEY);
+        if (mButtonDisableAll != null) {
+            mButtonDisableAll.setPhone(mPhone);
+        }
         mButtonChangePW = (EditPinPreference) prefSet.findPreference(BUTTON_BA_CHANGE_PW_KEY);
 
         // Some carriers do not use PW change and disable all buttons. Hide them if this is the
@@ -456,7 +475,7 @@ public class GsmUmtsCallBarringOptions extends TimeConsumingPreferenceActivity
             mInitIndex = mPreferences.size();
 
             for (CallBarringEditPreference pref : mPreferences) {
-                Bundle bundle = mIcicle.getParcelable(pref.getKey());
+                Bundle bundle = mIcicle.getParcelable(pref.getKey(), Bundle.class);
                 if (bundle != null) {
                     pref.handleCallBarringResult(bundle.getBoolean(KEY_STATUS));
                     pref.init(this, true, mPhone);

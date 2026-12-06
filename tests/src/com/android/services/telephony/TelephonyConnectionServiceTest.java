@@ -62,6 +62,8 @@ import android.net.Uri;
 import android.os.AsyncResult;
 import android.os.Bundle;
 import android.os.Handler;
+import android.os.ParcelFileDescriptor;
+import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.telecom.Conference;
@@ -78,6 +80,7 @@ import android.telephony.DomainSelectionService;
 import android.telephony.NetworkRegistrationInfo;
 import android.telephony.RadioAccessFamily;
 import android.telephony.ServiceState;
+import android.telephony.SubscriptionInfo;
 import android.telephony.SubscriptionManager;
 import android.telephony.TelephonyManager;
 import android.telephony.emergency.EmergencyNumber;
@@ -89,14 +92,18 @@ import androidx.test.filters.SmallTest;
 import androidx.test.runner.AndroidJUnit4;
 
 import com.android.TelephonyTestBase;
+import com.android.ims.ImsCall;
 import com.android.ims.ImsManager;
 import com.android.internal.telecom.IConnectionService;
 import com.android.internal.telephony.Call;
 import com.android.internal.telephony.CallStateException;
 import com.android.internal.telephony.Connection;
+import com.android.internal.telephony.LocaleTracker;
 import com.android.internal.telephony.Phone;
 import com.android.internal.telephony.PhoneConstants;
+import com.android.internal.telephony.PhoneFactory;
 import com.android.internal.telephony.PhoneInternalInterface.DialArgs;
+import com.android.internal.telephony.RadioInterfaceCapabilityController;
 import com.android.internal.telephony.ServiceStateTracker;
 import com.android.internal.telephony.data.PhoneSwitcher;
 import com.android.internal.telephony.domainselection.DomainSelectionConnection;
@@ -132,6 +139,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
@@ -230,6 +238,10 @@ public class TelephonyConnectionServiceTest extends TelephonyTestBase {
     private static final long TIMEOUT_MS = 100;
     private static final int SLOT_0_PHONE_ID = 0;
     private static final int SLOT_1_PHONE_ID = 1;
+    private static final int SLOT_2_PHONE_ID = 2;
+    private static final int PUBLIC_SUB_ID = 1;
+    private static final int CBRS_SUB_ID = 2;
+    private static final int PRIVATE_NETWORK_SUB_ID = 3;
 
     private static final ComponentName TEST_COMPONENT_NAME = new ComponentName(
             "com.android.phone.tests", TelephonyConnectionServiceTest.class.getName());
@@ -303,6 +315,14 @@ public class TelephonyConnectionServiceTest extends TelephonyTestBase {
     public void setUp() throws Exception {
         super.setUp();
 
+        LocaleTracker mockLocaleTracker = Mockito.mock(LocaleTracker.class);
+        Mockito.when(mockLocaleTracker.getLastKnownCountryIso()).thenReturn("");
+        Mockito.when(mSST.getLocaleTracker()).thenReturn(mockLocaleTracker);
+
+        Phone defaultPhone = PhoneFactory.getDefaultPhone();
+        if (defaultPhone != null) {
+            Mockito.when(defaultPhone.getServiceStateTracker()).thenReturn(mSST);
+        }
         mTestConnectionService = new TestTelephonyConnectionService(mContext);
         mTestConnectionService.setFeatureFlags(mFeatureFlags, mTelecomFlags);
         mTestConnectionService.setPhoneFactoryProxy(mPhoneFactoryProxy);
@@ -331,6 +351,7 @@ public class TelephonyConnectionServiceTest extends TelephonyTestBase {
                 mTestConnectionService, mDomainSelectionResolver);
         replaceInstance(TelephonyConnectionService.class, "mEmergencyStateTracker",
                 mTestConnectionService, mEmergencyStateTracker);
+        replaceInstance(EmergencyStateTracker.class, "INSTANCE", null, mEmergencyStateTracker);
         replaceInstance(TelephonyConnectionService.class, "mSatelliteSOSMessageRecommender",
                 mTestConnectionService, mSatelliteSOSMessageRecommender);
         doNothing().when(mSatelliteSOSMessageRecommender).onEmergencyCallStarted(any(),
@@ -358,6 +379,8 @@ public class TelephonyConnectionServiceTest extends TelephonyTestBase {
         mTestConnectionService.setTelephonyManagerProxy(mTelephonyManagerProxy);
 
         mBinderStub = (IConnectionService.Stub) mTestConnectionService.onBind(null);
+        doReturn(true).when(mFeatureFlags).key2gToggleEmergency();
+        applyRadioCapability(TelephonyManager.CAPABILITY_SECONDARY_LINK_BANDWIDTH_VISIBLE);
     }
 
     @After
@@ -1328,7 +1351,9 @@ public class TelephonyConnectionServiceTest extends TelephonyTestBase {
      */
     @Test
     @SmallTest
+    @DisableFlags(Flags.FLAG_PREVENT_RADIO_ON_WHEN_APM_ON)
     public void testCreateOutgoingEmerge_exitingApm_disconnected() {
+        doReturn(false).when(mFeatureFlags).preventRadioOnWhenApmOn();
         when(mDeviceState.isAirplaneModeOn(any())).thenReturn(true);
         Phone testPhone = setupConnectionServiceInApm();
 
@@ -1347,6 +1372,37 @@ public class TelephonyConnectionServiceTest extends TelephonyTestBase {
         callback.getValue().onComplete(null, true);
         for (Phone phone : mPhoneFactoryProxy.getPhones()) {
             verify(phone).setRadioPower(true, false, false, true);
+        }
+    }
+
+    /**
+     * Test that when preventRadioOnWhenApmOn flag is enabled, disconnecting an emergency call
+     * while APM is ON returns true for isOkToCall and does NOT turn on radio in handleOnComplete.
+     */
+    @Test
+    @SmallTest
+    @EnableFlags(Flags.FLAG_PREVENT_RADIO_ON_WHEN_APM_ON)
+    public void testCreateOutgoingEmergency_exitingApm_disconnected_preventRadioOn() {
+        doReturn(true).when(mFeatureFlags).preventRadioOnWhenApmOn();
+        when(mDeviceState.isAirplaneModeOn(any())).thenReturn(true);
+        Phone testPhone = setupConnectionServiceInApm();
+
+        ArgumentCaptor<RadioOnStateListener.Callback> callback =
+                ArgumentCaptor.forClass(RadioOnStateListener.Callback.class);
+        verify(mRadioOnHelper).triggerRadioOnAndListen(callback.capture(), eq(true),
+                eq(testPhone), eq(false), eq(0));
+
+        mConnection.setDisconnected(null);
+        // With flag enabled and connection disconnected, isOkToCall returns true early
+        // even when radio is not on and domain selection is disabled.
+        assertTrue(callback.getValue()
+                .isOkToCall(testPhone, ServiceState.STATE_OUT_OF_SERVICE, false));
+
+        callback.getValue().onComplete(null, true);
+        // Verify radio is NOT turned on for any phone because APM is ON.
+        for (Phone phone : mPhoneFactoryProxy.getPhones()) {
+            verify(phone, never()).setRadioPower(anyBoolean(), anyBoolean(), anyBoolean(),
+                    anyBoolean());
         }
     }
 
@@ -1457,6 +1513,640 @@ public class TelephonyConnectionServiceTest extends TelephonyTestBase {
         verify(testPhone1).dial(anyString(), any(DialArgs.class), any(Consumer.class));
         // And make sure we DID NOT try to place the call on phone 0, which is in limited service.
         verify(testPhone0, never()).dial(anyString(), any(DialArgs.class), any(Consumer.class));
+    }
+
+    /**
+     * Test that the TelephonyConnectionService successfully dials an outgoing normal routed
+     * emergency call on an in-service sim also tried to enable the 2g network.
+     */
+    @Test
+    @SmallTest
+    public void testCreateOutgoingConnection_emergencyCall_radioInterfaceCapabilityNotSupported()
+            throws Exception {
+        // A whole load of annoying mocks to set up to test this scenario.
+        // We'll purposely try to start the call on the limited service phone.
+        ConnectionRequest connectionRequest = new ConnectionRequest.Builder()
+                .setAccountHandle(PHONE_ACCOUNT_HANDLE_1)
+                .setAddress(Uri.fromParts(PhoneAccount.SCHEME_TEL, NORMAL_ROUTED_EMERGENCY_NUMBER,
+                        null))
+                .build();
+
+        // First phone is in limited service.
+        Phone testPhone0 = makeTestPhone(0 /*phoneId*/, ServiceState.STATE_EMERGENCY_ONLY,
+                true /*isEmergencyOnly*/);
+        doReturn(ImsRegistrationImplBase.REGISTRATION_TECH_LTE).when(testPhone0)
+                                                               .getImsRegistrationTech();
+        doReturn(0).when(testPhone0).getSubId();
+        setupMockEmergencyNumbers(testPhone0, List.of(MOCK_NORMAL_NUMBER,
+                MOCK_NORMAL_NUMBER_WITH_UNKNOWN_ROUTING, MOCK_EMERGENCY_NUMBER));
+
+        // Second phone is in full service; this is ultimately the one we want to pick.
+        Phone testPhone1 = makeTestPhone(1 /*phoneId*/, ServiceState.STATE_IN_SERVICE,
+                false /*isEmergencyOnly*/);
+        doReturn(ImsRegistrationImplBase.REGISTRATION_TECH_LTE).when(testPhone1)
+                                                               .getImsRegistrationTech();
+        doReturn(1).when(testPhone1).getSubId();
+        setupMockEmergencyNumbers(testPhone1, List.of(MOCK_NORMAL_NUMBER,
+                MOCK_NORMAL_NUMBER_WITH_UNKNOWN_ROUTING, MOCK_EMERGENCY_NUMBER));
+
+        // Make sure both phones are going to prefer in service for normal routed ecalls.
+        doReturn(true).when(testPhone0).shouldPreferInServiceSimForNormalRoutedEmergencyCall();
+        doReturn(true).when(testPhone1).shouldPreferInServiceSimForNormalRoutedEmergencyCall();
+
+        // A whole load of other stuff that needs to be setup for this to work.
+        doReturn(GSM_PHONE).when(testPhone0).getPhoneType();
+        doReturn(GSM_PHONE).when(testPhone1).getPhoneType();
+        List<Phone> phones = new ArrayList<>(2);
+        doReturn(true).when(testPhone0).isRadioOn();
+        doReturn(true).when(testPhone1).isRadioOn();
+        phones.add(testPhone0);
+        phones.add(testPhone1);
+        setPhones(phones);
+        doReturn(0).when(mPhoneUtilsProxy).getSubIdForPhoneAccountHandle(
+                eq(PHONE_ACCOUNT_HANDLE_1));
+        doReturn(1).when(mPhoneUtilsProxy).getSubIdForPhoneAccountHandle(
+                eq(PHONE_ACCOUNT_HANDLE_2));
+        setupHandleToPhoneMap(PHONE_ACCOUNT_HANDLE_1, testPhone0);
+        setupHandleToPhoneMap(PHONE_ACCOUNT_HANDLE_2, testPhone1);
+        setupDeviceConfig(testPhone0, testPhone1, 0);
+        doReturn(true).when(mTelephonyManagerProxy).isCurrentEmergencyNumber(
+                eq(NORMAL_ROUTED_EMERGENCY_NUMBER));
+        HashMap<Integer, List<EmergencyNumber>> emergencyNumbers = new HashMap<>(1);
+        List<EmergencyNumber> numbers = new ArrayList<>();
+        numbers.add(MOCK_EMERGENCY_NUMBER);
+        numbers.add(MOCK_NORMAL_NUMBER);
+        numbers.add(MOCK_NORMAL_NUMBER_WITH_UNKNOWN_ROUTING);
+        emergencyNumbers.put(0 /*subId*/, numbers);
+        doReturn(emergencyNumbers).when(mTelephonyManagerProxy).getCurrentEmergencyNumberList();
+        doReturn(2).when(mTelephonyManagerProxy).getPhoneCount();
+
+        // All of that for... this.
+        mConnection = mTestConnectionService.onCreateOutgoingConnection(
+                PHONE_ACCOUNT_HANDLE_1, connectionRequest);
+        assertNotNull("test connection was not set up correctly.", mConnection);
+
+        // Lets make sure we DID try to place the call on phone 1, which is the in service phone.
+        verify(testPhone1).dial(anyString(), any(DialArgs.class), any(Consumer.class));
+        // And make sure we DID NOT try to place the call on phone 0, which is in limited service.
+        verify(testPhone0, never()).dial(anyString(), any(DialArgs.class), any(Consumer.class));
+    }
+
+    @Test
+    @SmallTest
+    public void testCreateOutgoingConnection_emergencyCall_2gAlreadyEnabled() throws Exception {
+        applyRadioCapability(TelephonyManager.CAPABILITY_USES_ALLOWED_NETWORK_TYPES_BITMASK);
+        // A whole load of annoying mocks to set up to test this scenario.
+        // We'll purposely try to start the call on the limited service phone.
+        ConnectionRequest connectionRequest = new ConnectionRequest.Builder()
+                .setAccountHandle(PHONE_ACCOUNT_HANDLE_1)
+                .setAddress(Uri.fromParts(PhoneAccount.SCHEME_TEL, NORMAL_ROUTED_EMERGENCY_NUMBER,
+                        null))
+                .build();
+
+        // First phone is in limited service.
+        Phone testPhone0 = makeTestPhone(0 /*phoneId*/, ServiceState.STATE_EMERGENCY_ONLY,
+                true /*isEmergencyOnly*/);
+        doReturn(ImsRegistrationImplBase.REGISTRATION_TECH_LTE).when(testPhone0)
+                                                               .getImsRegistrationTech();
+        doReturn(0).when(testPhone0).getSubId();
+        setupMockEmergencyNumbers(testPhone0, List.of(MOCK_NORMAL_NUMBER,
+                MOCK_NORMAL_NUMBER_WITH_UNKNOWN_ROUTING, MOCK_EMERGENCY_NUMBER));
+
+        // Second phone is in full service; this is ultimately the one we want to pick.
+        Phone testPhone1 = makeTestPhone(1 /*phoneId*/, ServiceState.STATE_IN_SERVICE,
+                false /*isEmergencyOnly*/);
+        doReturn(ImsRegistrationImplBase.REGISTRATION_TECH_LTE).when(testPhone1)
+                                                               .getImsRegistrationTech();
+        doReturn(TelephonyManager.NETWORK_TYPE_BITMASK_GSM).when(testPhone1).getAllowedNetworkTypes(
+                TelephonyManager.ALLOWED_NETWORK_TYPES_REASON_ENABLE_2G);
+        doReturn(1).when(testPhone1).getSubId();
+        setupMockEmergencyNumbers(testPhone1, List.of(MOCK_NORMAL_NUMBER,
+                MOCK_NORMAL_NUMBER_WITH_UNKNOWN_ROUTING, MOCK_EMERGENCY_NUMBER));
+
+        // Make sure both phones are going to prefer in service for normal routed ecalls.
+        doReturn(true).when(testPhone0).shouldPreferInServiceSimForNormalRoutedEmergencyCall();
+        doReturn(true).when(testPhone1).shouldPreferInServiceSimForNormalRoutedEmergencyCall();
+
+        // A whole load of other stuff that needs to be setup for this to work.
+        doReturn(GSM_PHONE).when(testPhone0).getPhoneType();
+        doReturn(GSM_PHONE).when(testPhone1).getPhoneType();
+        List<Phone> phones = new ArrayList<>(2);
+        doReturn(true).when(testPhone0).isRadioOn();
+        doReturn(true).when(testPhone1).isRadioOn();
+        phones.add(testPhone0);
+        phones.add(testPhone1);
+        setPhones(phones);
+        doReturn(0).when(mPhoneUtilsProxy).getSubIdForPhoneAccountHandle(
+                eq(PHONE_ACCOUNT_HANDLE_1));
+        doReturn(1).when(mPhoneUtilsProxy).getSubIdForPhoneAccountHandle(
+                eq(PHONE_ACCOUNT_HANDLE_2));
+        setupHandleToPhoneMap(PHONE_ACCOUNT_HANDLE_1, testPhone0);
+        setupHandleToPhoneMap(PHONE_ACCOUNT_HANDLE_2, testPhone1);
+        setupDeviceConfig(testPhone0, testPhone1, 0);
+        doReturn(true).when(mTelephonyManagerProxy).isCurrentEmergencyNumber(
+                eq(NORMAL_ROUTED_EMERGENCY_NUMBER));
+        HashMap<Integer, List<EmergencyNumber>> emergencyNumbers = new HashMap<>(1);
+        List<EmergencyNumber> numbers = new ArrayList<>();
+        numbers.add(MOCK_EMERGENCY_NUMBER);
+        numbers.add(MOCK_NORMAL_NUMBER);
+        numbers.add(MOCK_NORMAL_NUMBER_WITH_UNKNOWN_ROUTING);
+        emergencyNumbers.put(0 /*subId*/, numbers);
+        doReturn(emergencyNumbers).when(mTelephonyManagerProxy).getCurrentEmergencyNumberList();
+        doReturn(2).when(mTelephonyManagerProxy).getPhoneCount();
+
+        // All of that for... this.
+        mConnection = mTestConnectionService.onCreateOutgoingConnection(
+                PHONE_ACCOUNT_HANDLE_1, connectionRequest);
+        assertNotNull("test connection was not set up correctly.", mConnection);
+
+        // Lets make sure we DID try to place the call on phone 1, which is the in service phone.
+        verify(testPhone1).dial(anyString(), any(DialArgs.class), any(Consumer.class));
+        // And make sure we DID NOT try to place the call on phone 0, which is in limited service.
+        verify(testPhone0, never()).dial(anyString(), any(DialArgs.class), any(Consumer.class));
+    }
+
+    @Test
+    @SmallTest
+    public void testCreateOutgoingConnection_emergencyCall_when2gEmergencyDisabledInCarrierConfig()
+            throws Exception {
+        applyRadioCapability(TelephonyManager.CAPABILITY_USES_ALLOWED_NETWORK_TYPES_BITMASK);
+        // A whole load of annoying mocks to set up to test this scenario.
+        // We'll purposely try to start the call on the limited service phone.
+        ConnectionRequest connectionRequest = new ConnectionRequest.Builder()
+                .setAccountHandle(PHONE_ACCOUNT_HANDLE_1)
+                .setAddress(Uri.fromParts(PhoneAccount.SCHEME_TEL, NORMAL_ROUTED_EMERGENCY_NUMBER,
+                        null))
+                .build();
+
+        // First phone is in limited service.
+        Phone testPhone0 = makeTestPhone(0 /*phoneId*/, ServiceState.STATE_EMERGENCY_ONLY,
+                true /*isEmergencyOnly*/);
+        doReturn(ImsRegistrationImplBase.REGISTRATION_TECH_LTE).when(testPhone0)
+                                                               .getImsRegistrationTech();
+        doReturn(0).when(testPhone0).getSubId();
+        setupMockEmergencyNumbers(testPhone0, List.of(MOCK_NORMAL_NUMBER,
+                MOCK_NORMAL_NUMBER_WITH_UNKNOWN_ROUTING, MOCK_EMERGENCY_NUMBER));
+
+        // Second phone is in full service; this is ultimately the one we want to pick.
+        Phone testPhone1 = makeTestPhone(1 /*phoneId*/, ServiceState.STATE_IN_SERVICE,
+                false /*isEmergencyOnly*/);
+        doReturn(ImsRegistrationImplBase.REGISTRATION_TECH_LTE).when(testPhone1)
+                                                               .getImsRegistrationTech();
+        doReturn(1).when(testPhone1).getSubId();
+        doReturn(TelephonyManager.NETWORK_TYPE_BITMASK_LTE).when(testPhone1).getAllowedNetworkTypes(
+                TelephonyManager.ALLOWED_NETWORK_TYPES_REASON_ENABLE_2G);
+        setupMockEmergencyNumbers(testPhone1, List.of(MOCK_NORMAL_NUMBER,
+                MOCK_NORMAL_NUMBER_WITH_UNKNOWN_ROUTING, MOCK_EMERGENCY_NUMBER));
+
+        // Make sure both phones are going to prefer in service for normal routed ecalls.
+        doReturn(true).when(testPhone0).shouldPreferInServiceSimForNormalRoutedEmergencyCall();
+        doReturn(true).when(testPhone1).shouldPreferInServiceSimForNormalRoutedEmergencyCall();
+
+        // A whole load of other stuff that needs to be setup for this to work.
+        doReturn(GSM_PHONE).when(testPhone0).getPhoneType();
+        doReturn(GSM_PHONE).when(testPhone1).getPhoneType();
+        List<Phone> phones = new ArrayList<>(2);
+        doReturn(true).when(testPhone0).isRadioOn();
+        doReturn(true).when(testPhone1).isRadioOn();
+        phones.add(testPhone0);
+        phones.add(testPhone1);
+        setPhones(phones);
+        doReturn(0).when(mPhoneUtilsProxy).getSubIdForPhoneAccountHandle(
+                eq(PHONE_ACCOUNT_HANDLE_1));
+        doReturn(1).when(mPhoneUtilsProxy).getSubIdForPhoneAccountHandle(
+                eq(PHONE_ACCOUNT_HANDLE_2));
+        setupHandleToPhoneMap(PHONE_ACCOUNT_HANDLE_1, testPhone0);
+        setupHandleToPhoneMap(PHONE_ACCOUNT_HANDLE_2, testPhone1);
+        setupDeviceConfig(testPhone0, testPhone1, 0);
+        doReturn(true).when(mTelephonyManagerProxy).isCurrentEmergencyNumber(
+                eq(NORMAL_ROUTED_EMERGENCY_NUMBER));
+        HashMap<Integer, List<EmergencyNumber>> emergencyNumbers = new HashMap<>(1);
+        List<EmergencyNumber> numbers = new ArrayList<>();
+        numbers.add(MOCK_EMERGENCY_NUMBER);
+        numbers.add(MOCK_NORMAL_NUMBER);
+        numbers.add(MOCK_NORMAL_NUMBER_WITH_UNKNOWN_ROUTING);
+        emergencyNumbers.put(0 /*subId*/, numbers);
+        doReturn(emergencyNumbers).when(mTelephonyManagerProxy).getCurrentEmergencyNumberList();
+        doReturn(2).when(mTelephonyManagerProxy).getPhoneCount();
+
+        // All of that for... this.
+        mConnection = mTestConnectionService.onCreateOutgoingConnection(
+                PHONE_ACCOUNT_HANDLE_1, connectionRequest);
+        assertNotNull("test connection was not set up correctly.", mConnection);
+
+        // Lets make sure we DID try to place the call on phone 1, which is the in service phone.
+        verify(testPhone1).dial(anyString(), any(DialArgs.class), any(Consumer.class));
+        // And make sure we DID NOT try to place the call on phone 0, which is in limited service.
+        verify(testPhone0, never()).dial(anyString(), any(DialArgs.class), any(Consumer.class));
+    }
+
+    @EnableFlags(Flags.FLAG_KEY_2G_TOGGLE_EMERGENCY)
+    @Test
+    @SmallTest
+    public void testCreateOutgoingConnection_emergencyCall_verifyByCarrierConfig()
+            throws Exception {
+        applyRadioCapability(TelephonyManager.CAPABILITY_USES_ALLOWED_NETWORK_TYPES_BITMASK);
+        // A whole load of annoying mocks to set up to test this scenario.
+        // We'll purposely try to start the call on the limited service phone.
+        ConnectionRequest connectionRequest = new ConnectionRequest.Builder()
+                .setAccountHandle(PHONE_ACCOUNT_HANDLE_1)
+                .setAddress(Uri.fromParts(PhoneAccount.SCHEME_TEL, NORMAL_ROUTED_EMERGENCY_NUMBER,
+                        null))
+                .build();
+
+        // First phone is in limited service.
+        Phone testPhone0 = makeTestPhone(0 /*phoneId*/, ServiceState.STATE_EMERGENCY_ONLY,
+                true /*isEmergencyOnly*/);
+        doReturn(ImsRegistrationImplBase.REGISTRATION_TECH_LTE).when(testPhone0)
+                                                               .getImsRegistrationTech();
+        doReturn(0).when(testPhone0).getSubId();
+        setupMockEmergencyNumbers(testPhone0, List.of(MOCK_NORMAL_NUMBER,
+                MOCK_NORMAL_NUMBER_WITH_UNKNOWN_ROUTING, MOCK_EMERGENCY_NUMBER));
+
+        // Second phone is in full service; this is ultimately the one we want to pick.
+        Phone testPhone1 = makeTestPhone(1 /*phoneId*/, ServiceState.STATE_IN_SERVICE,
+                false /*isEmergencyOnly*/);
+        doReturn(ImsRegistrationImplBase.REGISTRATION_TECH_LTE).when(testPhone1)
+                                                               .getImsRegistrationTech();
+        doReturn(1).when(testPhone1).getSubId();
+        doReturn(TelephonyManager.NETWORK_TYPE_BITMASK_LTE).when(testPhone1).getAllowedNetworkTypes(
+                TelephonyManager.ALLOWED_NETWORK_TYPES_REASON_ENABLE_2G);
+        setupMockEmergencyNumbers(testPhone1, List.of(MOCK_NORMAL_NUMBER,
+                MOCK_NORMAL_NUMBER_WITH_UNKNOWN_ROUTING, MOCK_EMERGENCY_NUMBER));
+        getTestContext().getCarrierConfig(testPhone1.getSubId()).putBoolean(
+                CarrierConfigManager.KEY_ENABLE_2G_FOR_EMERGENCY_CALL,
+                true);
+
+        // Make sure both phones are going to prefer in service for normal routed ecalls.
+        doReturn(true).when(testPhone0).shouldPreferInServiceSimForNormalRoutedEmergencyCall();
+        doReturn(true).when(testPhone1).shouldPreferInServiceSimForNormalRoutedEmergencyCall();
+
+        // A whole load of other stuff that needs to be setup for this to work.
+        doReturn(GSM_PHONE).when(testPhone0).getPhoneType();
+        doReturn(GSM_PHONE).when(testPhone1).getPhoneType();
+        List<Phone> phones = new ArrayList<>(2);
+        doReturn(true).when(testPhone0).isRadioOn();
+        doReturn(true).when(testPhone1).isRadioOn();
+        phones.add(testPhone0);
+        phones.add(testPhone1);
+        setPhones(phones);
+        doReturn(0).when(mPhoneUtilsProxy).getSubIdForPhoneAccountHandle(
+                eq(PHONE_ACCOUNT_HANDLE_1));
+        doReturn(1).when(mPhoneUtilsProxy).getSubIdForPhoneAccountHandle(
+                eq(PHONE_ACCOUNT_HANDLE_2));
+        setupHandleToPhoneMap(PHONE_ACCOUNT_HANDLE_1, testPhone0);
+        setupHandleToPhoneMap(PHONE_ACCOUNT_HANDLE_2, testPhone1);
+        setupDeviceConfig(testPhone0, testPhone1, 0);
+        doReturn(true).when(mTelephonyManagerProxy).isCurrentEmergencyNumber(
+                eq(NORMAL_ROUTED_EMERGENCY_NUMBER));
+        HashMap<Integer, List<EmergencyNumber>> emergencyNumbers = new HashMap<>(1);
+        List<EmergencyNumber> numbers = new ArrayList<>();
+        numbers.add(MOCK_EMERGENCY_NUMBER);
+        numbers.add(MOCK_NORMAL_NUMBER);
+        numbers.add(MOCK_NORMAL_NUMBER_WITH_UNKNOWN_ROUTING);
+        emergencyNumbers.put(0 /*subId*/, numbers);
+        doReturn(emergencyNumbers).when(mTelephonyManagerProxy).getCurrentEmergencyNumberList();
+        doReturn(2).when(mTelephonyManagerProxy).getPhoneCount();
+
+        mConnection = mTestConnectionService.onCreateOutgoingConnection(
+                PHONE_ACCOUNT_HANDLE_1, connectionRequest);
+        assertNotNull("test connection was not set up correctly.", mConnection);
+
+        mTestConnectionService.getEnable2gHelper().onComplete(true);
+
+        // Lets make sure we DID try to place the call on phone 1, which is the in service phone.
+        verify(testPhone1).dial(anyString(), any(DialArgs.class), any(Consumer.class));
+        // And make sure we DID NOT try to place the call on phone 0, which is in limited service.
+        verify(testPhone0, never()).dial(anyString(), any(DialArgs.class), any(Consumer.class));
+    }
+
+    @EnableFlags(Flags.FLAG_KEY_2G_TOGGLE_EMERGENCY)
+    @Test
+    @SmallTest
+    public void testCreateOutgoingConnection_emergencyCall_phoneCountryIsoMatched()
+            throws Exception {
+        applyRadioCapability(TelephonyManager.CAPABILITY_USES_ALLOWED_NETWORK_TYPES_BITMASK);
+        // A whole load of annoying mocks to set up to test this scenario.
+        // We'll purposely try to start the call on the limited service phone.
+        ConnectionRequest connectionRequest = new ConnectionRequest.Builder()
+                .setAccountHandle(PHONE_ACCOUNT_HANDLE_1)
+                .setAddress(Uri.fromParts(PhoneAccount.SCHEME_TEL, NORMAL_ROUTED_EMERGENCY_NUMBER,
+                        null))
+                .build();
+
+        // First phone is in limited service.
+        Phone testPhone0 = makeTestPhone(0 /*phoneId*/, ServiceState.STATE_EMERGENCY_ONLY,
+                true /*isEmergencyOnly*/);
+        doReturn(ImsRegistrationImplBase.REGISTRATION_TECH_LTE).when(testPhone0)
+                                                               .getImsRegistrationTech();
+        doReturn(0).when(testPhone0).getSubId();
+        setupMockEmergencyNumbers(testPhone0, List.of(MOCK_NORMAL_NUMBER,
+                MOCK_NORMAL_NUMBER_WITH_UNKNOWN_ROUTING, MOCK_EMERGENCY_NUMBER));
+
+        // Second phone is in full service; this is ultimately the one we want to pick.
+        Phone testPhone1 = makeTestPhone(1 /*phoneId*/, ServiceState.STATE_IN_SERVICE,
+                false /*isEmergencyOnly*/);
+        doReturn(ImsRegistrationImplBase.REGISTRATION_TECH_LTE).when(testPhone1)
+                                                               .getImsRegistrationTech();
+        doReturn(1).when(testPhone1).getSubId();
+        when(mTelephonyManagerProxy.getNetworkCountryIso(eq(testPhone1.getPhoneId()))).thenReturn(
+                "in");
+        doReturn(TelephonyManager.NETWORK_TYPE_BITMASK_LTE).when(testPhone1).getAllowedNetworkTypes(
+                TelephonyManager.ALLOWED_NETWORK_TYPES_REASON_ENABLE_2G);
+        setupMockEmergencyNumbers(testPhone1, List.of(MOCK_NORMAL_NUMBER,
+                MOCK_NORMAL_NUMBER_WITH_UNKNOWN_ROUTING, MOCK_EMERGENCY_NUMBER));
+        getTestContext().getCarrierConfig(testPhone1.getSubId()).putBoolean(
+                CarrierConfigManager.KEY_ENABLE_2G_FOR_EMERGENCY_CALL,
+                true);
+
+        // Make sure both phones are going to prefer in service for normal routed ecalls.
+        doReturn(true).when(testPhone0).shouldPreferInServiceSimForNormalRoutedEmergencyCall();
+        doReturn(true).when(testPhone1).shouldPreferInServiceSimForNormalRoutedEmergencyCall();
+
+        // A whole load of other stuff that needs to be setup for this to work.
+        doReturn(GSM_PHONE).when(testPhone0).getPhoneType();
+        doReturn(GSM_PHONE).when(testPhone1).getPhoneType();
+        List<Phone> phones = new ArrayList<>(2);
+        doReturn(true).when(testPhone0).isRadioOn();
+        doReturn(true).when(testPhone1).isRadioOn();
+        phones.add(testPhone0);
+        phones.add(testPhone1);
+        setPhones(phones);
+        doReturn(0).when(mPhoneUtilsProxy).getSubIdForPhoneAccountHandle(
+                eq(PHONE_ACCOUNT_HANDLE_1));
+        doReturn(1).when(mPhoneUtilsProxy).getSubIdForPhoneAccountHandle(
+                eq(PHONE_ACCOUNT_HANDLE_2));
+        setupHandleToPhoneMap(PHONE_ACCOUNT_HANDLE_1, testPhone0);
+        setupHandleToPhoneMap(PHONE_ACCOUNT_HANDLE_2, testPhone1);
+        setupDeviceConfig(testPhone0, testPhone1, 0);
+        doReturn(true).when(mTelephonyManagerProxy).isCurrentEmergencyNumber(
+                eq(NORMAL_ROUTED_EMERGENCY_NUMBER));
+        when(mMockResources.getStringArray(anyInt())).thenReturn(new String[]{"in"});
+
+        HashMap<Integer, List<EmergencyNumber>> emergencyNumbers = new HashMap<>(1);
+        List<EmergencyNumber> numbers = new ArrayList<>();
+        numbers.add(MOCK_EMERGENCY_NUMBER);
+        numbers.add(MOCK_NORMAL_NUMBER);
+        numbers.add(MOCK_NORMAL_NUMBER_WITH_UNKNOWN_ROUTING);
+        emergencyNumbers.put(0 /*subId*/, numbers);
+        doReturn(emergencyNumbers).when(mTelephonyManagerProxy).getCurrentEmergencyNumberList();
+        doReturn(2).when(mTelephonyManagerProxy).getPhoneCount();
+
+        mConnection = mTestConnectionService.onCreateOutgoingConnection(
+                PHONE_ACCOUNT_HANDLE_1, connectionRequest);
+        assertNotNull("test connection was not set up correctly.", mConnection);
+
+        mTestConnectionService.getEnable2gHelper().onComplete(false);
+
+        // Lets make sure we DID try to place the call on phone 1, which is the in service phone.
+        verify(testPhone1).dial(anyString(), any(DialArgs.class), any(Consumer.class));
+        // And make sure we DID NOT try to place the call on phone 0, which is in limited service.
+        verify(testPhone0, never()).dial(anyString(), any(DialArgs.class), any(Consumer.class));
+    }
+
+    @EnableFlags(Flags.FLAG_KEY_2G_TOGGLE_EMERGENCY)
+    @Test
+    @SmallTest
+    public void testCreateOutgoingConnection_emergencyCall_callCanceledByUserBeforeDialExecuted()
+            throws Exception {
+        applyRadioCapability(TelephonyManager.CAPABILITY_USES_ALLOWED_NETWORK_TYPES_BITMASK);
+        // A whole load of annoying mocks to set up to test this scenario.
+        // We'll purposely try to start the call on the limited service phone.
+        ConnectionRequest connectionRequest = new ConnectionRequest.Builder()
+                .setAccountHandle(PHONE_ACCOUNT_HANDLE_1)
+                .setAddress(Uri.fromParts(PhoneAccount.SCHEME_TEL, NORMAL_ROUTED_EMERGENCY_NUMBER,
+                        null))
+                .build();
+
+        // First phone is in limited service.
+        Phone testPhone0 = makeTestPhone(0 /*phoneId*/, ServiceState.STATE_EMERGENCY_ONLY,
+                true /*isEmergencyOnly*/);
+        doReturn(ImsRegistrationImplBase.REGISTRATION_TECH_LTE).when(testPhone0)
+                                                               .getImsRegistrationTech();
+        doReturn(0).when(testPhone0).getSubId();
+        setupMockEmergencyNumbers(testPhone0, List.of(MOCK_NORMAL_NUMBER,
+                MOCK_NORMAL_NUMBER_WITH_UNKNOWN_ROUTING, MOCK_EMERGENCY_NUMBER));
+
+        // Second phone is in full service; this is ultimately the one we want to pick.
+        Phone testPhone1 = makeTestPhone(1 /*phoneId*/, ServiceState.STATE_IN_SERVICE,
+                false /*isEmergencyOnly*/);
+        doReturn(ImsRegistrationImplBase.REGISTRATION_TECH_LTE).when(testPhone1)
+                                                               .getImsRegistrationTech();
+        doReturn(1).when(testPhone1).getSubId();
+        when(mTelephonyManagerProxy.getNetworkCountryIso(eq(testPhone1.getPhoneId()))).thenReturn(
+                "in");
+        doReturn(TelephonyManager.NETWORK_TYPE_BITMASK_LTE).when(testPhone1).getAllowedNetworkTypes(
+                TelephonyManager.ALLOWED_NETWORK_TYPES_REASON_ENABLE_2G);
+        setupMockEmergencyNumbers(testPhone1, List.of(MOCK_NORMAL_NUMBER,
+                MOCK_NORMAL_NUMBER_WITH_UNKNOWN_ROUTING, MOCK_EMERGENCY_NUMBER));
+        getTestContext().getCarrierConfig(testPhone1.getSubId()).putBoolean(
+                CarrierConfigManager.KEY_ENABLE_2G_FOR_EMERGENCY_CALL,
+                true);
+
+        // Make sure both phones are going to prefer in service for normal routed ecalls.
+        doReturn(true).when(testPhone0).shouldPreferInServiceSimForNormalRoutedEmergencyCall();
+        doReturn(true).when(testPhone1).shouldPreferInServiceSimForNormalRoutedEmergencyCall();
+
+        // A whole load of other stuff that needs to be setup for this to work.
+        doReturn(GSM_PHONE).when(testPhone0).getPhoneType();
+        doReturn(GSM_PHONE).when(testPhone1).getPhoneType();
+        List<Phone> phones = new ArrayList<>(2);
+        doReturn(true).when(testPhone0).isRadioOn();
+        doReturn(true).when(testPhone1).isRadioOn();
+        phones.add(testPhone0);
+        phones.add(testPhone1);
+        setPhones(phones);
+        doReturn(0).when(mPhoneUtilsProxy).getSubIdForPhoneAccountHandle(
+                eq(PHONE_ACCOUNT_HANDLE_1));
+        doReturn(1).when(mPhoneUtilsProxy).getSubIdForPhoneAccountHandle(
+                eq(PHONE_ACCOUNT_HANDLE_2));
+        setupHandleToPhoneMap(PHONE_ACCOUNT_HANDLE_1, testPhone0);
+        setupHandleToPhoneMap(PHONE_ACCOUNT_HANDLE_2, testPhone1);
+        setupDeviceConfig(testPhone0, testPhone1, 0);
+        doReturn(true).when(mTelephonyManagerProxy).isCurrentEmergencyNumber(
+                eq(NORMAL_ROUTED_EMERGENCY_NUMBER));
+        when(mMockResources.getStringArray(anyInt())).thenReturn(new String[]{"in"});
+
+        HashMap<Integer, List<EmergencyNumber>> emergencyNumbers = new HashMap<>(1);
+        List<EmergencyNumber> numbers = new ArrayList<>();
+        numbers.add(MOCK_EMERGENCY_NUMBER);
+        numbers.add(MOCK_NORMAL_NUMBER);
+        numbers.add(MOCK_NORMAL_NUMBER_WITH_UNKNOWN_ROUTING);
+        emergencyNumbers.put(0 /*subId*/, numbers);
+        doReturn(emergencyNumbers).when(mTelephonyManagerProxy).getCurrentEmergencyNumberList();
+        doReturn(2).when(mTelephonyManagerProxy).getPhoneCount();
+
+        mConnection = mTestConnectionService.onCreateOutgoingConnection(
+                PHONE_ACCOUNT_HANDLE_1, connectionRequest);
+        assertNotNull("test connection was not set up correctly.", mConnection);
+
+        mConnection.setDisconnected(new DisconnectCause(DisconnectCause.REJECTED));
+
+        mTestConnectionService.getEnable2gHelper().onComplete(false);
+
+        // Lets make sure we DID try to place the call on phone 1, which is the in service phone.
+        verify(testPhone1,  never()).dial(anyString(), any(DialArgs.class), any(Consumer.class));
+        // And make sure we DID NOT try to place the call on phone 0, which is in limited service.
+        verify(testPhone0, never()).dial(anyString(), any(DialArgs.class), any(Consumer.class));
+    }
+
+    @EnableFlags(Flags.FLAG_KEY_2G_TOGGLE_EMERGENCY)
+    @Test
+    @SmallTest
+    public void testCreateOutgoingConnection_emergencyCall_phoneCountryIsoNotMatch()
+            throws Exception {
+        applyRadioCapability(TelephonyManager.CAPABILITY_USES_ALLOWED_NETWORK_TYPES_BITMASK);
+        // A whole load of annoying mocks to set up to test this scenario.
+        // We'll purposely try to start the call on the limited service phone.
+        ConnectionRequest connectionRequest = new ConnectionRequest.Builder()
+                .setAccountHandle(PHONE_ACCOUNT_HANDLE_1)
+                .setAddress(Uri.fromParts(PhoneAccount.SCHEME_TEL, NORMAL_ROUTED_EMERGENCY_NUMBER,
+                        null))
+                .build();
+
+        // First phone is in limited service.
+        Phone testPhone0 = makeTestPhone(0 /*phoneId*/, ServiceState.STATE_EMERGENCY_ONLY,
+                true /*isEmergencyOnly*/);
+        doReturn(ImsRegistrationImplBase.REGISTRATION_TECH_LTE).when(testPhone0)
+                                                               .getImsRegistrationTech();
+        doReturn(0).when(testPhone0).getSubId();
+        setupMockEmergencyNumbers(testPhone0, List.of(MOCK_NORMAL_NUMBER,
+                MOCK_NORMAL_NUMBER_WITH_UNKNOWN_ROUTING, MOCK_EMERGENCY_NUMBER));
+
+        // Second phone is in full service; this is ultimately the one we want to pick.
+        Phone testPhone1 = makeTestPhone(1 /*phoneId*/, ServiceState.STATE_IN_SERVICE,
+                false /*isEmergencyOnly*/);
+        doReturn(ImsRegistrationImplBase.REGISTRATION_TECH_LTE).when(testPhone1)
+                                                               .getImsRegistrationTech();
+        doReturn(1).when(testPhone1).getSubId();
+        when(mTelephonyManagerProxy.getNetworkCountryIso(eq(testPhone1.getPhoneId()))).thenReturn(
+                "in");
+        doReturn(TelephonyManager.NETWORK_TYPE_BITMASK_LTE).when(testPhone1).getAllowedNetworkTypes(
+                TelephonyManager.ALLOWED_NETWORK_TYPES_REASON_ENABLE_2G);
+        setupMockEmergencyNumbers(testPhone1, List.of(MOCK_NORMAL_NUMBER,
+                MOCK_NORMAL_NUMBER_WITH_UNKNOWN_ROUTING, MOCK_EMERGENCY_NUMBER));
+        getTestContext().getCarrierConfig(testPhone1.getSubId()).putBoolean(
+                CarrierConfigManager.KEY_ENABLE_2G_FOR_EMERGENCY_CALL,
+                true);
+
+        // Make sure both phones are going to prefer in service for normal routed ecalls.
+        doReturn(true).when(testPhone0).shouldPreferInServiceSimForNormalRoutedEmergencyCall();
+        doReturn(true).when(testPhone1).shouldPreferInServiceSimForNormalRoutedEmergencyCall();
+
+        // A whole load of other stuff that needs to be setup for this to work.
+        doReturn(GSM_PHONE).when(testPhone0).getPhoneType();
+        doReturn(GSM_PHONE).when(testPhone1).getPhoneType();
+        List<Phone> phones = new ArrayList<>(2);
+        doReturn(true).when(testPhone0).isRadioOn();
+        doReturn(true).when(testPhone1).isRadioOn();
+        phones.add(testPhone0);
+        phones.add(testPhone1);
+        setPhones(phones);
+        doReturn(0).when(mPhoneUtilsProxy).getSubIdForPhoneAccountHandle(
+                eq(PHONE_ACCOUNT_HANDLE_1));
+        doReturn(1).when(mPhoneUtilsProxy).getSubIdForPhoneAccountHandle(
+                eq(PHONE_ACCOUNT_HANDLE_2));
+        setupHandleToPhoneMap(PHONE_ACCOUNT_HANDLE_1, testPhone0);
+        setupHandleToPhoneMap(PHONE_ACCOUNT_HANDLE_2, testPhone1);
+        setupDeviceConfig(testPhone0, testPhone1, 0);
+        doReturn(true).when(mTelephonyManagerProxy).isCurrentEmergencyNumber(
+                eq(NORMAL_ROUTED_EMERGENCY_NUMBER));
+        when(mMockResources.getStringArray(anyInt())).thenReturn(new String[]{"us"});
+
+        HashMap<Integer, List<EmergencyNumber>> emergencyNumbers = new HashMap<>(1);
+        List<EmergencyNumber> numbers = new ArrayList<>();
+        numbers.add(MOCK_EMERGENCY_NUMBER);
+        numbers.add(MOCK_NORMAL_NUMBER);
+        numbers.add(MOCK_NORMAL_NUMBER_WITH_UNKNOWN_ROUTING);
+        emergencyNumbers.put(0 /*subId*/, numbers);
+        doReturn(emergencyNumbers).when(mTelephonyManagerProxy).getCurrentEmergencyNumberList();
+        doReturn(2).when(mTelephonyManagerProxy).getPhoneCount();
+
+        mConnection = mTestConnectionService.onCreateOutgoingConnection(
+                PHONE_ACCOUNT_HANDLE_1, connectionRequest);
+        assertNotNull("test connection was not set up correctly.", mConnection);
+
+        // Lets make sure we DID try to place the call on phone 1, which is the in service phone.
+        verify(testPhone1).dial(anyString(), any(DialArgs.class), any(Consumer.class));
+        // And make sure we DID NOT try to place the call on phone 0, which is in limited service.
+        verify(testPhone0, never()).dial(anyString(), any(DialArgs.class), any(Consumer.class));
+    }
+
+    @Test
+    @SmallTest
+    @DisableFlags(Flags.FLAG_KEY_2G_TOGGLE_EMERGENCY)
+    public void testCreateOutgoingConnection_emergencyCall_disable2gToggleEmergencyFlag()
+            throws Exception {
+        doReturn(false).when(mFeatureFlags).key2gToggleEmergency();
+        applyRadioCapability(TelephonyManager.CAPABILITY_USES_ALLOWED_NETWORK_TYPES_BITMASK);
+        // A whole load of annoying mocks to set up to test this scenario.
+        // We'll purposely try to start the call on the limited service phone.
+        ConnectionRequest connectionRequest = new ConnectionRequest.Builder()
+                .setAccountHandle(PHONE_ACCOUNT_HANDLE_1)
+                .setAddress(Uri.fromParts(PhoneAccount.SCHEME_TEL, NORMAL_ROUTED_EMERGENCY_NUMBER,
+                        null))
+                .build();
+
+        // First phone is in limited service.
+        Phone testPhone0 = makeTestPhone(0 /*phoneId*/, ServiceState.STATE_EMERGENCY_ONLY,
+                true /*isEmergencyOnly*/);
+        doReturn(ImsRegistrationImplBase.REGISTRATION_TECH_LTE).when(testPhone0)
+                                                               .getImsRegistrationTech();
+        doReturn(0).when(testPhone0).getSubId();
+        setupMockEmergencyNumbers(testPhone0, List.of(MOCK_NORMAL_NUMBER,
+                MOCK_NORMAL_NUMBER_WITH_UNKNOWN_ROUTING, MOCK_EMERGENCY_NUMBER));
+
+        // Second phone is in full service; this is ultimately the one we want to pick.
+        Phone testPhone1 = makeTestPhone(1 /*phoneId*/, ServiceState.STATE_IN_SERVICE,
+                false /*isEmergencyOnly*/);
+        doReturn(ImsRegistrationImplBase.REGISTRATION_TECH_LTE).when(testPhone1)
+                                                               .getImsRegistrationTech();
+        doReturn(1).when(testPhone1).getSubId();
+        setupMockEmergencyNumbers(testPhone1, List.of(MOCK_NORMAL_NUMBER,
+                MOCK_NORMAL_NUMBER_WITH_UNKNOWN_ROUTING, MOCK_EMERGENCY_NUMBER));
+
+        // Make sure both phones are going to prefer in service for normal routed ecalls.
+        doReturn(true).when(testPhone0).shouldPreferInServiceSimForNormalRoutedEmergencyCall();
+        doReturn(true).when(testPhone1).shouldPreferInServiceSimForNormalRoutedEmergencyCall();
+
+        // A whole load of other stuff that needs to be setup for this to work.
+        doReturn(GSM_PHONE).when(testPhone0).getPhoneType();
+        doReturn(GSM_PHONE).when(testPhone1).getPhoneType();
+        List<Phone> phones = new ArrayList<>(2);
+        doReturn(true).when(testPhone0).isRadioOn();
+        doReturn(true).when(testPhone1).isRadioOn();
+        phones.add(testPhone0);
+        phones.add(testPhone1);
+        setPhones(phones);
+        doReturn(0).when(mPhoneUtilsProxy).getSubIdForPhoneAccountHandle(
+                eq(PHONE_ACCOUNT_HANDLE_1));
+        doReturn(1).when(mPhoneUtilsProxy).getSubIdForPhoneAccountHandle(
+                eq(PHONE_ACCOUNT_HANDLE_2));
+        setupHandleToPhoneMap(PHONE_ACCOUNT_HANDLE_1, testPhone0);
+        setupHandleToPhoneMap(PHONE_ACCOUNT_HANDLE_2, testPhone1);
+        setupDeviceConfig(testPhone0, testPhone1, 0);
+        doReturn(true).when(mTelephonyManagerProxy).isCurrentEmergencyNumber(
+                eq(NORMAL_ROUTED_EMERGENCY_NUMBER));
+        HashMap<Integer, List<EmergencyNumber>> emergencyNumbers = new HashMap<>(1);
+        List<EmergencyNumber> numbers = new ArrayList<>();
+        numbers.add(MOCK_EMERGENCY_NUMBER);
+        numbers.add(MOCK_NORMAL_NUMBER);
+        numbers.add(MOCK_NORMAL_NUMBER_WITH_UNKNOWN_ROUTING);
+        emergencyNumbers.put(0 /*subId*/, numbers);
+        doReturn(emergencyNumbers).when(mTelephonyManagerProxy).getCurrentEmergencyNumberList();
+        doReturn(2).when(mTelephonyManagerProxy).getPhoneCount();
+
+        // All of that for... this.
+        mConnection = mTestConnectionService.onCreateOutgoingConnection(
+                PHONE_ACCOUNT_HANDLE_1, connectionRequest);
+        assertNotNull("test connection was not set up correctly.", mConnection);
+
+        // Lets make sure we DID try to place the call on phone 1, which is the in service phone.
+        verify(testPhone1).dial(anyString(), any(DialArgs.class), any(Consumer.class));
+        // And make sure we DID NOT try to place the call on phone 0, which is in limited service.
+        verify(testPhone0, never()).dial(anyString(), any(DialArgs.class), any(Consumer.class));
+        verify(testPhone1, never()).getAllowedNetworkTypes(
+                TelephonyManager.ALLOWED_NETWORK_TYPES_REASON_ENABLE_2G);
     }
 
     /**
@@ -2027,6 +2717,7 @@ public class TelephonyConnectionServiceTest extends TelephonyTestBase {
      * Verifies that DSDA or virtual DSDA-enabled devices will disconnect the existing call when the
      * call extra EXTRA_ANSWERING_DROPS_FG_CALL is set on the incoming call on a different sub.
      */
+    @DisableFlags(Flags.FLAG_DYNAMIC_DROPS_FG_CALL_EXTRA)
     @Test
     @SmallTest
     public void testDisconnectDifferentSubForVirtualDsdaDevice_ifCallExtraSet() {
@@ -2038,6 +2729,20 @@ public class TelephonyConnectionServiceTest extends TelephonyTestBase {
         TelephonyConnectionService.maybeDisconnectCallsOnOtherSubs(
                 tcs, SUB2_HANDLE, true, mTelephonyManagerProxy);
         assertTrue(tc1.wasDisconnected);
+    }
+
+    @EnableFlags(Flags.FLAG_DYNAMIC_DROPS_FG_CALL_EXTRA)
+    @Test
+    @SmallTest
+    public void testDontDisconnectDifferentSubForVirtualDsdaDevice_ifCallExtraSet_FlagEnabled() {
+        when(mTelephonyManagerProxy.isConcurrentCallsPossible()).thenReturn(true);
+
+        ArrayList<android.telecom.Connection> tcs = new ArrayList<>();
+        SimpleTelephonyConnection tc1 = createTestConnection(SUB1_HANDLE, 0, false);
+        tcs.add(tc1);
+        TelephonyConnectionService.maybeDisconnectCallsOnOtherSubs(
+                tcs, SUB2_HANDLE, true, mTelephonyManagerProxy);
+        assertFalse(tc1.wasDisconnected);
     }
 
     // For 'Virtual DSDA' devices, if there is an existing call on sub1, an outgoing call on sub2
@@ -2527,7 +3232,6 @@ public class TelephonyConnectionServiceTest extends TelephonyTestBase {
     public void testDomainSelectionNormalRoutingEmergencyNumber() throws Exception {
         setupForCallTest();
         int selectedDomain = DOMAIN_PS;
-
         EmergencyNumber emergencyNumber = new EmergencyNumber(TEST_EMERGENCY_NUMBER, "", "",
                 EmergencyNumber.EMERGENCY_SERVICE_CATEGORY_UNSPECIFIED,
                 Collections.emptyList(),
@@ -2797,7 +3501,6 @@ public class TelephonyConnectionServiceTest extends TelephonyTestBase {
             throws Exception {
         when(mDeviceState.isAirplaneModeOn(any())).thenReturn(true);
         Phone testPhone = setupConnectionServiceInApmForDomainSelection(true);
-
         ArgumentCaptor<RadioOnStateListener.Callback> callback =
                 ArgumentCaptor.forClass(RadioOnStateListener.Callback.class);
         verify(mRadioOnHelper).triggerRadioOnAndListen(callback.capture(), eq(true),
@@ -3247,7 +3950,6 @@ public class TelephonyConnectionServiceTest extends TelephonyTestBase {
     @Test
     public void testOnSelectionTerminatedTemp() throws Exception {
         setupForCallTest();
-
         doReturn(mEmergencyCallDomainSelectionConnection).when(mDomainSelectionResolver)
                 .getDomainSelectionConnection(any(), anyInt(), eq(true));
         doReturn(mPhone0).when(mEmergencyCallDomainSelectionConnection).getPhone();
@@ -3661,6 +4363,33 @@ public class TelephonyConnectionServiceTest extends TelephonyTestBase {
 
         // verify that dialing is discarded
         verify(mPhone0, never()).dial(anyString(), any(), any());
+    }
+
+    @Test
+    public void testDomainSelectionNormalCallInitiatesReselectionWithRttAttribute()
+            throws Exception {
+        setupForCallTest();
+
+        int preciseDisconnectCause = com.android.internal.telephony.CallFailCause.ERROR_UNSPECIFIED;
+        int disconnectCause = android.telephony.DisconnectCause.ERROR_UNSPECIFIED;
+        int selectedDomain = DOMAIN_CS;
+
+        TestTelephonyConnection c = setupForReDialForDomainSelection(
+                mPhone0, selectedDomain, preciseDisconnectCause, disconnectCause, false);
+
+        setupImsPhoneCall(mPhone0, Call.State.DIALING, true /* rttEnabled */);
+        c.setOriginalConnection(mImsPhoneConnection);
+
+        ImsReasonInfo reasonInfo = new ImsReasonInfo(
+                ImsReasonInfo.CODE_LOCAL_CALL_CS_RETRY_REQUIRED, 0, null);
+
+        assertTrue(mTestConnectionService.maybeReselectDomain(c, reasonInfo, true,
+                android.telephony.DisconnectCause.NOT_VALID));
+
+        ArgumentCaptor<DomainSelectionService.SelectionAttributes> attrCaptor =
+                ArgumentCaptor.forClass(DomainSelectionService.SelectionAttributes.class);
+        verify(mNormalCallDomainSelectionConnection).reselectDomain(attrCaptor.capture());
+        assertTrue(attrCaptor.getValue().isRttCall());
     }
 
     @Test
@@ -4152,6 +4881,63 @@ public class TelephonyConnectionServiceTest extends TelephonyTestBase {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_DISCONNECT_OTHER_DOMAIN_CALLS_ON_EMERGENCY_REDIAL)
+    public void testOnEmergencyRedialOnDomainDisconnectsCallsOnOtherDomain() throws Exception {
+        doReturn(true).when(mFeatureFlags).disconnectOtherDomainCallsOnEmergencyRedial();
+        setupForCallTest();
+        // Clear ringing call to avoid checkAndRejectIncomingCall blocking
+        doReturn(null).when(mPhone0).getRingingCall();
+        doReturn(1).when(mPhone0).getSubId();
+        doReturn(1).when(mImsPhone).getSubId();
+        ImsPhoneCall imsPhoneCall = Mockito.mock(ImsPhoneCall.class);
+        ImsPhoneConnection imsPhoneConnection = Mockito.mock(ImsPhoneConnection.class);
+        when(imsPhoneCall.getPhone()).thenReturn(mImsPhone);
+        when(imsPhoneConnection.getCall()).thenReturn(imsPhoneCall);
+        when(imsPhoneConnection.getPhoneType()).thenReturn(PhoneConstants.PHONE_TYPE_IMS);
+
+        // IMS active call.
+        // PROPERTY_IS_EXTERNAL_CALL: to avoid extra processing that is not related to this test.
+        SimpleTelephonyConnection tc1 = createTestConnection(PHONE_ACCOUNT_HANDLE_1,
+                android.telecom.Connection.PROPERTY_IS_EXTERNAL_CALL, false);
+        // IMS connection is set.
+        tc1.setOriginalConnection(imsPhoneConnection);
+        mTestConnectionService.addExistingConnection(PHONE_ACCOUNT_HANDLE_1, tc1);
+
+        assertEquals(1, mTestConnectionService.getAllConnections().size());
+        TelephonyConnection connection1 = (TelephonyConnection)
+                mTestConnectionService.getAllConnections().toArray()[0];
+        assertEquals(tc1, connection1);
+
+        int selectedDomain = DOMAIN_CS;
+        TestTelephonyConnection ec = setupForReDialForDomainSelection(
+                mPhone0, selectedDomain,
+                com.android.internal.telephony.CallFailCause.ERROR_UNSPECIFIED,
+                ERROR_UNSPECIFIED, true);
+
+        // Reselect domain. This should trigger onEmergencyRedialOnDomain
+        assertTrue(mTestConnectionService.maybeReselectDomain(ec, null, true,
+                android.telephony.DisconnectCause.NOT_VALID));
+
+        // Verify that maybeDisconnectCallsOnOtherDomain was called and hung up tc1.
+        assertTrue(tc1.wasDisconnected);
+
+        // Verify that emergency call hasn't been placed yet because tc1 is still disconnecting.
+        verify(mPhone0, never()).dial(anyString(), any(), any());
+
+        // Call disconnection completed.
+        ArgumentCaptor<Connection.Listener> listenerCaptor =
+                ArgumentCaptor.forClass(Connection.Listener.class);
+        verify(imsPhoneConnection).addListener(listenerCaptor.capture());
+
+        Connection.Listener listener = listenerCaptor.getValue();
+        assertNotNull(listener);
+        listener.onDisconnect(0);
+
+        // Now emergency call should be placed on CS.
+        verify(mPhone0).dial(anyString(), any(), any());
+    }
+
+    @Test
     public void testDomainSelectionWithMmiCode() {
         //UT domain selection should not be handled by new domain selector.
         doNothing().when(mContext).startActivityAsUser(any(), any());
@@ -4341,6 +5127,111 @@ public class TelephonyConnectionServiceTest extends TelephonyTestBase {
                         createConnectionRequest(PHONE_ACCOUNT_HANDLE_1, "1234", "TC@2")));
     }
 
+    private ImsConference createImsConference(PhoneAccountHandle phoneAccountHandle,
+            boolean isFullConference) {
+        com.android.internal.telephony.Connection mockOriginalConn =
+                mock(com.android.internal.telephony.Connection.class);
+        when(mockOriginalConn.getState()).thenReturn(Call.State.ACTIVE);
+        TestTelephonyConnection hostConn = new TestTelephonyConnection();
+        hostConn.setOriginalConnection(mockOriginalConn);
+        return new ImsConference(
+                mock(TelecomAccountRegistry.class),
+                mock(TelephonyConnectionServiceProxy.class),
+                hostConn,
+                phoneAccountHandle,
+                () -> true,
+                new ImsConference.CarrierConfiguration.Builder().build()) {
+            @Override
+            public boolean isFullConference() {
+                return isFullConference;
+            }
+        };
+    }
+
+    @Test
+    public void testCreateOutgoingConnection_mmiMergeCommand_flagEnabled_diffPhoneAccount()
+            throws Exception {
+        setupForCallTest();
+        // Enable flag and setup an active call on Phone 0
+        doReturn(true).when(mFeatureFlags).limitConferenceSizeViaMmi();
+        when(mPhone0.getState()).thenReturn(PhoneConstants.State.OFFHOOK);
+        doReturn(PHONE_ACCOUNT_HANDLE_1).when(mPhoneUtilsProxy).makePstnPhoneAccountHandle(mPhone0);
+        doReturn(mInternalConnection).when(mPhone0).dial(anyString(), any(), any());
+
+        // Setup a full IMS conference associated with a different phone account (Phone 1)
+        ImsConference mockImsConference = createImsConference(PHONE_ACCOUNT_HANDLE_2, true);
+        mTestConnectionService.addConference(mockImsConference);
+
+        // When conference belongs to a different phone account, dialing MMI "3" proceeds
+        mConnection = mTestConnectionService.onCreateOutgoingConnection(PHONE_ACCOUNT_HANDLE_1,
+                createConnectionRequest(PHONE_ACCOUNT_HANDLE_1, "3", "TC@2"));
+        assertNotNull(mConnection);
+        verify(mPhone0).dial(eq("3"), any(), any());
+    }
+
+    @Test
+    public void testCreateOutgoingConnection_mmiMergeCommand_flagEnabled_conferenceNotFull()
+            throws Exception {
+        setupForCallTest();
+        // Enable flag and setup an active call on Phone 0
+        doReturn(true).when(mFeatureFlags).limitConferenceSizeViaMmi();
+        when(mPhone0.getState()).thenReturn(PhoneConstants.State.OFFHOOK);
+        doReturn(PHONE_ACCOUNT_HANDLE_1).when(mPhoneUtilsProxy).makePstnPhoneAccountHandle(mPhone0);
+        doReturn(mInternalConnection).when(mPhone0).dial(anyString(), any(), any());
+
+        // Setup an IMS conference that is NOT full
+        ImsConference mockImsConference = createImsConference(PHONE_ACCOUNT_HANDLE_1, false);
+        mTestConnectionService.addConference(mockImsConference);
+
+        // When conference is not full, dialing MMI "3" proceeds without failure
+        mConnection = mTestConnectionService.onCreateOutgoingConnection(PHONE_ACCOUNT_HANDLE_1,
+                createConnectionRequest(PHONE_ACCOUNT_HANDLE_1, "3", "TC@2"));
+        assertNotNull(mConnection);
+        verify(mPhone0).dial(eq("3"), any(), any());
+    }
+
+    @Test
+    public void testCreateOutgoingConnection_mmiMergeCommand_flagDisabled_conferenceFull()
+            throws Exception {
+        setupForCallTest();
+        // Disable flag and setup an active call on Phone 0
+        doReturn(false).when(mFeatureFlags).limitConferenceSizeViaMmi();
+        when(mPhone0.getState()).thenReturn(PhoneConstants.State.OFFHOOK);
+        doReturn(PHONE_ACCOUNT_HANDLE_1).when(mPhoneUtilsProxy).makePstnPhoneAccountHandle(mPhone0);
+        doReturn(mInternalConnection).when(mPhone0).dial(anyString(), any(), any());
+
+        // Setup a full IMS conference matching Phone 0 account
+        ImsConference mockImsConference = createImsConference(PHONE_ACCOUNT_HANDLE_1, true);
+        mTestConnectionService.addConference(mockImsConference);
+
+        // When flag is disabled, dialing MMI "3" proceeds as before without rejecting
+        mConnection = mTestConnectionService.onCreateOutgoingConnection(PHONE_ACCOUNT_HANDLE_1,
+                createConnectionRequest(PHONE_ACCOUNT_HANDLE_1, "3", "TC@2"));
+        assertNotNull(mConnection);
+        verify(mPhone0).dial(eq("3"), any(), any());
+    }
+
+    @Test
+    public void testCreateOutgoingConnection_mmiMergeCommand_flagEnabled_phoneIdle()
+            throws Exception {
+        setupForCallTest();
+        // Enable flag with phone in IDLE state
+        doReturn(true).when(mFeatureFlags).limitConferenceSizeViaMmi();
+        when(mPhone0.getState()).thenReturn(PhoneConstants.State.IDLE);
+        doReturn(PHONE_ACCOUNT_HANDLE_1).when(mPhoneUtilsProxy).makePstnPhoneAccountHandle(mPhone0);
+        doReturn(mInternalConnection).when(mPhone0).dial(anyString(), any(), any());
+
+        // Setup a full IMS conference matching Phone 0 account
+        ImsConference mockImsConference = createImsConference(PHONE_ACCOUNT_HANDLE_1, true);
+        mTestConnectionService.addConference(mockImsConference);
+
+        // When phone is IDLE, "3" is not an in-call merge command and proceeds
+        mConnection = mTestConnectionService.onCreateOutgoingConnection(PHONE_ACCOUNT_HANDLE_1,
+                createConnectionRequest(PHONE_ACCOUNT_HANDLE_1, "3", "TC@2"));
+        assertNotNull(mConnection);
+        verify(mPhone0).dial(eq("3"), any(), any());
+    }
+
     @Test
     public void testIsAvailableForEmergencyCallsNotForCrossSim() {
         Phone mockPhone = Mockito.mock(Phone.class);
@@ -4352,6 +5243,278 @@ public class TelephonyConnectionServiceTest extends TelephonyTestBase {
                 EmergencyNumber.EMERGENCY_CALL_ROUTING_NORMAL));
         assertFalse(mTestConnectionService.isAvailableForEmergencyCalls(mockPhone,
                 EmergencyNumber.EMERGENCY_CALL_ROUTING_UNKNOWN));
+    }
+
+    /**
+     * A private network is data only and has no PSTN interconnect, so it must never be preferred
+     * for an emergency call even when it reports IN_SERVICE.
+     */
+    @Test
+    @SmallTest
+    public void testIsAvailableForEmergencyCallsNotForPrivateNetwork() {
+        Phone privatePhone = makeTestPhone(SLOT_0_PHONE_ID, ServiceState.STATE_IN_SERVICE,
+                false /*isEmergencyOnly*/);
+        setSubscriptionPrivateNetwork(privatePhone, PRIVATE_NETWORK_SUB_ID, true);
+
+        assertFalse(mTestConnectionService.isAvailableForEmergencyCalls(privatePhone,
+                EmergencyNumber.EMERGENCY_CALL_ROUTING_EMERGENCY));
+        assertFalse(mTestConnectionService.isAvailableForEmergencyCalls(privatePhone,
+                EmergencyNumber.EMERGENCY_CALL_ROUTING_NORMAL));
+        assertFalse(mTestConnectionService.isAvailableForEmergencyCalls(privatePhone,
+                EmergencyNumber.EMERGENCY_CALL_ROUTING_UNKNOWN));
+    }
+
+    /**
+     * CBRS subscriptions are opportunistic subscriptions, not private networks, so they must keep
+     * their existing emergency call behaviour.
+     */
+    @Test
+    @SmallTest
+    public void testIsAvailableForEmergencyCallsForCbrsSubscription() {
+        Phone cbrsPhone = makeTestPhone(SLOT_0_PHONE_ID, ServiceState.STATE_IN_SERVICE,
+                false /*isEmergencyOnly*/);
+        setSubscriptionPrivateNetwork(cbrsPhone, CBRS_SUB_ID, false);
+
+        assertTrue(mTestConnectionService.isAvailableForEmergencyCalls(cbrsPhone,
+                EmergencyNumber.EMERGENCY_CALL_ROUTING_EMERGENCY));
+        assertTrue(mTestConnectionService.isAvailableForEmergencyCalls(cbrsPhone,
+                EmergencyNumber.EMERGENCY_CALL_ROUTING_NORMAL));
+    }
+
+    /**
+     * A Phone registered to cross-SIM calling is normally skipped because the sub on the other
+     * slot carries the call over cellular. When every other sub is a private network there is no
+     * such sub, so the cross-SIM Phone must be retained.
+     */
+    @Test
+    @SmallTest
+    public void testIsAvailableForEmergencyCallsCrossSimWithOnlyPrivateNetworkPeers() {
+        Phone privatePhone = makeTestPhone(SLOT_0_PHONE_ID, ServiceState.STATE_IN_SERVICE,
+                false /*isEmergencyOnly*/);
+        setSubscriptionPrivateNetwork(privatePhone, PRIVATE_NETWORK_SUB_ID, true);
+        Phone crossSimPhone = makeTestPhone(SLOT_1_PHONE_ID, ServiceState.STATE_IN_SERVICE,
+                false /*isEmergencyOnly*/);
+        setSubscriptionPrivateNetwork(crossSimPhone, PUBLIC_SUB_ID, false);
+        when(crossSimPhone.getImsRegistrationTech()).thenReturn(
+                ImsRegistrationImplBase.REGISTRATION_TECH_CROSS_SIM);
+        setPhones(List.of(privatePhone, crossSimPhone));
+
+        assertTrue(mTestConnectionService.isAvailableForEmergencyCalls(crossSimPhone,
+                EmergencyNumber.EMERGENCY_CALL_ROUTING_EMERGENCY));
+    }
+
+    /**
+     * A cross-SIM Phone is still skipped when another sub (here a CBRS sub) can carry the call
+     * over cellular.
+     */
+    @Test
+    @SmallTest
+    public void testIsAvailableForEmergencyCallsCrossSimWithNonPrivateNetworkPeer() {
+        Phone cbrsPhone = makeTestPhone(SLOT_0_PHONE_ID, ServiceState.STATE_IN_SERVICE,
+                false /*isEmergencyOnly*/);
+        setSubscriptionPrivateNetwork(cbrsPhone, CBRS_SUB_ID, false);
+        Phone crossSimPhone = makeTestPhone(SLOT_1_PHONE_ID, ServiceState.STATE_IN_SERVICE,
+                false /*isEmergencyOnly*/);
+        setSubscriptionPrivateNetwork(crossSimPhone, PUBLIC_SUB_ID, false);
+        when(crossSimPhone.getImsRegistrationTech()).thenReturn(
+                ImsRegistrationImplBase.REGISTRATION_TECH_CROSS_SIM);
+        setPhones(List.of(cbrsPhone, crossSimPhone));
+
+        assertFalse(mTestConnectionService.isAvailableForEmergencyCalls(crossSimPhone,
+                EmergencyNumber.EMERGENCY_CALL_ROUTING_EMERGENCY));
+    }
+
+    /**
+     * Prerequisites:
+     * - MSIM device, slot 0 holds a private network sub and is the default voice sub
+     * - Slot 1 holds a public sub which is registered to cross-SIM calling
+     *
+     * Result: getFirstPhoneForEmergencyCall returns the slot 1 phone (b/492151987).
+     */
+    @Test
+    @SmallTest
+    public void testPrivateNetworkDefaultVoiceSimNotUsedForEmergencyCall() {
+        Phone privatePhone = makeTestPhone(SLOT_0_PHONE_ID, ServiceState.STATE_IN_SERVICE,
+                false /*isEmergencyOnly*/);
+        setSubscriptionPrivateNetwork(privatePhone, PRIVATE_NETWORK_SUB_ID, true);
+        Phone crossSimPhone = makeTestPhone(SLOT_1_PHONE_ID, ServiceState.STATE_IN_SERVICE,
+                false /*isEmergencyOnly*/);
+        setSubscriptionPrivateNetwork(crossSimPhone, PUBLIC_SUB_ID, false);
+        when(crossSimPhone.getImsRegistrationTech()).thenReturn(
+                ImsRegistrationImplBase.REGISTRATION_TECH_CROSS_SIM);
+        setPhones(List.of(privatePhone, crossSimPhone));
+        setDefaultPhone(privatePhone);
+        setupDeviceConfig(privatePhone, crossSimPhone, SLOT_0_PHONE_ID);
+
+        Phone resultPhone = mTestConnectionService.getFirstPhoneForEmergencyCall();
+
+        assertEquals(crossSimPhone, resultPhone);
+    }
+
+    /**
+     * Prerequisites:
+     * - Single SIM device whose only sub is a private network
+     *
+     * Result: getFirstPhoneForEmergencyCall still returns that phone; the private network veto
+     * only applies while a better candidate may exist.
+     */
+    @Test
+    @SmallTest
+    public void testPrivateNetworkOnlySimStillUsedForEmergencyCall() {
+        Phone privatePhone = makeTestPhone(SLOT_0_PHONE_ID, ServiceState.STATE_IN_SERVICE,
+                false /*isEmergencyOnly*/);
+        setSubscriptionPrivateNetwork(privatePhone, PRIVATE_NETWORK_SUB_ID, true);
+        setPhones(List.of(privatePhone));
+        setDefaultPhone(privatePhone);
+        when(mTelephonyManagerProxy.getPhoneCount()).thenReturn(1);
+        when(mPhoneFactoryProxy.getPhone(eq(SLOT_0_PHONE_ID))).thenReturn(privatePhone);
+        when(mSubscriptionManagerProxy.getDefaultVoicePhoneId()).thenReturn(SLOT_0_PHONE_ID);
+
+        Phone resultPhone = mTestConnectionService.getFirstPhoneForEmergencyCall();
+
+        assertEquals(privatePhone, resultPhone);
+    }
+
+    /**
+     * Prerequisites:
+     * - MSIM device, slot 0 holds a private network sub and is the default voice sub
+     * - Slot 1 holds a public sub which is cellular out of service and registered to cross-SIM
+     *   calling over slot 0 data
+     * - Both slots have the same capability
+     *
+     * Result: getFirstPhoneForEmergencyCall returns the slot 1 phone. No phone is available, so
+     * selection falls through to the capability sort, which must not break the tie in favour of
+     * the private network sub in slot 0 (b/492151987).
+     */
+    @Test
+    @SmallTest
+    public void testPrivateNetworkNotUsedForEmergencyCallWhenCrossSimOutOfService() {
+        Phone crossSimPhone = setupPrivateNetworkAndOutOfServiceCrossSimPhones().get(1);
+
+        Phone resultPhone = mTestConnectionService.getFirstPhoneForEmergencyCall();
+
+        assertEquals(crossSimPhone, resultPhone);
+    }
+
+    /**
+     * An opportunistic subscription is data only and must not be preferred for an emergency call
+     * even when it reports IN_SERVICE (b/570161069).
+     */
+    @Test
+    @SmallTest
+    public void testIsAvailableForEmergencyCallsNotForOpportunisticSubscription() {
+        Phone opportunisticPhone = makeTestPhone(SLOT_0_PHONE_ID, ServiceState.STATE_IN_SERVICE,
+                false /*isEmergencyOnly*/);
+        setActiveSubscription(opportunisticPhone, CBRS_SUB_ID, false /*isPrivateNetwork*/,
+                true /*isOpportunistic*/);
+
+        assertFalse(mTestConnectionService.isAvailableForEmergencyCalls(opportunisticPhone,
+                EmergencyNumber.EMERGENCY_CALL_ROUTING_EMERGENCY));
+        assertFalse(mTestConnectionService.isAvailableForEmergencyCalls(opportunisticPhone,
+                EmergencyNumber.EMERGENCY_CALL_ROUTING_NORMAL));
+        assertFalse(mTestConnectionService.isAvailableForEmergencyCalls(opportunisticPhone,
+                EmergencyNumber.EMERGENCY_CALL_ROUTING_UNKNOWN));
+    }
+
+    /**
+     * A Phone registered to cross-SIM calling is retained when every other active subscription is
+     * opportunistic (data only) and cannot carry an emergency call (b/570161069).
+     */
+    @Test
+    @SmallTest
+    public void testIsAvailableForEmergencyCallsCrossSimWithOnlyOpportunisticPeers() {
+        Phone opportunisticPhone = makeTestPhone(SLOT_0_PHONE_ID, ServiceState.STATE_IN_SERVICE,
+                false /*isEmergencyOnly*/);
+        setActiveSubscription(opportunisticPhone, CBRS_SUB_ID, false /*isPrivateNetwork*/,
+                true /*isOpportunistic*/);
+        Phone crossSimPhone = makeTestPhone(SLOT_1_PHONE_ID, ServiceState.STATE_IN_SERVICE,
+                false /*isEmergencyOnly*/);
+        setActiveSubscription(crossSimPhone, PUBLIC_SUB_ID, false /*isPrivateNetwork*/,
+                false /*isOpportunistic*/);
+        when(crossSimPhone.getImsRegistrationTech()).thenReturn(
+                ImsRegistrationImplBase.REGISTRATION_TECH_CROSS_SIM);
+        setPhones(List.of(opportunisticPhone, crossSimPhone));
+
+        assertTrue(mTestConnectionService.isAvailableForEmergencyCalls(crossSimPhone,
+                EmergencyNumber.EMERGENCY_CALL_ROUTING_EMERGENCY));
+    }
+
+    /**
+     * Prerequisites:
+     * - MSIM device, slot 0 holds an IN_SERVICE opportunistic data eSIM and is the default voice
+     *   slot
+     * - Slot 1 holds a public sub which is cellular out of service and registered to cross-SIM
+     *   calling over slot 0 data
+     * - Both slots have the same capability
+     *
+     * Result: getFirstPhoneForEmergencyCall returns slot 1 (public cross-SIM phone) rather than
+     * breaking the tie in favor of the opportunistic data-only SIM on slot 0 (b/570161069).
+     */
+    @Test
+    @SmallTest
+    public void testOpportunisticSimNotUsedForEmergencyCallWhenCrossSimOutOfService() {
+        Phone crossSimPhone = setupDataOnlyAndOutOfServiceCrossSimPhones(
+                CBRS_SUB_ID, false /*isPrivateNetwork*/, true /*isOpportunistic*/).get(1);
+
+        Phone resultPhone = mTestConnectionService.getFirstPhoneForEmergencyCall();
+
+        assertEquals(crossSimPhone, resultPhone);
+    }
+
+    /**
+     * Prerequisites:
+     * - MSIM device, slot 0 holds the default voice primary SIM which is cellular out of service
+     *   and not registered to cross-SIM calling
+     * - Slot 1 holds an IN_SERVICE opportunistic data eSIM
+     *
+     * Result: getFirstPhoneForEmergencyCall returns slot 0 (primary voice phone) rather than
+     * selecting the IN_SERVICE opportunistic data-only SIM on slot 1 (b/570161069).
+     */
+    @Test
+    @SmallTest
+    public void testOpportunisticSimNotUsedForEmergencyCallWhenPrimaryOutOfService() {
+        Phone primaryPhone = makeTestPhone(SLOT_0_PHONE_ID,
+                ServiceState.STATE_OUT_OF_SERVICE, false /*isEmergencyOnly*/);
+        setActiveSubscription(primaryPhone, PUBLIC_SUB_ID, false /*isPrivateNetwork*/,
+                false /*isOpportunistic*/);
+        Phone opportunisticPhone = makeTestPhone(SLOT_1_PHONE_ID, ServiceState.STATE_IN_SERVICE,
+                false /*isEmergencyOnly*/);
+        setActiveSubscription(opportunisticPhone, CBRS_SUB_ID, false /*isPrivateNetwork*/,
+                true /*isOpportunistic*/);
+        setPhones(List.of(primaryPhone, opportunisticPhone));
+        setupDeviceConfig(primaryPhone, opportunisticPhone, SLOT_0_PHONE_ID);
+        setPhoneSlotState(SLOT_0_PHONE_ID, TelephonyManager.SIM_STATE_READY);
+        setPhoneSlotState(SLOT_1_PHONE_ID, TelephonyManager.SIM_STATE_READY);
+        setPhoneRadioAccessFamily(primaryPhone, RadioAccessFamily.RAF_LTE);
+        setPhoneRadioAccessFamily(opportunisticPhone, RadioAccessFamily.RAF_LTE);
+
+        Phone resultPhone = mTestConnectionService.getFirstPhoneForEmergencyCall();
+
+        assertEquals(primaryPhone, resultPhone);
+    }
+
+    /**
+     * A slot without an active subscription cannot carry a call, so it must not count as a
+     * non-private peer that forces the cross-SIM Phone to be skipped.
+     */
+    @Test
+    @SmallTest
+    public void testIsAvailableForEmergencyCallsCrossSimIgnoresInactivePeerSlot() {
+        Phone privatePhone = makeTestPhone(SLOT_0_PHONE_ID, ServiceState.STATE_IN_SERVICE,
+                false /*isEmergencyOnly*/);
+        setSubscriptionPrivateNetwork(privatePhone, PRIVATE_NETWORK_SUB_ID, true);
+        Phone crossSimPhone = makeTestPhone(SLOT_1_PHONE_ID, ServiceState.STATE_IN_SERVICE,
+                false /*isEmergencyOnly*/);
+        setSubscriptionPrivateNetwork(crossSimPhone, PUBLIC_SUB_ID, false);
+        when(crossSimPhone.getImsRegistrationTech()).thenReturn(
+                ImsRegistrationImplBase.REGISTRATION_TECH_CROSS_SIM);
+        Phone inactivePhone = makeTestPhone(SLOT_2_PHONE_ID, ServiceState.STATE_OUT_OF_SERVICE,
+                false /*isEmergencyOnly*/);
+        when(inactivePhone.getSubId()).thenReturn(SubscriptionManager.INVALID_SUBSCRIPTION_ID);
+        setPhones(List.of(privatePhone, crossSimPhone, inactivePhone));
+
+        assertTrue(mTestConnectionService.isAvailableForEmergencyCalls(crossSimPhone,
+                EmergencyNumber.EMERGENCY_CALL_ROUTING_EMERGENCY));
     }
 
     @Test
@@ -4609,6 +5772,48 @@ public class TelephonyConnectionServiceTest extends TelephonyTestBase {
         verify(mEmergencyCallDomainSelectionConnection).cancelSelection();
         verify(mEmergencyStateTracker).endCall(any());
         assertEquals(c.getDisconnectCause().getCode(), DisconnectCause.ERROR);
+    }
+
+    @Test
+    public void testAddConnectionToConferenceController_nullPhone_doesNotThrowNpe() {
+        SimpleTelephonyConnection connection = new SimpleTelephonyConnection();
+        com.android.internal.telephony.Connection originalConnection =
+                mock(com.android.internal.telephony.Connection.class);
+        Call mockCall = mock(Call.class);
+        when(mockCall.getPhone()).thenReturn(null);
+        when(originalConnection.getCall()).thenReturn(mockCall);
+        connection.setOriginalConnection(originalConnection);
+
+        // When phone is null (connection died), method should return early without throwing NPE
+        mTestConnectionService.addConnectionToConferenceController(connection);
+
+        // Verify connection was never added to conference controller
+        assertFalse(mTestConnectionService.getAllConnections().contains(connection));
+    }
+
+    @Test
+    public void testAddConnectionToConferenceController_gsmPhone_success() {
+        SimpleTelephonyConnection connection = new SimpleTelephonyConnection();
+        com.android.internal.telephony.Connection originalConnection =
+                mock(com.android.internal.telephony.Connection.class);
+        Call mockCall = mock(Call.class);
+        Phone mockPhone = mock(Phone.class);
+        when(mockPhone.getPhoneType()).thenReturn(TelephonyManager.PHONE_TYPE_GSM);
+        when(mockCall.getPhone()).thenReturn(mockPhone);
+        when(originalConnection.getCall()).thenReturn(mockCall);
+        connection.setOriginalConnection(originalConnection);
+
+        mTestConnectionService.addConnectionToConferenceController(connection);
+        // Method completes normally and routes GSM connection to telephony conference controller
+        verify(mockPhone).getPhoneType();
+    }
+
+    private void applyRadioCapability(String capability) throws Exception {
+        RadioInterfaceCapabilityController radioController = mock(
+                RadioInterfaceCapabilityController.class);
+        replaceInstance(RadioInterfaceCapabilityController.class, "sInstance", null,
+                radioController);
+        doReturn(new HashSet<>(Arrays.asList(capability))).when(radioController).getCapabilities();
     }
 
     private void setupMockEmergencyNumbers(Phone mockPhone, List<EmergencyNumber> numbers) {
@@ -4964,6 +6169,63 @@ public class TelephonyConnectionServiceTest extends TelephonyTestBase {
         when(mPhoneFactoryProxy.getDefaultPhone()).thenReturn(phones.get(0));
     }
 
+    /** Associates {@code phone} with an active subscription with the given NPN state. */
+    private void setSubscriptionPrivateNetwork(Phone phone, int subId, boolean isPrivateNetwork) {
+        setActiveSubscription(phone, subId, isPrivateNetwork, false /*isOpportunistic*/);
+    }
+
+    /**
+     * Associates {@code phone} with an active subscription with the given NPN and opportunistic
+     * states.
+     */
+    private void setActiveSubscription(
+            Phone phone, int subId, boolean isPrivateNetwork, boolean isOpportunistic) {
+        when(phone.getSubId()).thenReturn(subId);
+        SubscriptionInfo info = mock(SubscriptionInfo.class);
+        when(info.isPrivateNetwork()).thenReturn(isPrivateNetwork);
+        when(info.isOpportunistic()).thenReturn(isOpportunistic);
+        when(mSubscriptionManagerProxy.getActiveSubscriptionInfo(subId)).thenReturn(info);
+    }
+
+    /**
+     * Sets up slot 0 as the default voice private network sub and slot 1 as a public sub that is
+     * cellular out of service and registered to cross-SIM calling. Both slots have the same
+     * capability.
+     *
+     * @return the slot 0 private network phone followed by the slot 1 cross-SIM phone
+     */
+    private List<Phone> setupPrivateNetworkAndOutOfServiceCrossSimPhones() {
+        return setupDataOnlyAndOutOfServiceCrossSimPhones(
+                PRIVATE_NETWORK_SUB_ID, true /*isPrivateNetwork*/, false /*isOpportunistic*/);
+    }
+
+    /**
+     * Sets up slot 0 as the default voice data-only sub (NPN or opportunistic) and slot 1 as a
+     * public sub that is cellular out of service and registered to cross-SIM calling. Both slots
+     * have the same capability.
+     *
+     * @return the slot 0 data-only phone followed by the slot 1 cross-SIM phone
+     */
+    private List<Phone> setupDataOnlyAndOutOfServiceCrossSimPhones(
+            int dataOnlySubId, boolean isPrivateNetwork, boolean isOpportunistic) {
+        Phone dataOnlyPhone = makeTestPhone(SLOT_0_PHONE_ID, ServiceState.STATE_IN_SERVICE,
+                false /*isEmergencyOnly*/);
+        setActiveSubscription(dataOnlyPhone, dataOnlySubId, isPrivateNetwork, isOpportunistic);
+        Phone crossSimPhone = makeTestPhone(SLOT_1_PHONE_ID, ServiceState.STATE_OUT_OF_SERVICE,
+                false /*isEmergencyOnly*/);
+        setActiveSubscription(crossSimPhone, PUBLIC_SUB_ID, false /*isPrivateNetwork*/,
+                false /*isOpportunistic*/);
+        when(crossSimPhone.getImsRegistrationTech()).thenReturn(
+                ImsRegistrationImplBase.REGISTRATION_TECH_CROSS_SIM);
+        setPhones(List.of(dataOnlyPhone, crossSimPhone));
+        setupDeviceConfig(dataOnlyPhone, crossSimPhone, SLOT_0_PHONE_ID);
+        setPhoneSlotState(SLOT_0_PHONE_ID, TelephonyManager.SIM_STATE_READY);
+        setPhoneSlotState(SLOT_1_PHONE_ID, TelephonyManager.SIM_STATE_READY);
+        setPhoneRadioAccessFamily(dataOnlyPhone, RadioAccessFamily.RAF_LTE);
+        setPhoneRadioAccessFamily(crossSimPhone, RadioAccessFamily.RAF_LTE);
+        return List.of(dataOnlyPhone, crossSimPhone);
+    }
+
     private void setPhonesDialConnection(Phone phone, Connection c) {
         try {
             when(phone.dial(anyString(), any(), any())).thenReturn(c);
@@ -4986,4 +6248,173 @@ public class TelephonyConnectionServiceTest extends TelephonyTestBase {
     private Executor getExecutor() {
         return Runnable::run;
     }
+
+    private ConnectionRequest createRttConnectionRequest(
+            PhoneAccountHandle accountHandle, String address, String callId) throws Exception {
+        ParcelFileDescriptor[] pipe1 = ParcelFileDescriptor.createPipe();
+        ParcelFileDescriptor[] pipe2 = ParcelFileDescriptor.createPipe();
+        return new ConnectionRequest.Builder()
+                .setAccountHandle(accountHandle)
+                .setAddress(Uri.parse("tel:" + address))
+                .setExtras(new Bundle())
+                .setTelecomCallId(callId)
+                .setRttPipeFromInCall(pipe1[0])
+                .setRttPipeToInCall(pipe2[0])
+                .build();
+    }
+
+    /**
+     * Verifies that when an incoming call requests RTT and the underlying IMS call is null
+     * (e.g. race condition where the call was disconnected), no NullPointerException is thrown.
+     */
+    @Test
+    @SmallTest
+    public void testHandleIncomingRtt_nullImsCall_doesNotCrash() throws Exception {
+        setupForCallTest();
+        setupImsPhoneCall(mPhone0, Call.State.INCOMING, true);
+        doReturn(null).when(mImsPhoneConnection).getImsCall();
+        doReturn("16505551212").when(mImsPhoneConnection).getAddress();
+        when(mCall.getLatestConnection()).thenReturn(mImsPhoneConnection);
+
+        ConnectionRequest request = createRttConnectionRequest(
+                PHONE_ACCOUNT_HANDLE_1, "16505551212", "TC@RTT_NULL");
+
+        android.telecom.Connection connection =
+                mTestConnectionService.onCreateIncomingConnection(PHONE_ACCOUNT_HANDLE_1, request);
+
+        assertNotNull(connection);
+        verify(mImsPhoneConnection).setCurrentRttTextStream(eq(request.getRttTextStream()));
+    }
+
+    /**
+     * Verifies that when an incoming call requests RTT and the underlying IMS call is active,
+     * setAnswerWithRtt is invoked on the ImsCall.
+     */
+    @Test
+    @SmallTest
+    public void testHandleIncomingRtt_validImsCall_setsAnswerWithRtt() throws Exception {
+        setupForCallTest();
+        setupImsPhoneCall(mPhone0, Call.State.INCOMING, true);
+        ImsCall mockImsCall = mock(ImsCall.class);
+        doReturn(mockImsCall).when(mImsPhoneConnection).getImsCall();
+        doReturn("16505551212").when(mImsPhoneConnection).getAddress();
+        when(mCall.getLatestConnection()).thenReturn(mImsPhoneConnection);
+
+        ConnectionRequest request = createRttConnectionRequest(
+                PHONE_ACCOUNT_HANDLE_1, "16505551212", "TC@RTT_VALID");
+
+        android.telecom.Connection connection =
+                mTestConnectionService.onCreateIncomingConnection(PHONE_ACCOUNT_HANDLE_1, request);
+
+        assertNotNull(connection);
+        verify(mImsPhoneConnection).setCurrentRttTextStream(eq(request.getRttTextStream()));
+        verify(mockImsCall).setAnswerWithRtt();
+    }
+
+    /**
+     * Verifies that when phone type changes during emergency call reconnect and the flag is
+     * enabled, the replacement connection is added before placing the outgoing connection
+     * and the original connection is disconnected.
+     */
+    @Test
+    @SmallTest
+    @EnableFlags(Flags.FLAG_ADD_EXISTING_CONNECTION_BEFORE_PLACE_OUTGOING_CONNECTION)
+    public void testAdjustAndPlaceOutgoingConnection_phoneTypeChanged_flagEnabled() {
+        when(mDeviceState.isAirplaneModeOn(any())).thenReturn(true);
+        doReturn(true).when(mFeatureFlags).addExistingConnectionBeforePlaceOutgoingConnection();
+        doReturn(false).when(mFeatureFlags).deleteCdma();
+        Phone testPhone = setupConnectionServiceInApm();
+
+        ArgumentCaptor<RadioOnStateListener.Callback> callback =
+                ArgumentCaptor.forClass(RadioOnStateListener.Callback.class);
+        verify(mRadioOnHelper).triggerRadioOnAndListen(callback.capture(), eq(true),
+                eq(testPhone), eq(false), eq(0));
+
+        when(mSST.isRadioOn()).thenReturn(true);
+        // Change the phone type so that it differs from the original phone type (GSM_PHONE).
+        doReturn(PhoneConstants.PHONE_TYPE_CDMA).when(testPhone).getPhoneType();
+        doAnswer(invocation -> null).when(mContext).startActivityAsUser(any(), any());
+
+        callback.getValue().onComplete(null, true);
+
+        try {
+            verify(testPhone).dial(anyString(), any(), any());
+        } catch (CallStateException e) {
+            fail();
+        }
+        // Original connection should be disconnected.
+        assertTrue(mConnection.getState() == android.telecom.Connection.STATE_DISCONNECTED);
+        assertEquals(android.telephony.DisconnectCause.OUTGOING_CANCELED,
+                ((TelephonyConnection) mConnection).getDisconnectCause()
+                        .getTelephonyDisconnectCause());
+    }
+
+    /**
+     * Verifies that when phone type changes during emergency call reconnect and the flag is
+     * disabled, the legacy reconnect behavior is maintained.
+     */
+    @Test
+    @SmallTest
+    @DisableFlags(Flags.FLAG_ADD_EXISTING_CONNECTION_BEFORE_PLACE_OUTGOING_CONNECTION)
+    public void testAdjustAndPlaceOutgoingConnection_phoneTypeChanged_flagDisabled() {
+        when(mDeviceState.isAirplaneModeOn(any())).thenReturn(true);
+        doReturn(false).when(mFeatureFlags).addExistingConnectionBeforePlaceOutgoingConnection();
+        doReturn(false).when(mFeatureFlags).deleteCdma();
+        Phone testPhone = setupConnectionServiceInApm();
+
+        ArgumentCaptor<RadioOnStateListener.Callback> callback =
+                ArgumentCaptor.forClass(RadioOnStateListener.Callback.class);
+        verify(mRadioOnHelper).triggerRadioOnAndListen(callback.capture(), eq(true),
+                eq(testPhone), eq(false), eq(0));
+
+        when(mSST.isRadioOn()).thenReturn(true);
+        doReturn(PhoneConstants.PHONE_TYPE_CDMA).when(testPhone).getPhoneType();
+        doAnswer(invocation -> null).when(mContext).startActivityAsUser(any(), any());
+
+        callback.getValue().onComplete(null, true);
+
+        try {
+            verify(testPhone).dial(anyString(), any(), any());
+        } catch (CallStateException e) {
+            fail();
+        }
+        assertTrue(mConnection.getState() == android.telecom.Connection.STATE_DISCONNECTED);
+    }
+
+    /**
+     * Verifies that when phone type changes during emergency call reconnect but creating the
+     * replacement connection fails (e.g. invalid phone type), the original connection is
+     * closed with the failure disconnect cause and no outgoing connection is placed.
+     */
+    @Test
+    @SmallTest
+    @EnableFlags(Flags.FLAG_ADD_EXISTING_CONNECTION_BEFORE_PLACE_OUTGOING_CONNECTION)
+    public void testAdjustAndPlaceOutgoingConnection_failedConnection_flagEnabled() {
+        when(mDeviceState.isAirplaneModeOn(any())).thenReturn(true);
+        doReturn(true).when(mFeatureFlags).addExistingConnectionBeforePlaceOutgoingConnection();
+        doReturn(false).when(mFeatureFlags).deleteCdma();
+        Phone testPhone = setupConnectionServiceInApm();
+
+        ArgumentCaptor<RadioOnStateListener.Callback> callback =
+                ArgumentCaptor.forClass(RadioOnStateListener.Callback.class);
+        verify(mRadioOnHelper).triggerRadioOnAndListen(callback.capture(), eq(true),
+                eq(testPhone), eq(false), eq(0));
+
+        when(mSST.isRadioOn()).thenReturn(true);
+        // Change the phone type to PHONE_TYPE_NONE so that createConnectionFor returns null.
+        doReturn(PhoneConstants.PHONE_TYPE_NONE).when(testPhone).getPhoneType();
+        when(mDisconnectCauseFactory.toTelecomDisconnectCause(anyInt(), anyString(), anyInt()))
+                .thenReturn(new android.telecom.DisconnectCause(
+                        android.telecom.DisconnectCause.ERROR, "Invalid phone type"));
+
+        callback.getValue().onComplete(null, true);
+
+        try {
+            verify(testPhone, never()).dial(anyString(), any(), any());
+        } catch (CallStateException e) {
+            fail();
+        }
+        assertTrue(mConnection.getState() == android.telecom.Connection.STATE_DISCONNECTED);
+    }
 }
+

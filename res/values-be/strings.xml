@@ -650,8 +650,8 @@
     <string name="phone_in_ecm_notification_title" msgid="6825016389926367946">"Рэжым экстранных зваротных выклікаў"</string>
     <string name="phone_in_ecm_call_notification_text" msgid="653972232922670335">"Падлучэнне для перадачы дадзеных адключана"</string>
     <string name="phone_in_ecm_notification_complete_time" msgid="7341624337163082759">"Няма злучэння для перадачы даных да <xliff:g id="COMPLETETIME">%s</xliff:g>"</string>
-    <!-- format error in translation for alert_dialog_exit_ecm (7661603870224398025) -->
-    <!-- format error in translation for alert_dialog_not_avaialble_in_ecm (8717711120099503279) -->
+    <string name="alert_dialog_exit_ecm" msgid="688793320796782136">"Тэлефон будзе заставацца ў рэжыме экстраннага зваротнага выкліку на працягу <xliff:g id="TIME_REMAINING">%1$s</xliff:g>. У гэтым рэжыме не працуюць праграмы, якія выкарыстоўваюць перадачу даных. Выйсці?"</string>
+    <string name="alert_dialog_not_available_in_ecm" msgid="3329354632010047680">"Выбранае дзеянне недаступнае ў рэжыме экстранных зваротных выклікаў. Тэлефон будзе заставацца ў гэтым рэжыме на працягу <xliff:g id="TIME_REMAINING">%1$s</xliff:g>. Выйсці?"</string>
     <string name="alert_dialog_in_ecm_call" msgid="1207545603149771978">"Выбранае дзеянне недаступнае падчас экстранага выкліку."</string>
     <string name="progress_dialog_exiting_ecm" msgid="9159080081676927217">"Выконваецца выхад з рэжыму экстранных зваротных выклікаў"</string>
     <string name="alert_dialog_yes" msgid="3532525979632841417">"Так"</string>
@@ -659,7 +659,7 @@
     <string name="alert_dialog_dismiss" msgid="1336356286354517054">"Адхіліць"</string>
     <string name="phone_in_ecm_call_notification_text_without_data_restriction_hint" msgid="3747860785153531225">"Тэлефон знаходзіцца ў рэжыме экстранных зваротных выклікаў"</string>
     <string name="phone_in_ecm_notification_complete_time_without_data_restriction_hint" msgid="3690292264812050858">"Да <xliff:g id="COMPLETETIME">%s</xliff:g>"</string>
-    <!-- format error in translation for alert_dialog_exit_ecm_without_data_restriction_hint (7549850847524907932) -->
+    <string name="alert_dialog_exit_ecm_without_data_restriction_hint" msgid="2589478191423222223">"Тэлефон будзе заставацца ў рэжыме экстранных зваротных выклікаў на працягу <xliff:g id="TIME_REMAINING">%1$s</xliff:g>.\nВыйсці?"</string>
     <string name="voicemail_provider" msgid="4158806657253745294">"Сэрвіс"</string>
     <string name="voicemail_settings" msgid="4451045613238972776">"Наладка"</string>
     <string name="voicemail_number_not_set" msgid="8831561283386938155">"&lt;Не зададзены&gt;"</string>
@@ -809,7 +809,7 @@
     <string name="messageCallBarring" msgid="5537730400652466912">"Увядзіце пароль"</string>
     <string name="call_barring_settings" msgid="4616607285790258919">"Налады забароны выкліку"</string>
     <string name="callFailed_NetworkBusy" msgid="5437103975842913681">"Сетка занятая. Паўтарыце выклік пазней."</string>
-    <string name="callFailed_NetworkCongested" msgid="6801283142342775380">"Сетка перагружаная. Звярніцеся да свайго мабільнага аператара."</string>
+    <string name="callFailed_NetworkCongested" msgid="6435774140964732036">"Сетка перагружаная. Паўтарыце выклік пазней."</string>
     <string name="supp_service_notification_call_deflected" msgid="4980942818105909813">"Выклік адхілены."</string>
     <string name="supp_service_notification_call_forwarded" msgid="7102930311735433088">"Выклік пераадрасаваны."</string>
     <string name="supp_service_notification_call_waiting" msgid="4577403881609445324">"Лінія занятая. Чакаецца падключэнне."</string>
@@ -876,6 +876,7 @@
     <string name="satellite_data_restricted_string" msgid="8729402021843670205">"З абмежаваннямі"</string>
     <string name="satellite_data_constrained_string" msgid="4594481912792241881">"З абмежаваннямі"</string>
     <string name="satellite_data_unConstrained_string" msgid="3957333012703408141">"Без абмежаванняў"</string>
+    <string name="satellite_data_purchaseMode_string" msgid="6679321502869610051">"Рэжым куплі"</string>
     <string name="esos_satellite_string" msgid="7274794226125968657">"Тэсціраванне рэальнага рэжыму спадарожнікавага падключэння eSOS (толькі ў зборцы для адладкі)"</string>
     <string name="esos_satellite_label" msgid="4640776617354089322">"Тэсціраванне рэальнага рэжыму спадарожнікавага падключэння eSOS"</string>
     <string name="satellite_enable_non_emergency_mode_string" msgid="9005332650950637932">"Тэсціраванне рэальнага няэкстраннага (non-eSOS) рэжыму спадарожнікавага падключэння (толькі ў зборцы для адладкі)"</string>
@@ -891,7 +892,7 @@
     <string name="radio_info_ims_reg_status_not_registered" msgid="8045821447288876085">"Не зарэгістравана"</string>
     <string name="radio_info_ims_feature_status_available" msgid="6493200914756969292">"Даступна"</string>
     <string name="radio_info_ims_feature_status_unavailable" msgid="8930391136839759778">"Недаступна"</string>
-    <string name="radio_info_ims_reg_status" msgid="25582845222446390">"Рэгістрацыя IMS: <xliff:g id="STATUS">%1$s</xliff:g>\nГаласавая сувязь па LTE: <xliff:g id="AVAILABILITY_0">%2$s</xliff:g>\nГаласавая сувязь па Wi-Fi: <xliff:g id="AVAILABILITY_1">%3$s</xliff:g>\nВідэавыклікі: <xliff:g id="AVAILABILITY_2">%4$s</xliff:g>\nІнтэрфейс UT: <xliff:g id="AVAILABILITY_3">%5$s</xliff:g>"</string>
+    <string name="radio_info_ims_reg_status" msgid="6148299348990353595">"Рэгістрацыя IMS: <xliff:g id="STATUS">%1$s</xliff:g>\nГаласавая сувязь па LTE: <xliff:g id="AVAILABILITY_0">%2$s</xliff:g>\nГаласавая сувязь па NR: <xliff:g id="AVAILABILITY_1">%3$s</xliff:g>\nГаласавая сувязь паміж SIM-картамі: <xliff:g id="AVAILABILITY_2">%4$s</xliff:g>\nГаласавая сувязь па Wi-Fi: <xliff:g id="AVAILABILITY_3">%5$s</xliff:g>\nВідэавыклікі: <xliff:g id="AVAILABILITY_4">%6$s</xliff:g>\nІнтэрфейс UT: <xliff:g id="AVAILABILITY_5">%7$s</xliff:g>"</string>
     <string name="radioInfo_service_in" msgid="45753418231446400">"Працуе"</string>
     <string name="radioInfo_service_out" msgid="287972405416142312">"Не працуе"</string>
     <string name="radioInfo_service_emergency" msgid="4763879891415016848">"Толькі экстранныя выклікі"</string>
@@ -993,6 +994,8 @@
     <string name="nb_iot_config_viewer" msgid="1427724000750959794">"Сродак прагляду канфігурацыі NB-IOT"</string>
     <string name="ims_registration_value" msgid="3195763957048314776">"Рэгістрацыя IMS:"</string>
     <string name="voice_over_lte_value" msgid="1317318233598235658">"Галасавая сувязь па LTE:"</string>
+    <string name="voice_over_nr_value" msgid="6079800359344928663">"Галасавая сувязь па NR:"</string>
+    <string name="voice_over_xsim_value" msgid="7006166015206853203">"Галасавая сувязь паміж SIM-картамі:"</string>
     <string name="voice_over_wifi_value" msgid="4958925307364093356">"Галасавая сувязь па Wi-Fi:"</string>
     <string name="video_calling_value" msgid="156519861684819255">"Відэавыклікі:"</string>
     <string name="ut_interface_value" msgid="9038789989481463774">"Інтэрфейс UT:"</string>

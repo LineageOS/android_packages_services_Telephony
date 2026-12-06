@@ -12,6 +12,7 @@ android_app {
     ],
     libs: [
         "telephony-common",
+        "org.apache.http.legacy.stubs",
     ],
     static_libs: [
         "androidx.appcompat_appcompat",

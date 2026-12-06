@@ -1,5 +1,3 @@
-package com.android.phone.testapps.satelliteentitlementtestserverapp;
-
 /*
  * Copyright (C) 2025 The Android Open Source Project
  *
@@ -16,6 +14,8 @@ package com.android.phone.testapps.satelliteentitlementtestserverapp;
  * limitations under the License.
  */
 
+package com.android.phone.testapps.satelliteentitlementtestserverapp;
+
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
@@ -23,7 +23,6 @@ import java.io.OutputStream;
 import java.io.PrintWriter;
 import java.net.ServerSocket;
 import java.net.Socket;
-import java.util.Objects;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
@@ -132,35 +131,56 @@ public class SimpleAndroidHttpServer {
      * Handles a single client connection.
      */
     private class ClientRequestHandler implements Runnable {
-        private final Socket clientSocket;
+        private final Socket mClientSocket;
 
-        public ClientRequestHandler(Socket socket) {
-            this.clientSocket = socket;
+        ClientRequestHandler(Socket socket) {
+            mClientSocket = socket;
         }
 
         @Override
         public void run() {
-            try ( // Try-with-resources to ensure streams/socket are closed
-                  BufferedReader httpRequestReader = new BufferedReader(
-                          new InputStreamReader(clientSocket.getInputStream()));
-                  OutputStream responseOutputStream = clientSocket.getOutputStream();
-                  // Using PrintWriter for easy text writing, auto-flushing enabled
-                  PrintWriter httpResponseWriter = new PrintWriter(responseOutputStream, true)) {
+            try (// Try-with-resources to ensure streams/socket are closed
+                    BufferedReader httpRequestReader = new BufferedReader(
+                            new InputStreamReader(mClientSocket.getInputStream()));
+                    OutputStream responseOutputStream = mClientSocket.getOutputStream();
+                    // Using PrintWriter for easy text writing, auto-flushing enabled
+                    PrintWriter httpResponseWriter =
+                            new PrintWriter(responseOutputStream, true)) {
                 // --- Very Basic Request Parsing ---
                 String requestLine = httpRequestReader.readLine(); // e.g., "GET / HTTP/1.1"
                 logd("Request Line: " + requestLine);
+
+                // Consume request headers until empty line to prevent socket resets
+                String headerLine;
+                while ((headerLine = httpRequestReader.readLine()) != null
+                        && !headerLine.isEmpty()) {
+                    // Intentionally ignore headers
+                }
 
                 int responseCode = mSatelliteTestServerActivity.getResponseCode();
                 String responseBody = "Response";
                 String statusText = "Not Found";
                 // --- Basic Routing & Response ---
                 String httpResponse;
-                if (requestLine != null && ((requestLine.startsWith("GET /")
-                        || requestLine.startsWith("POST /")) || requestLine.startsWith(
-                        "GET /index "))) {
-                    if (responseCode == 200) {
-                        responseBody = mSatelliteTestServerActivity.getTS43ResponseForSatellite();
+                if (requestLine != null) {
+                    if (requestLine.startsWith("POST /setup-prepurchase")) {
+                        mSatelliteTestServerActivity.handleSetupPrepurchase();
+                        responseBody = mSatelliteTestServerActivity.getCurrentStateResponseBody();
                         statusText = "OK";
+                        responseCode = 200;
+                    } else if (requestLine.startsWith("POST /purchase-success")) {
+                        mSatelliteTestServerActivity.handlePurchaseSuccess();
+                        responseBody = mSatelliteTestServerActivity.getCurrentStateResponseBody();
+                        statusText = "OK";
+                        responseCode = 200;
+                    } else if (requestLine.startsWith("GET /")
+                            || requestLine.startsWith("POST /")
+                            || requestLine.startsWith("GET /index ")) {
+                        if (responseCode == 200) {
+                            responseBody =
+                                    mSatelliteTestServerActivity.getTS43ResponseForSatellite();
+                            statusText = "OK";
+                        }
                     }
                 }
                 logd("responseBody : " + responseBody);
@@ -180,8 +200,8 @@ public class SimpleAndroidHttpServer {
                 mSatelliteTestServerActivity.updateClientRequestTextView(e.getMessage());
             } finally {
                 try {
-                    if (clientSocket != null && !clientSocket.isClosed()) {
-                        clientSocket.close();
+                    if (mClientSocket != null && !mClientSocket.isClosed()) {
+                        mClientSocket.close();
                         logd("Client socket closed.");
                     }
                 } catch (IOException e) {
@@ -194,12 +214,12 @@ public class SimpleAndroidHttpServer {
          * Helper to build a basic HTTP response string.
          */
         private String buildHttpResponse(int statusCode, String statusText, String body) {
-            return "HTTP/1.1 " + statusCode + " " + statusText + "\r\n" + "Content-Type: "
-                    + SimpleAndroidHttpServer.CONTENT_TYPE + "\r\n" + "Content-Length: "
-                    + body.getBytes().length + "\r\n" + "Connection: close\r\n" +
-                    // Tell client we will close connection
-                    "\r\n" + // Blank line separating headers and body
-                    body;
+            return "HTTP/1.1 " + statusCode + " " + statusText + "\r\n"
+                    + "Content-Type: " + SimpleAndroidHttpServer.CONTENT_TYPE + "\r\n"
+                    + "Content-Length: " + body.getBytes().length + "\r\n"
+                    + "Connection: close\r\n"
+                    + "\r\n"
+                    + body;
         }
     }
 

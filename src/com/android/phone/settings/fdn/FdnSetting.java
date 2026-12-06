@@ -29,6 +29,7 @@ import android.util.Log;
 import android.view.MenuItem;
 import android.widget.Toast;
 
+import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.telephony.CommandException;
 import com.android.internal.telephony.Phone;
 import com.android.phone.CallFeaturesSetting;
@@ -521,7 +522,13 @@ public class FdnSetting extends PreferenceActivity
                         .SYSTEM_FLAG_HIDE_NON_SYSTEM_OVERLAY_WINDOWS);
 
         mSubscriptionInfoHelper = new SubscriptionInfoHelper(this, getIntent());
-        mPhone = mSubscriptionInfoHelper.getPhone();
+        try {
+            mPhone = getPhone();
+        } catch (IllegalStateException e) {
+            Log.e(LOG_TAG, "Phone is not ready", e);
+            finish();
+            return;
+        }
 
         addPreferencesFromResource(R.xml.fdn_setting);
 
@@ -632,24 +639,25 @@ public class FdnSetting extends PreferenceActivity
         displayPinChangeDialog(button, 0, true);
     }
 
-    private void showFdnErrorDialog(int dialogId, int errorId, int attemptsRemaining) {
-        final FragmentManager fragmentManager = getFragmentManager();
-        FdnErrorDialogFragment dialogFragment = (FdnErrorDialogFragment) fragmentManager
-                .findFragmentByTag(FdnErrorDialogFragment.TAG_PIN2_LOCKED_DIALOG);
-        if (dialogFragment == null) {
-            dialogFragment = new FdnErrorDialogFragment();
-            Bundle args = new Bundle();
-            args.putInt(FdnErrorDialogFragment.KEY_DIALOG_ID, dialogId);
-            args.putInt(FdnErrorDialogFragment.KEY_ERROR_MSG, errorId);
-            args.putInt(FdnErrorDialogFragment.KEY_ATTEMPTS_REMAINING, attemptsRemaining);
-
-            dialogFragment.setArguments(args);
-            dialogFragment.show(fragmentManager, FdnErrorDialogFragment.TAG_PIN2_LOCKED_DIALOG);
-        } else {
-            FragmentTransaction transaction = fragmentManager.beginTransaction();
-            transaction.show(dialogFragment);
-            transaction.commitNow();
+    @VisibleForTesting
+    void showFdnErrorDialog(int dialogId, int errorId, int attemptsRemaining) {
+        if (isFinishing() || isDestroyed()) {
+            return;
         }
+        FdnErrorDialogFragment.show(getFragmentManager(), dialogId, errorId, attemptsRemaining);
+    }
+
+    @VisibleForTesting
+    public interface PhoneReader {
+        Phone getPhone(SubscriptionInfoHelper helper);
+    }
+
+    @VisibleForTesting
+    public static PhoneReader sPhoneReader = SubscriptionInfoHelper::getPhone;
+
+    @VisibleForTesting
+    Phone getPhone() {
+        return sPhoneReader.getPhone(mSubscriptionInfoHelper);
     }
 }
 

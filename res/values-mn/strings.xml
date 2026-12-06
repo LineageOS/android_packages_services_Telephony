@@ -650,8 +650,8 @@
     <string name="phone_in_ecm_notification_title" msgid="6825016389926367946">"Ослын Дуудлага хүлээн авах Төлөв"</string>
     <string name="phone_in_ecm_call_notification_text" msgid="653972232922670335">"Дата холболтыг идэвхгүйжүүлсэн"</string>
     <string name="phone_in_ecm_notification_complete_time" msgid="7341624337163082759">"<xliff:g id="COMPLETETIME">%s</xliff:g> болтол дата холболт байхгүй"</string>
-    <string name="alert_dialog_exit_ecm" msgid="7661603870224398025">"{count,plural, =1{Утас яаралтай тусламжийн дуудлага хүлээн авах горимд нэг минут байх болно. Энэ горимд байх үед дата холболтыг ашигладаг ямар ч аппыг ашиглах боломжгүй. Та энэ горимоос одоо гарах уу?}other{Утас яаралтай тусламжийн дуудлага хүлээн авах горимд %s минут байх болно. Энэ горимд байх үед дата холболтыг ашигладаг ямар ч аппыг ашиглах боломжгүй. Та энэ горимоос одоо гарах уу?}}"</string>
-    <string name="alert_dialog_not_avaialble_in_ecm" msgid="8717711120099503279">"{count,plural, =1{Сонгосон үйлдлийг яаралтай тусламжийн дуудлага хүлээн авах горимд гүйцэтгэх боломжгүй. Утас энэ горимд нэг минут байх болно. Та энэ горимоос одоо гарах уу?}other{Сонгосон үйлдлийг яаралтай тусламжийн дуудлага хүлээн авах горимд гүйцэтгэх боломжгүй. Утас энэ горимд %s минут байх болно. Та энэ горимоос одоо гарах уу?}}"</string>
+    <string name="alert_dialog_exit_ecm" msgid="688793320796782136">"Утас <xliff:g id="TIME_REMAINING">%1$s</xliff:g>-н турш Яаралтай тусламжийн дуудлага хүлээн авах горимд байх болно. Энэ горимд дата холболт ашигладаг аппликейшнуудыг ашиглах боломжгүй. Та одоо гармаар байна уу?"</string>
+    <string name="alert_dialog_not_available_in_ecm" msgid="3329354632010047680">"Сонгосон үйлдлийг Яаралтай тусламжийн дуудлага хүлээн авах горимд ашиглах боломжгүй. Утас <xliff:g id="TIME_REMAINING">%1$s</xliff:g>-н турш энэ горимд байх болно. Та одоо гармаар байна уу?"</string>
     <string name="alert_dialog_in_ecm_call" msgid="1207545603149771978">"Сонгосон үйлдлийг ослын дуудлагын үед гүйцэтгэх боломжгүй."</string>
     <string name="progress_dialog_exiting_ecm" msgid="9159080081676927217">"Ослын Дуудлага хүлээн авах төлвөөс гарч байна"</string>
     <string name="alert_dialog_yes" msgid="3532525979632841417">"Тийм"</string>
@@ -659,7 +659,7 @@
     <string name="alert_dialog_dismiss" msgid="1336356286354517054">"Алгасах"</string>
     <string name="phone_in_ecm_call_notification_text_without_data_restriction_hint" msgid="3747860785153531225">"Утас яаралтай буцаж холбоо барих горимд байна"</string>
     <string name="phone_in_ecm_notification_complete_time_without_data_restriction_hint" msgid="3690292264812050858">"<xliff:g id="COMPLETETIME">%s</xliff:g> хүртэл"</string>
-    <string name="alert_dialog_exit_ecm_without_data_restriction_hint" msgid="7549850847524907932">"{count,plural, =1{Утас нэг минутын турш яаралтай тусламжийн дуудлага хүлээн авах горимд байх болно.\nТа энэ горимоос одоо гарах уу?}other{Утас %s минутын турш яаралтай тусламжийн дуудлага хүлээн авах горимд байх болно.\nТа энэ горимоос одоо гарах уу?}}"</string>
+    <string name="alert_dialog_exit_ecm_without_data_restriction_hint" msgid="2589478191423222223">"Утас <xliff:g id="TIME_REMAINING">%1$s</xliff:g>-н турш яаралтай тусламжийн дуудлага хүлээн авах горимд байх болно.\nТа одоо энэ горимоос гармаар байна уу?"</string>
     <string name="voicemail_provider" msgid="4158806657253745294">"Үйлчилгээ"</string>
     <string name="voicemail_settings" msgid="4451045613238972776">"Тохиргоо"</string>
     <string name="voicemail_number_not_set" msgid="8831561283386938155">"&lt;Тохируулаагүй&gt;"</string>
@@ -809,7 +809,7 @@
     <string name="messageCallBarring" msgid="5537730400652466912">"Нууц үг оруулна уу"</string>
     <string name="call_barring_settings" msgid="4616607285790258919">"Дуудлага хаах тохиргоо"</string>
     <string name="callFailed_NetworkBusy" msgid="5437103975842913681">"Сүлжээ завгүй байна. Та дуудлагаа дараа дахин оролдоно уу."</string>
-    <string name="callFailed_NetworkCongested" msgid="6801283142342775380">"Сүлжээ ачаалалтай байна. Туслалцаа авахын тулд мобайл оператортойгоо холбогдоно уу."</string>
+    <string name="callFailed_NetworkCongested" msgid="6435774140964732036">"Сүлжээ ачаалалтай байна. Та дараа дахин залгаж үзнэ үү."</string>
     <string name="supp_service_notification_call_deflected" msgid="4980942818105909813">"Дуудлагыг шилжүүлсэн."</string>
     <string name="supp_service_notification_call_forwarded" msgid="7102930311735433088">"Дуудлагыг дамжуулсан."</string>
     <string name="supp_service_notification_call_waiting" msgid="4577403881609445324">"Дуудлагыг хүлээлгэж байна."</string>
@@ -876,6 +876,7 @@
     <string name="satellite_data_restricted_string" msgid="8729402021843670205">"Хязгаарласан"</string>
     <string name="satellite_data_constrained_string" msgid="4594481912792241881">"Хязгаарлагдсан"</string>
     <string name="satellite_data_unConstrained_string" msgid="3957333012703408141">"Хязгааргүй"</string>
+    <string name="satellite_data_purchaseMode_string" msgid="6679321502869610051">"Худалдан авах горим"</string>
     <string name="esos_satellite_string" msgid="7274794226125968657">"Жинхэнэ хиймэл дагуул eSOS горимыг турших (зөвхөн дебаг хийсэн хийц)"</string>
     <string name="esos_satellite_label" msgid="4640776617354089322">"Жинхэнэ хиймэл дагуулын eSOS горимыг турших"</string>
     <string name="satellite_enable_non_emergency_mode_string" msgid="9005332650950637932">"Жинхэнэ хиймэл дагуул eSOS бус горимыг турших (зөвхөн дебаг хийсэн хийц)"</string>
@@ -891,7 +892,7 @@
     <string name="radio_info_ims_reg_status_not_registered" msgid="8045821447288876085">"Бүртгээгүй"</string>
     <string name="radio_info_ims_feature_status_available" msgid="6493200914756969292">"Боломжтой"</string>
     <string name="radio_info_ims_feature_status_unavailable" msgid="8930391136839759778">"Боломжгүй"</string>
-    <string name="radio_info_ims_reg_status" msgid="25582845222446390">"IMS-н бүртгэл: <xliff:g id="STATUS">%1$s</xliff:g>\nLTE-н дуу оруулалт: <xliff:g id="AVAILABILITY_0">%2$s</xliff:g>\nWiFi-н дуу оруулалт: <xliff:g id="AVAILABILITY_1">%3$s</xliff:g>\nВидео дуудлага: <xliff:g id="AVAILABILITY_2">%4$s</xliff:g>\nUT харагдах байдал: <xliff:g id="AVAILABILITY_3">%5$s</xliff:g>"</string>
+    <string name="radio_info_ims_reg_status" msgid="6148299348990353595">"IMS-н бүртгэл: <xliff:g id="STATUS">%1$s</xliff:g>\nVoice over LTE: <xliff:g id="AVAILABILITY_0">%2$s</xliff:g>\nVoice over NR: <xliff:g id="AVAILABILITY_1">%3$s</xliff:g>\nVoice over Cross SIM: <xliff:g id="AVAILABILITY_2">%4$s</xliff:g>\nVoice over WiFi: <xliff:g id="AVAILABILITY_3">%5$s</xliff:g>\nВидео дуудлага: <xliff:g id="AVAILABILITY_4">%6$s</xliff:g>\nUT-н интерфейс: <xliff:g id="AVAILABILITY_5">%7$s</xliff:g>"</string>
     <string name="radioInfo_service_in" msgid="45753418231446400">"Үйлчилгээнд байгаа"</string>
     <string name="radioInfo_service_out" msgid="287972405416142312">"Үйлчилгээнээс гадуур"</string>
     <string name="radioInfo_service_emergency" msgid="4763879891415016848">"Зөвхөн яаралтай дуудлага"</string>
@@ -993,6 +994,8 @@
     <string name="nb_iot_config_viewer" msgid="1427724000750959794">"NB-IOT-н тохируулгын үзэгч"</string>
     <string name="ims_registration_value" msgid="3195763957048314776">"IMS-н бүртгэл:"</string>
     <string name="voice_over_lte_value" msgid="1317318233598235658">"LTE дуу хоолой:"</string>
+    <string name="voice_over_nr_value" msgid="6079800359344928663">"Voice Over NR:"</string>
+    <string name="voice_over_xsim_value" msgid="7006166015206853203">"Voice Over Cross SIM:"</string>
     <string name="voice_over_wifi_value" msgid="4958925307364093356">"Wi-Fi дуу хоолой:"</string>
     <string name="video_calling_value" msgid="156519861684819255">"Видео дуудлага:"</string>
     <string name="ut_interface_value" msgid="9038789989481463774">"UT-н интерфейс:"</string>

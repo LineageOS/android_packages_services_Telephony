@@ -77,7 +77,7 @@ public class SatelliteEntitlementApi {
 
         try {
             String response = queryEntitlementStatus(
-                ServiceEntitlement.APP_SATELLITE_ENTITLEMENT, request);
+                    ServiceEntitlement.APP_SATELLITE_ENTITLEMENT, request);
             SatelliteEntitlementResponse satelliteEntitlementResponse =
                     new SatelliteEntitlementResponse(response);
             return new SatelliteEntitlementResult(

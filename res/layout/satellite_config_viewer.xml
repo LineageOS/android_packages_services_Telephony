@@ -1,4 +1,5 @@
-<?xml version="1.0" encoding="utf-8"?><!-- Copyright (C) 2025 The Android Open Source Project
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copyright (C) 2025 The Android Open Source Project
 
      Licensed under the Apache License, Version 2.0 (the "License");
      you may not use this file except in compliance with the License.
@@ -20,82 +21,200 @@
     android:layoutDirection="locale"
     android:textDirection="locale">
 
-    <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="vertical"
         android:padding="16dp">
 
-        <!-- version starlink from SatelliteController -->
+        <!-- 1. Starlink Version -->
         <LinearLayout style="@style/RadioInfo_entry_layout">
-            <TextView android:text="@string/satellite_config_version_for_starlink_label" style="@style/info_label" />
-            <TextView android:id="@+id/starlink_version" style="@style/info_value" />
+            <TextView
+                android:text="@string/satellite_config_version_for_starlink_label"
+                style="@style/info_label" />
+            <TextView
+                android:id="@+id/starlink_version"
+                style="@style/info_value" />
         </LinearLayout>
 
-        <!-- cids, plmns, svcTypes -->
+        <!-- 2. All Satellite Providers Plmns -->
         <LinearLayout style="@style/RadioInfo_entry_layout">
-            <TextView android:text="@string/satellite_config_service_type_label" style="@style/info_label" />
-            <TextView android:id="@+id/svc_type" style="@style/info_value" />
+            <TextView
+                android:text="@string/satellite_provider_plmn_list_label"
+                style="@style/info_label" />
+            <TextView
+                android:id="@+id/satelltie_provider_plmn_list"
+                style="@style/info_value" />
         </LinearLayout>
 
-        <!-- maxAllowedDataMode from SatelliteController -->
+        <!-- 3. subId/plmn/serviceType -->
         <LinearLayout style="@style/RadioInfo_entry_layout">
-            <TextView android:text="@string/satellite_max_allowed_data_mode_label" style="@style/info_label" />
-            <TextView android:id="@+id/max_allowed_data_mode" style="@style/info_value" />
+            <TextView
+                android:text="@string/satellite_config_service_type_label"
+                style="@style/info_label" />
+            <TextView
+                android:id="@+id/svc_type"
+                style="@style/info_value" />
         </LinearLayout>
 
-        <!-- maxAllowedDataMode from SatelliteController -->
+        <!-- 4. plmn/ntnConnectType/handoverType (New) -->
         <LinearLayout style="@style/RadioInfo_entry_layout">
-            <TextView android:text="@string/satellite_provider_plmn_list_label" style="@style/info_label" />
-            <TextView android:id="@+id/satelltie_provider_plmn_list" style="@style/info_value" />
+            <TextView
+                android:text="@string/satellite_config_plmn_connect_handover_type_label"
+                style="@style/info_label" />
+            <TextView
+                android:id="@+id/plmn_satellite_config_list"
+                style="@style/info_value" />
         </LinearLayout>
 
-        <View
-            android:layout_width="fill_parent"
-            android:layout_height="10dip"
-            android:alpha="0"/>
-
-        <LinearLayout style="@style/RadioInfo_entry_layout"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal">
-            <TextView android:text="-------------------------------------" style="@style/info_label"
-            android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" />
-        </LinearLayout>
-
-        <View
-            android:layout_width="fill_parent"
-            android:layout_height="10dip"
-            android:alpha="0"/>
-
-        <!-- version skylo from SatelliteController -->
+        <!-- 5. Max Allowed Data Mode -->
         <LinearLayout style="@style/RadioInfo_entry_layout">
-            <TextView android:text="@string/satellite_config_version_for_skylo_label" style="@style/info_label" />
-            <TextView android:id="@+id/skylo_version" style="@style/info_value" />
+            <TextView
+                android:text="@string/satellite_max_allowed_data_mode_label"
+                style="@style/info_label" />
+            <TextView
+                android:id="@+id/max_allowed_data_mode"
+                style="@style/info_value" />
         </LinearLayout>
 
-        <!-- allow access -->
+        <!-- 6. Attach Supported (New) -->
         <LinearLayout style="@style/RadioInfo_entry_layout">
-            <TextView android:text="@string/satellite_config_allow_access_label" style="@style/info_label" />
-            <TextView android:id="@+id/allow_access" style="@style/info_value" />
+            <TextView
+                android:text="@string/satellite_config_attach_supported_label"
+                style="@style/info_label" />
+            <TextView
+                android:id="@+id/attach_supported"
+                style="@style/info_value" />
         </LinearLayout>
 
-        <!-- country codes -->
+        <!-- 7. Data Support Mode (New) -->
         <LinearLayout style="@style/RadioInfo_entry_layout">
-            <TextView android:text="@string/satellite_config_country_code_label" style="@style/info_label" />
-            <TextView android:id="@+id/country_codes" style="@style/info_value" />
+            <TextView
+                android:text="@string/satellite_config_data_support_mode_label"
+                style="@style/info_label" />
+            <TextView
+                android:id="@+id/data_support_mode"
+                style="@style/info_value" />
         </LinearLayout>
 
-        <!-- size of sats2dat file -->
+        <!-- 8. NTN Connect Type (New) -->
         <LinearLayout style="@style/RadioInfo_entry_layout">
-            <TextView android:text="@string/satellite_config_size_of_sats2_dat_label" style="@style/info_label" />
-            <TextView android:id="@+id/size_of_sats2" style="@style/info_value" />
+            <TextView
+                android:text="@string/satellite_config_ntn_connect_type_label"
+                style="@style/info_label" />
+            <TextView
+                android:id="@+id/ntn_connect_type"
+                style="@style/info_value" />
         </LinearLayout>
 
-        <!-- satellite access config json -->
+        <!-- 9. Emergency Messaging Supported (New) -->
+        <LinearLayout style="@style/RadioInfo_entry_layout">
+            <TextView
+                android:text="@string/satellite_config_emergency_messaging_supported_label"
+                style="@style/info_label" />
+            <TextView
+                android:id="@+id/emergency_messaging_supported"
+                style="@style/info_value" />
+        </LinearLayout>
+
+        <!-- 10. Entitlement Supported (New) -->
+        <LinearLayout style="@style/RadioInfo_entry_layout">
+            <TextView
+                android:text="@string/satellite_config_entitlement_supported_label"
+                style="@style/info_label" />
+            <TextView
+                android:id="@+id/entitlement_supported"
+                style="@style/info_value" />
+        </LinearLayout>
+
+        <!-- 11. Entitlement Server URL (New) -->
+        <LinearLayout style="@style/RadioInfo_entry_layout">
+            <TextView
+                android:text="@string/satellite_config_entitlement_server_url_label"
+                style="@style/info_label" />
+            <TextView
+                android:id="@+id/entitlement_server_url"
+                style="@style/info_value" />
+        </LinearLayout>
+
+        <!-- 12. Connection Hysteresis Sec (New) -->
+        <LinearLayout style="@style/RadioInfo_entry_layout">
+            <TextView
+                android:text="@string/satellite_config_connection_hysteresis_sec_label"
+                style="@style/info_label" />
+            <TextView
+                android:id="@+id/connection_hysteresis_sec"
+                style="@style/info_value" />
+        </LinearLayout>
+
+        <!-- 13. FPLMN Fallback Enabled (New) -->
+        <LinearLayout style="@style/RadioInfo_entry_layout">
+            <TextView
+                android:text="@string/satellite_config_fplmn_fallback_supported_label"
+                style="@style/info_label" />
+            <TextView
+                android:id="@+id/fplmn_fallback_enabled"
+                style="@style/info_value" />
+        </LinearLayout>
+
+        <!-- Divider -->
+        <LinearLayout style="@style/RadioInfo_entry_layout">
+            <TextView
+                android:text="@string/satellite_config_divider"
+                style="@style/info_label"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center" />
+        </LinearLayout>
+
+        <!-- 14. Skylo Version -->
+        <LinearLayout style="@style/RadioInfo_entry_layout">
+            <TextView
+                android:text="@string/satellite_config_version_for_skylo_label"
+                style="@style/info_label" />
+            <TextView
+                android:id="@+id/skylo_version"
+                style="@style/info_value" />
+        </LinearLayout>
+
+        <!-- 15. Allow Access -->
+        <LinearLayout style="@style/RadioInfo_entry_layout">
+            <TextView
+                android:text="@string/satellite_config_allow_access_label"
+                style="@style/info_label" />
+            <TextView
+                android:id="@+id/allow_access"
+                style="@style/info_value" />
+        </LinearLayout>
+
+        <!-- 16. Country Codes -->
+        <LinearLayout style="@style/RadioInfo_entry_layout">
+            <TextView
+                android:text="@string/satellite_config_country_code_label"
+                style="@style/info_label" />
+            <TextView
+                android:id="@+id/country_codes"
+                style="@style/info_value" />
+        </LinearLayout>
+
+        <!-- 17. Size of Sats2 -->
+        <LinearLayout style="@style/RadioInfo_entry_layout">
+            <TextView
+                android:text="@string/satellite_config_size_of_sats2_dat_label"
+                style="@style/info_label" />
+            <TextView
+                android:id="@+id/size_of_sats2"
+                style="@style/info_value" />
+        </LinearLayout>
+
+        <!-- 18. Config Json -->
         <LinearLayout style="@style/entry_layout">
-            <TextView android:text="@string/satellite_config_json_label" style="@style/info_label" />
-            <TextView android:id="@+id/config_json" style="@style/info_value" />
+            <TextView
+                android:text="@string/satellite_config_json_label"
+                style="@style/info_label" />
+            <TextView
+                android:id="@+id/config_json"
+                style="@style/info_value" />
         </LinearLayout>
 
     </LinearLayout>

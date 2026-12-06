@@ -650,8 +650,8 @@
     <string name="phone_in_ecm_notification_title" msgid="6825016389926367946">"Notfallrückrufmodus"</string>
     <string name="phone_in_ecm_call_notification_text" msgid="653972232922670335">"Datenverbindung deaktiviert"</string>
     <string name="phone_in_ecm_notification_complete_time" msgid="7341624337163082759">"Keine Datenverbindung bis <xliff:g id="COMPLETETIME">%s</xliff:g>"</string>
-    <string name="alert_dialog_exit_ecm" msgid="7661603870224398025">"{count,plural, =1{Das Smartphone bleibt 1 Minute im Notfallrückrufmodus. In diesem Modus können keine Apps verwendet werden, die eine Datenverbindung erfordern. Möchtest du den Vorgang jetzt beenden?}other{Das Smartphone bleibt %s Minuten im Notfallrückrufmodus. In diesem Modus können keine Apps verwendet werden, die eine Datenverbindung erfordern. Möchtest du den Vorgang jetzt beenden?}}"</string>
-    <string name="alert_dialog_not_avaialble_in_ecm" msgid="8717711120099503279">"{count,plural, =1{Die ausgewählte Aktion ist im Notfallrückrufmodus nicht verfügbar. Das Telefon bleibt 1 Minute in diesem Modus. Möchtest du den Vorgang jetzt beenden?}other{Die ausgewählte Aktion ist im Notfallrückrufmodus nicht verfügbar. Das Telefon bleibt %s Minuten in diesem Modus. Möchtest du den Vorgang jetzt beenden?}}"</string>
+    <string name="alert_dialog_exit_ecm" msgid="688793320796782136">"Das Smartphone bleibt für <xliff:g id="TIME_REMAINING">%1$s</xliff:g> im Notfallrückrufmodus. In diesem Modus können keine Apps verwendet werden, die eine Datenverbindung erfordern. Möchtest du den Modus jetzt beenden?"</string>
+    <string name="alert_dialog_not_available_in_ecm" msgid="3329354632010047680">"Die ausgewählte Aktion ist im Notfallrückrufmodus nicht verfügbar. Das Smartphone bleibt für <xliff:g id="TIME_REMAINING">%1$s</xliff:g> im Notfallrückrufmodus. Möchtest du den Modus jetzt beenden?"</string>
     <string name="alert_dialog_in_ecm_call" msgid="1207545603149771978">"Die ausgewählte Aktion ist während eines Notrufs nicht verfügbar."</string>
     <string name="progress_dialog_exiting_ecm" msgid="9159080081676927217">"Notfallrückrufmodus wird beendet..."</string>
     <string name="alert_dialog_yes" msgid="3532525979632841417">"Ja"</string>
@@ -659,7 +659,7 @@
     <string name="alert_dialog_dismiss" msgid="1336356286354517054">"Verwerfen"</string>
     <string name="phone_in_ecm_call_notification_text_without_data_restriction_hint" msgid="3747860785153531225">"Das Smartphone ist im Notfallrückrufmodus"</string>
     <string name="phone_in_ecm_notification_complete_time_without_data_restriction_hint" msgid="3690292264812050858">"Bis <xliff:g id="COMPLETETIME">%s</xliff:g>"</string>
-    <string name="alert_dialog_exit_ecm_without_data_restriction_hint" msgid="7549850847524907932">"{count,plural, =1{Das Smartphone bleibt 1 Minute im Notfallrückrufmodus.\nMöchtest du den Vorgang jetzt beenden?}other{Das Smartphone bleibt %s Minuten im Notfallrückrufmodus.\nMöchtest du den Vorgang jetzt beenden?}}"</string>
+    <string name="alert_dialog_exit_ecm_without_data_restriction_hint" msgid="2589478191423222223">"Das Smartphone bleibt für <xliff:g id="TIME_REMAINING">%1$s</xliff:g> im Notfallrückrufmodus.\nMöchtest du den Modus jetzt beenden?"</string>
     <string name="voicemail_provider" msgid="4158806657253745294">"Dienst"</string>
     <string name="voicemail_settings" msgid="4451045613238972776">"Einrichtung"</string>
     <string name="voicemail_number_not_set" msgid="8831561283386938155">"&lt;Nicht festgelegt&gt;"</string>
@@ -809,7 +809,7 @@
     <string name="messageCallBarring" msgid="5537730400652466912">"Passwort eingeben"</string>
     <string name="call_barring_settings" msgid="4616607285790258919">"Einstellungen zur Anrufsperre"</string>
     <string name="callFailed_NetworkBusy" msgid="5437103975842913681">"Das Netzwerk ist ausgelastet. Bitte versuche es später noch einmal."</string>
-    <string name="callFailed_NetworkCongested" msgid="6801283142342775380">"Das Netzwerk ist überlastet. Bitte wende dich an deinen Mobilfunkanbieter, wenn du Hilfe benötigst."</string>
+    <string name="callFailed_NetworkCongested" msgid="6435774140964732036">"Das Netzwerk ist überlastet. Bitte versuche es später noch einmal."</string>
     <string name="supp_service_notification_call_deflected" msgid="4980942818105909813">"Anruf umgeleitet."</string>
     <string name="supp_service_notification_call_forwarded" msgid="7102930311735433088">"Anruf weitergeleitet."</string>
     <string name="supp_service_notification_call_waiting" msgid="4577403881609445324">"Anklopfen."</string>
@@ -876,6 +876,7 @@
     <string name="satellite_data_restricted_string" msgid="8729402021843670205">"Eingeschränkt"</string>
     <string name="satellite_data_constrained_string" msgid="4594481912792241881">"Begrenzt"</string>
     <string name="satellite_data_unConstrained_string" msgid="3957333012703408141">"Unbegrenzt"</string>
+    <string name="satellite_data_purchaseMode_string" msgid="6679321502869610051">"Kaufmodus"</string>
     <string name="esos_satellite_string" msgid="7274794226125968657">"eSOS-Modus mit echtem Satelliten testen (nur Debug-Build)"</string>
     <string name="esos_satellite_label" msgid="4640776617354089322">"eSOS-Modus mit echtem Satelliten testen"</string>
     <string name="satellite_enable_non_emergency_mode_string" msgid="9005332650950637932">"non-eSOS-Modus mit echtem Satelliten testen (nur Debug-Build)"</string>
@@ -891,7 +892,7 @@
     <string name="radio_info_ims_reg_status_not_registered" msgid="8045821447288876085">"Nicht registriert"</string>
     <string name="radio_info_ims_feature_status_available" msgid="6493200914756969292">"Verfügbar"</string>
     <string name="radio_info_ims_feature_status_unavailable" msgid="8930391136839759778">"Nicht verfügbar"</string>
-    <string name="radio_info_ims_reg_status" msgid="25582845222446390">"IMS-Registrierung: <xliff:g id="STATUS">%1$s</xliff:g>\nVoice-over-LTE: <xliff:g id="AVAILABILITY_0">%2$s</xliff:g>\nVoice-over-WLAN: <xliff:g id="AVAILABILITY_1">%3$s</xliff:g>\nVideoanrufe: <xliff:g id="AVAILABILITY_2">%4$s</xliff:g>\nUT-Oberfläche: <xliff:g id="AVAILABILITY_3">%5$s</xliff:g>"</string>
+    <string name="radio_info_ims_reg_status" msgid="6148299348990353595">"IMS-Registrierung: <xliff:g id="STATUS">%1$s</xliff:g>\nSprachanruf über LTE: <xliff:g id="AVAILABILITY_0">%2$s</xliff:g>\nSprachanruf über NR: <xliff:g id="AVAILABILITY_1">%3$s</xliff:g>\nSIM-übergreifender Sprachanruf: <xliff:g id="AVAILABILITY_2">%4$s</xliff:g>\nSprachanrufe über WLAN: <xliff:g id="AVAILABILITY_3">%5$s</xliff:g>\nVideoanruf: <xliff:g id="AVAILABILITY_4">%6$s</xliff:g>\nUT-Oberfläche: <xliff:g id="AVAILABILITY_5">%7$s</xliff:g>"</string>
     <string name="radioInfo_service_in" msgid="45753418231446400">"In Betrieb"</string>
     <string name="radioInfo_service_out" msgid="287972405416142312">"Außer Betrieb"</string>
     <string name="radioInfo_service_emergency" msgid="4763879891415016848">"Nur Notrufe"</string>
@@ -993,6 +994,8 @@
     <string name="nb_iot_config_viewer" msgid="1427724000750959794">"NB-IOT Config Viewer"</string>
     <string name="ims_registration_value" msgid="3195763957048314776">"IMS-Registrierung:"</string>
     <string name="voice_over_lte_value" msgid="1317318233598235658">"Sprachanruf über LTE:"</string>
+    <string name="voice_over_nr_value" msgid="6079800359344928663">"Sprachanruf über NR:"</string>
+    <string name="voice_over_xsim_value" msgid="7006166015206853203">"SIM-übergreifender Sprachanruf:"</string>
     <string name="voice_over_wifi_value" msgid="4958925307364093356">"Sprachanruf über WLAN:"</string>
     <string name="video_calling_value" msgid="156519861684819255">"Videoanrufe:"</string>
     <string name="ut_interface_value" msgid="9038789989481463774">"UT-Schnittstelle:"</string>

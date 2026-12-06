@@ -124,6 +124,11 @@ public class CallBarringEditPreference extends EditPinPreference {
 
     @Override
     protected void showDialog(Bundle state) {
+        if (mPhone != null
+                && !PhoneUtils.requiresPasswordForCallBarring(mPhone.getSubId())) {
+            setCallBarringInternal("");
+            return;
+        }
         setDialogMessage(getContext().getString(R.string.messageCallBarring));
         super.showDialog(state);
     }
@@ -187,10 +192,15 @@ public class CallBarringEditPreference extends EditPinPreference {
                 + positiveResult);
 
         if (mButtonClicked != DialogInterface.BUTTON_NEGATIVE) {
+            if (mPhone == null) {
+                Log.e(LOG_TAG, "onDialogClosed: mPhone is null");
+                return;
+            }
             String password = getEditText().getText().toString();
 
             // Check if the password is valid.
-            if (password == null || password.length() != PW_LENGTH) {
+            if (PhoneUtils.requiresPasswordForCallBarring(mPhone.getSubId())
+                    && (password == null || password.length() != PW_LENGTH)) {
                 Toast.makeText(getContext(),
                         getContext().getString(R.string.call_barring_right_pwd_number),
                         Toast.LENGTH_SHORT).show();
@@ -199,13 +209,17 @@ public class CallBarringEditPreference extends EditPinPreference {
 
             Log.d(LOG_TAG, "onDialogClosed");
 
-            // Send set call barring message to RIL layer.
-            mPhone.setCallBarring(mFacility, !mIsActivated, password,
-                    mHandler.obtainMessage(MyHandler.MESSAGE_SET_CALL_BARRING),
-                    getServiceClassForCallBarring(mPhone));
-            if (mTcpListener != null) {
-                mTcpListener.onStarted(this, false);
-            }
+            setCallBarringInternal(password);
+        }
+    }
+
+    private void setCallBarringInternal(String password) {
+        // Send set call barring message to RIL layer.
+        mPhone.setCallBarring(mFacility, !mIsActivated, password,
+                mHandler.obtainMessage(MyHandler.MESSAGE_SET_CALL_BARRING),
+                getServiceClassForCallBarring(mPhone));
+        if (mTcpListener != null) {
+            mTcpListener.onStarted(this, false);
         }
     }
 

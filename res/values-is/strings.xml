@@ -500,7 +500,7 @@
     <string name="confirmPinLabel" msgid="7783531218662473778">"Staðfestu nýja PIN-númerið"</string>
     <string name="badPin" msgid="4549286285015892321">"Gamla PIN-númerið sem þú slóst inn er ekki rétt. Reyndu aftur."</string>
     <string name="mismatchPin" msgid="1467254768290323845">"PIN-númerin sem þú slóst inn eru ekki eins. Reyndu aftur."</string>
-    <string name="invalidPin" msgid="7363723429414001979">"Sláðu in PIN-númer sem er 4 til 8 tölustafir."</string>
+    <string name="invalidPin" msgid="7363723429414001979">"Sláðu inn PIN-númer sem er 4 til 8 tölustafir."</string>
     <string name="disable_sim_pin" msgid="3112303905548613752">"Hreinsa PIN-númer SIM-korts"</string>
     <string name="enable_sim_pin" msgid="445461050748318980">"Stilla PIN-númer SIM-korts"</string>
     <string name="enable_in_progress" msgid="4135305985717272592">"Stillir PIN-númer…"</string>
@@ -650,8 +650,8 @@
     <string name="phone_in_ecm_notification_title" msgid="6825016389926367946">"Stilling fyrir svarhringingu neyðarsímtala"</string>
     <string name="phone_in_ecm_call_notification_text" msgid="653972232922670335">"Slökkt á gagnatengingu"</string>
     <string name="phone_in_ecm_notification_complete_time" msgid="7341624337163082759">"Engin gagnatenging þangað til <xliff:g id="COMPLETETIME">%s</xliff:g>"</string>
-    <!-- format error in translation for alert_dialog_exit_ecm (7661603870224398025) -->
-    <!-- format error in translation for alert_dialog_not_avaialble_in_ecm (8717711120099503279) -->
+    <string name="alert_dialog_exit_ecm" msgid="688793320796782136">"Síminn verður í stillingu fyrir svarhringingu neyðarsímtala í <xliff:g id="TIME_REMAINING">%1$s</xliff:g> mínútur. Á meðan stillingin er virk er ekki hægt að nota nein forrit sem þurfa gagnatengingu. Viltu halda áfram?"</string>
+    <string name="alert_dialog_not_available_in_ecm" msgid="3329354632010047680">"Þessi aðgerð er ekki í boði á meðan stilling fyrir svarhringingu neyðarsímtala er virk. Síminn verður í þessari stillingu í <xliff:g id="TIME_REMAINING">%1$s</xliff:g> mínútur. Viltu hætta núna?"</string>
     <string name="alert_dialog_in_ecm_call" msgid="1207545603149771978">"Þessi aðgerð er ekki í boði í neyðarsímtali."</string>
     <string name="progress_dialog_exiting_ecm" msgid="9159080081676927217">"Fer úr stillingu fyrir svarhringingu neyðarsímtala"</string>
     <string name="alert_dialog_yes" msgid="3532525979632841417">"Já"</string>
@@ -659,7 +659,7 @@
     <string name="alert_dialog_dismiss" msgid="1336356286354517054">"Hunsa"</string>
     <string name="phone_in_ecm_call_notification_text_without_data_restriction_hint" msgid="3747860785153531225">"Síminn er í stillingu fyrir svarhringingu neyðarsímtala"</string>
     <string name="phone_in_ecm_notification_complete_time_without_data_restriction_hint" msgid="3690292264812050858">"Til <xliff:g id="COMPLETETIME">%s</xliff:g>"</string>
-    <!-- format error in translation for alert_dialog_exit_ecm_without_data_restriction_hint (7549850847524907932) -->
+    <string name="alert_dialog_exit_ecm_without_data_restriction_hint" msgid="2589478191423222223">"Síminn verður í stillingu fyrir svarhringingu neyðarsímtala í <xliff:g id="TIME_REMAINING">%1$s</xliff:g> mínútu.\nViltu hætta núna?"</string>
     <string name="voicemail_provider" msgid="4158806657253745294">"Þjónusta"</string>
     <string name="voicemail_settings" msgid="4451045613238972776">"Uppsetning"</string>
     <string name="voicemail_number_not_set" msgid="8831561283386938155">"&lt;Ekki valið&gt;"</string>
@@ -809,7 +809,7 @@
     <string name="messageCallBarring" msgid="5537730400652466912">"Slá inn aðgangsorð"</string>
     <string name="call_barring_settings" msgid="4616607285790258919">"Stillingar fyrir útilokun símtala"</string>
     <string name="callFailed_NetworkBusy" msgid="5437103975842913681">"Símkerfið er upptekið. Reyndu að hringja aftur síðar."</string>
-    <string name="callFailed_NetworkCongested" msgid="6801283142342775380">"Símkerfið er upptekið. Fáðu aðstoð hjá símafyrirtækinu þínu."</string>
+    <string name="callFailed_NetworkCongested" msgid="6435774140964732036">"Of mikið álag er á símkerfinu. Reyndu að hringja aftur síðar."</string>
     <string name="supp_service_notification_call_deflected" msgid="4980942818105909813">"Símtal flutt."</string>
     <string name="supp_service_notification_call_forwarded" msgid="7102930311735433088">"Símtal framsent."</string>
     <string name="supp_service_notification_call_waiting" msgid="4577403881609445324">"Símtal er í bið."</string>
@@ -876,6 +876,7 @@
     <string name="satellite_data_restricted_string" msgid="8729402021843670205">"Háð skorðum"</string>
     <string name="satellite_data_constrained_string" msgid="4594481912792241881">"Takmarkað"</string>
     <string name="satellite_data_unConstrained_string" msgid="3957333012703408141">"Ótakmarkað"</string>
+    <string name="satellite_data_purchaseMode_string" msgid="6679321502869610051">"Kaupstilling"</string>
     <string name="esos_satellite_string" msgid="7274794226125968657">"Prófa eSOS-stillingu raunverulegs gervihnattar (eingöngu villuleitarsmíð)"</string>
     <string name="esos_satellite_label" msgid="4640776617354089322">"Prófa raunverulega gervihnattar-eSOS-stillingu"</string>
     <string name="satellite_enable_non_emergency_mode_string" msgid="9005332650950637932">"Prófa af-eSOS-stillingu raunverulegs gervihnattar (eingöngu villuleitarsmíð)"</string>
@@ -891,7 +892,7 @@
     <string name="radio_info_ims_reg_status_not_registered" msgid="8045821447288876085">"Ekki skráð"</string>
     <string name="radio_info_ims_feature_status_available" msgid="6493200914756969292">"Viðlátin(n)"</string>
     <string name="radio_info_ims_feature_status_unavailable" msgid="8930391136839759778">"Ekki í boði"</string>
-    <string name="radio_info_ims_reg_status" msgid="25582845222446390">"Skráning IMS: <xliff:g id="STATUS">%1$s</xliff:g>\nRödd með LTE: <xliff:g id="AVAILABILITY_0">%2$s</xliff:g>\nRödd með Wi-Fi: <xliff:g id="AVAILABILITY_1">%3$s</xliff:g>\nMyndsímtöl: <xliff:g id="AVAILABILITY_2">%4$s</xliff:g>\nUT viðmót: <xliff:g id="AVAILABILITY_3">%5$s</xliff:g>"</string>
+    <string name="radio_info_ims_reg_status" msgid="6148299348990353595">"Skráning IMS: <xliff:g id="STATUS">%1$s</xliff:g>\nRödd með LTE: <xliff:g id="AVAILABILITY_0">%2$s</xliff:g>\nRödd með NR: <xliff:g id="AVAILABILITY_1">%3$s</xliff:g>\nRödd með Cross SIM: <xliff:g id="AVAILABILITY_2">%4$s</xliff:g>\nRödd með WiFi: <xliff:g id="AVAILABILITY_3">%5$s</xliff:g>\nMyndsímtöl: <xliff:g id="AVAILABILITY_4">%6$s</xliff:g>\nUT-viðmót: <xliff:g id="AVAILABILITY_5">%7$s</xliff:g>"</string>
     <string name="radioInfo_service_in" msgid="45753418231446400">"Innan þjónustusvæðis"</string>
     <string name="radioInfo_service_out" msgid="287972405416142312">"Utan þjónustusvæðis"</string>
     <string name="radioInfo_service_emergency" msgid="4763879891415016848">"Aðeins neyðarsímtöl"</string>
@@ -993,6 +994,8 @@
     <string name="nb_iot_config_viewer" msgid="1427724000750959794">"NB-IOT Config Viewer"</string>
     <string name="ims_registration_value" msgid="3195763957048314776">"IMS-skráning:"</string>
     <string name="voice_over_lte_value" msgid="1317318233598235658">"Rödd í LTE:"</string>
+    <string name="voice_over_nr_value" msgid="6079800359344928663">"Rödd í NR:"</string>
+    <string name="voice_over_xsim_value" msgid="7006166015206853203">"Rödd í Cross SIM:"</string>
     <string name="voice_over_wifi_value" msgid="4958925307364093356">"WiFi-símtal:"</string>
     <string name="video_calling_value" msgid="156519861684819255">"Myndsímtöl:"</string>
     <string name="ut_interface_value" msgid="9038789989481463774">"UT-viðmót:"</string>

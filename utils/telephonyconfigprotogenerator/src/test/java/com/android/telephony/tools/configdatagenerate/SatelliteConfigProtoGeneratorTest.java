@@ -164,6 +164,7 @@ public class SatelliteConfigProtoGeneratorTest {
                 PLMN_VALID_310062,
                 SERVICE_TYPE_MMS,
                 1,    // ntnConnectType, MANUAL(1)
+                1,    // ntnEmergencyCallToSatelliteHandover, SOS(1)
                 SATELLITE_DATA_SUPPORT_BANDWIDTH_CONSTRAINED,
                 DEVICE_SATELLITE_PLMNS,
                 true, // overrideWfcRoamingMode
@@ -173,6 +174,8 @@ public class SatelliteConfigProtoGeneratorTest {
                 true, // emergencyMessagingSupported
                 true, // entitlementSupported
                 ENTITLEMENT_URL,
+                300,  // connectionHysteresisSec
+                true, // satelliteNetworkAttachControlledWithFplmn
                 COUNTRY_CODE_US,
                 true,
                 getS2CellFile(true),
@@ -196,12 +199,15 @@ public class SatelliteConfigProtoGeneratorTest {
         assertTrue(serviceProto.getEmergencyMessagingSupported());
         assertTrue(serviceProto.getEntitlementSupported());
         assertEquals(ENTITLEMENT_URL, serviceProto.getEntitlementServerUrl());
+        assertEquals(300, serviceProto.getConnectionHysteresisSec());
+        assertTrue(serviceProto.getSatelliteNetworkAttachControlledWithFplmn());
 
         SatelliteProviderCapabilityProto providerCapabilityProto =
                 serviceProto.getSupportedSatelliteProviderCapabilities(0);
         assertEquals(PLMN_VALID_310062, providerCapabilityProto.getCarrierPlmn());
         assertEquals(SERVICE_TYPE_MMS, providerCapabilityProto.getAllowedServices(0));
         assertEquals(1 /* MANUAL */, providerCapabilityProto.getNtnConnectType());
+        assertEquals(1 /* SOS */, providerCapabilityProto.getNtnEmergencyCallToSatelliteHandover());
 
         CarrierRoamingConfigProto carrierRoamingConfigProto =
                 satelliteConfigProto.getCarrierRoamingConfig();
@@ -229,6 +235,7 @@ public class SatelliteConfigProtoGeneratorTest {
                 PLMN_VALID_310062,
                 SERVICE_TYPE_MMS,
                 null,
+                null, // ntnEmergencyCallToSatelliteHandover
                 SATELLITE_DATA_SUPPORT_BANDWIDTH_CONSTRAINED,
                 DEVICE_SATELLITE_PLMNS,
                 null,
@@ -238,6 +245,8 @@ public class SatelliteConfigProtoGeneratorTest {
                 null,
                 null,
                 null,
+                null, // connectionHysteresisSec
+                null, // satelliteNetworkAttachControlledWithFplmn
                 COUNTRY_CODE_US,
                 true,
                 getS2CellFile(true),
@@ -258,6 +267,7 @@ public class SatelliteConfigProtoGeneratorTest {
                 PLMN_VALID_310062,
                 SERVICE_TYPE_MMS,
                 null, // providerNtnConnectType
+                null, // ntnEmergencyCallToSatelliteHandover
                 null, // Max allowed data mode null
                 null, // Device satellite plmns null
                 null, // overrideWfcRoamingMode
@@ -267,6 +277,8 @@ public class SatelliteConfigProtoGeneratorTest {
                 null, // emergencyMessagingSupported
                 null, // entitlementSupported
                 null, // entitlementServerUrl
+                null, // connectionHysteresisSec
+                null, // satelliteNetworkAttachControlledWithFplmn
                 COUNTRY_CODE_US,
                 true,
                 getS2CellFile(true),
@@ -309,6 +321,7 @@ public class SatelliteConfigProtoGeneratorTest {
             String plmn,
             int allowedService,
             Integer providerNtnConnectType,
+            Integer ntnEmergencyCallToSatelliteHandover,
             Integer maxAllowedDataMode,
             List<String> satellitePlmnList,
             Boolean overrideWfcRoamingMode,
@@ -318,6 +331,8 @@ public class SatelliteConfigProtoGeneratorTest {
             Boolean emergencyMessagingSupported,
             Boolean entitlementSupported,
             String entitlementServerUrl,
+            Integer connectionHysteresisSec,
+            Boolean satelliteNetworkAttachControlledWithFplmn,
             String countryCode,
             boolean isAllowed,
             String inputS2CellFileName,
@@ -373,6 +388,17 @@ public class SatelliteConfigProtoGeneratorTest {
                         SatelliteConfigProtoGenerator.TAG_ENTITLEMENT_SERVER_URL,
                         entitlementServerUrl));
             }
+            if (connectionHysteresisSec != null) {
+                carrierSupportedServices.appendChild(createElementWithText(doc,
+                        SatelliteConfigProtoGenerator.TAG_CONNECTION_HYSTERESIS_SEC,
+                        String.valueOf(connectionHysteresisSec)));
+            }
+            if (satelliteNetworkAttachControlledWithFplmn != null) {
+                carrierSupportedServices.appendChild(createElementWithText(doc,
+                        SatelliteConfigProtoGenerator
+                                .TAG_SATELLITE_NETWORK_ATTACH_CONTROLLED_WITH_FPLMN,
+                        String.valueOf(satelliteNetworkAttachControlledWithFplmn)));
+            }
 
             Element providerCapability = doc.createElement(
                     SatelliteConfigProtoGenerator.TAG_PROVIDER_CAPABILITY);
@@ -384,6 +410,12 @@ public class SatelliteConfigProtoGeneratorTest {
                 providerCapability.appendChild(createElementWithText(doc,
                         SatelliteConfigProtoGenerator.TAG_NTN_CONNECT_TYPE,
                         String.valueOf(providerNtnConnectType)));
+            }
+            if (ntnEmergencyCallToSatelliteHandover != null) {
+                providerCapability.appendChild(createElementWithText(doc,
+                        SatelliteConfigProtoGenerator
+                                .TAG_NTN_EMERGENCY_CALL_TO_SATELLITE_HANDOVER_TYPE,
+                        String.valueOf(ntnEmergencyCallToSatelliteHandover)));
             }
             carrierSupportedServices.appendChild(providerCapability);
             rootElement.appendChild(carrierSupportedServices);

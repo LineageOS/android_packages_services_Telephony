@@ -61,6 +61,7 @@ import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 
+import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.telephony.Phone;
 import com.android.internal.telephony.PhoneFactory;
 import com.android.internal.telephony.RILConstants;
@@ -86,7 +87,7 @@ public class PhoneInformationV2FragmentSatellite extends Fragment {
     private Switch mMockSatelliteDataSwitch;
     private RadioGroup mMockSatelliteData;
     private Button mEsosButton;
-    private Button mSatelliteEnableNonEmergencyModeButton;
+    @VisibleForTesting Button mSatelliteEnableNonEmergencyModeButton;
     private Button mEsosDemoButton;
     private Button mNbIotConfigViewerButton;
     private LinearLayout mPhoneButton0, mPhoneButton1;
@@ -94,7 +95,7 @@ public class PhoneInformationV2FragmentSatellite extends Fragment {
     private TextView mPhoneTitle1;
     private String mActionEsos;
     private String mActionEsosDemo;
-    private int mSubId = SubscriptionManager.INVALID_SUBSCRIPTION_ID;
+    @VisibleForTesting int mSubId = SubscriptionManager.INVALID_SUBSCRIPTION_ID;
     private int mPhoneId = SubscriptionManager.INVALID_PHONE_INDEX;
     private final PersistableBundle[] mCarrierSatelliteOriginalBundle = new PersistableBundle[2];
     private final PersistableBundle[] mSatelliteDataOriginalBundle = new PersistableBundle[2];
@@ -103,7 +104,7 @@ public class PhoneInformationV2FragmentSatellite extends Fragment {
     private TelephonyManager mTelephonyManager;
     private CarrierConfigManager mCarrierConfigManager;
     private static String[] sPhoneIndexLabels = new String[0];
-    private Context mContext;
+    @VisibleForTesting Context mContext;
 
     @Override
     public void onAttach(@NonNull Context context) {
@@ -236,15 +237,8 @@ public class PhoneInformationV2FragmentSatellite extends Fragment {
                     UserHandle.CURRENT));
             log("mActionEsosDemo is visible");
         }
-        if (PhoneInformationUtil.shouldHideNonEmergencyMode(mContext, mSubId)) {
-            mSatelliteEnableNonEmergencyModeButton.setVisibility(View.GONE);
-        } else {
-            mSatelliteEnableNonEmergencyModeButton.setOnClickListener(v -> {
-                if (PhoneInformationUtil.mNonEsosIntent != null) {
-                    mContext.sendBroadcast(PhoneInformationUtil.mNonEsosIntent);
-                }
-            });
-        }
+
+        updateNonEmergencyModeButtonVisibility();
 
         mNbIotConfigViewerButton.setOnClickListener(v -> {
             Intent intent = new Intent(Intent.ACTION_VIEW);
@@ -364,6 +358,28 @@ public class PhoneInformationV2FragmentSatellite extends Fragment {
         super.onDestroy();
     }
 
+    @VisibleForTesting
+    public void setNonEmergencyModeButtonDependenciesForTesting(
+            Button button, Context context, int subId) {
+        mSatelliteEnableNonEmergencyModeButton = button;
+        mContext = context;
+        mSubId = subId;
+    }
+
+    @VisibleForTesting
+    public void updateNonEmergencyModeButtonVisibility() {
+        if (PhoneInformationUtil.shouldHideNonEmergencyMode(mContext, mSubId)) {
+            mSatelliteEnableNonEmergencyModeButton.setVisibility(View.GONE);
+        } else {
+            mSatelliteEnableNonEmergencyModeButton.setVisibility(View.VISIBLE);
+            mSatelliteEnableNonEmergencyModeButton.setOnClickListener(v -> {
+                if (PhoneInformationUtil.mNonEsosIntent != null) {
+                    mContext.sendBroadcast(PhoneInformationUtil.mNonEsosIntent);
+                }
+            });
+        }
+    }
+
     private void updateAllFields() {
         // set phone index
         if (mPhoneId == -1) mPhoneId = 0;
@@ -386,6 +402,7 @@ public class PhoneInformationV2FragmentSatellite extends Fragment {
         enableSatelliteBandControls(mViewModel.getOriginalSystemChannels(mPhoneId) == null);
         mManualOverrideBand.setOnItemSelectedListener(mManualOverrideBandSelectedListener);
         mForceCampSatelliteButton.setOnClickListener(mForceCampSatelliteConnectHandler);
+        updateNonEmergencyModeButtonVisibility();
     }
 
     @Override
@@ -547,6 +564,9 @@ public class PhoneInformationV2FragmentSatellite extends Fragment {
             mViewModel.setPreviousSatelliteBand(b, phoneId);
 
             mHandler.post(() -> {
+                if (!isAdded()) {
+                    return;
+                }
                 if (phoneId != mPhoneId) return;
                 enableSatelliteBandControls(false);
                 mViewModel.setSatelliteForceCamped(true, mPhoneId);
@@ -563,7 +583,8 @@ public class PhoneInformationV2FragmentSatellite extends Fragment {
         (new Thread(() -> {
             try {
                 // Reset to original configuration
-                SatelliteController.getInstance().setSatelliteIgnorePlmnListFromStorage(false);
+                PhoneInformationUtil
+                        .clearIgnorePlmnsOnConfigChange(mContext, subId);
                 tm.setSystemSelectionChannels(Collections.emptyList());
                 log("Force satellite channel successfully cleared channels");
                 tm.setAllowedNetworkTypesForReason(
@@ -585,10 +606,14 @@ public class PhoneInformationV2FragmentSatellite extends Fragment {
 
             mHandler.post(() -> {
                 if (phoneId != mPhoneId) return;
-                enableSatelliteBandControls(true);
+                if (!isAdded()) {
+                    return;
+                }
                 mViewModel.setSelectedManualOverrideBandIndex(0, mPhoneId);
                 mViewModel.setPreviousSatelliteBand(null, phoneId);
                 mViewModel.setSatelliteForceCamped(false, mPhoneId);
+
+                enableSatelliteBandControls(true);
                 mSatelliteChannels.setText("");
             });
         })).start();
@@ -705,6 +730,9 @@ public class PhoneInformationV2FragmentSatellite extends Fragment {
                         || (networkTypeBitMask & lteNetworkBitMask) == networkTypeBitMask);
                 if (!forceCampChecked) {
                     mHandler.post(() -> {
+                        if (!isAdded()) {
+                            return;
+                        }
                         if (phoneId != mPhoneId) return;
                         log("Force satellite get channel " + channels
                                 + " get networkTypeBitMask " + networkTypeBitMask + " lte "
@@ -762,6 +790,9 @@ public class PhoneInformationV2FragmentSatellite extends Fragment {
                 mViewModel.setPreviousSatelliteBand(satelliteBandsBundle, phoneId);
 
                 mHandler.post(() -> {
+                    if (!isAdded()) {
+                        return;
+                    }
                     if (phoneId != mPhoneId) return;
                     log("Force satellite get channel " + channels
                             + " get networkTypeBitMask " + networkTypeBitMask + " lte "
@@ -805,12 +836,14 @@ public class PhoneInformationV2FragmentSatellite extends Fragment {
         if (dataMode != -1) {
             int checkedId = 0;
             switch (dataMode) {
-                case CarrierConfigManager.SATELLITE_DATA_SUPPORT_ONLY_RESTRICTED ->
+                case PhoneInformationUtil.SATELLITE_DATA_SUPPORT_ONLY_RESTRICTED ->
                         checkedId = R.id.satellite_data_restricted;
-                case CarrierConfigManager.SATELLITE_DATA_SUPPORT_BANDWIDTH_CONSTRAINED ->
+                case PhoneInformationUtil.SATELLITE_DATA_SUPPORT_BANDWIDTH_CONSTRAINED ->
                         checkedId = R.id.satellite_data_constrained;
-                case CarrierConfigManager.SATELLITE_DATA_SUPPORT_ALL ->
+                case PhoneInformationUtil.SATELLITE_DATA_SUPPORT_ALL ->
                         checkedId = R.id.satellite_data_unConstrained;
+                case PhoneInformationUtil.SATELLITE_DATA_SUPPORT_PURCHASE_ONLY ->
+                        checkedId = R.id.satellite_data_purchaseMode;
             }
             mMockSatelliteData.check(checkedId);
         }
@@ -820,18 +853,21 @@ public class PhoneInformationV2FragmentSatellite extends Fragment {
 
     private final RadioGroup.OnCheckedChangeListener mMockSatelliteDataListener =
             (group, checkedId) -> {
-                int dataMode = CarrierConfigManager.SATELLITE_DATA_SUPPORT_ONLY_RESTRICTED;
+                int dataMode = PhoneInformationUtil.SATELLITE_DATA_SUPPORT_ONLY_RESTRICTED;
                 mViewModel.setSatelliteDataMode(checkedId, mPhoneId);
                 switch (checkedId) {
                     case R.id.satellite_data_restricted:
-                        dataMode = CarrierConfigManager.SATELLITE_DATA_SUPPORT_ONLY_RESTRICTED;
+                        dataMode = PhoneInformationUtil.SATELLITE_DATA_SUPPORT_ONLY_RESTRICTED;
                         break;
                     case R.id.satellite_data_constrained:
                         dataMode =
-                                CarrierConfigManager.SATELLITE_DATA_SUPPORT_BANDWIDTH_CONSTRAINED;
+                                PhoneInformationUtil.SATELLITE_DATA_SUPPORT_BANDWIDTH_CONSTRAINED;
                         break;
                     case R.id.satellite_data_unConstrained:
-                        dataMode = CarrierConfigManager.SATELLITE_DATA_SUPPORT_ALL;
+                        dataMode = PhoneInformationUtil.SATELLITE_DATA_SUPPORT_ALL;
+                        break;
+                    case R.id.satellite_data_purchaseMode:
+                        dataMode = PhoneInformationUtil.SATELLITE_DATA_SUPPORT_PURCHASE_ONLY;
                         break;
                 }
                 log("satData: OnCheckedChangeListener setting dataMode = " + dataMode);
@@ -936,9 +972,6 @@ public class PhoneInformationV2FragmentSatellite extends Fragment {
                                 .setSatelliteIgnorePlmnListFromStorage(true);
                         log("mMockSatelliteListener: old " + originalBundle);
                         log("mMockSatelliteListener: new " + overrideBundle);
-                        // Do not store current plmn as satellite plmn in allPlmnList during testing
-                        SatelliteController.getInstance()
-                            .setSatelliteIgnorePlmnListFromStorage(true);
                         PhoneInformationUtil.getCarrierConfig(mContext).overrideConfig(subId,
                                 overrideBundle, false);
                     } else {
@@ -953,14 +986,11 @@ public class PhoneInformationV2FragmentSatellite extends Fragment {
                             mCarrierSatelliteOriginalBundle[phoneId] = null;
                             mViewModel.setSatelliteEnabledBundle(null, phoneId);
                             // Reset to original configuration
-                            SatelliteController.getInstance()
-                                .setSatelliteIgnorePlmnListFromStorage(false);
+                            PhoneInformationUtil
+                                    .clearIgnorePlmnsOnConfigChange(mContext, subId);
                             log(
                                     "mMockSatelliteListener: Successfully cleared mock for phone "
                                             + phoneId);
-                            // Reset to original configuration
-                            SatelliteController.getInstance()
-                                    .setSatelliteIgnorePlmnListFromStorage(false);
                         } catch (Exception e) {
                             loge(
                                     "mMockSatelliteListener: Can't clear mock because invalid sub"

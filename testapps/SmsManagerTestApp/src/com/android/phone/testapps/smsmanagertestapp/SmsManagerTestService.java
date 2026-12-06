@@ -45,7 +45,8 @@ public class SmsManagerTestService extends IntentService {
 
             String text = intent.getStringExtra(EXTRA_SEND_TEXT);
             String phoneNumber = intent.getStringExtra(EXTRA_SEND_NUMBER);
-            PendingIntent sendIntent = intent.getParcelableExtra(EXTRA_SEND_INTENT);
+            PendingIntent sendIntent = intent.getParcelableExtra(EXTRA_SEND_INTENT,
+                    PendingIntent.class);
             sendSms(phoneNumber, text, sendIntent);
             return null;
         }

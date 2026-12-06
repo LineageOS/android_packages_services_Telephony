@@ -650,8 +650,8 @@
     <string name="phone_in_ecm_notification_title" msgid="6825016389926367946">"מצב חירום של התקשרות חזרה"</string>
     <string name="phone_in_ecm_call_notification_text" msgid="653972232922670335">"חיבור נתונים מושבת"</string>
     <string name="phone_in_ecm_notification_complete_time" msgid="7341624337163082759">"אין חיבור לרשת נתונים עד <xliff:g id="COMPLETETIME">%s</xliff:g>"</string>
-    <!-- format error in translation for alert_dialog_exit_ecm (7661603870224398025) -->
-    <!-- format error in translation for alert_dialog_not_avaialble_in_ecm (8717711120099503279) -->
+    <string name="alert_dialog_exit_ecm" msgid="688793320796782136">"הטלפון יהיה במצב \"התקשרות חזרה בחירום\" למשך <xliff:g id="TIME_REMAINING">%1$s</xliff:g>. בזמן שהטלפון במצב הזה, אי אפשר להשתמש באפליקציות שדורשות חבילת גלישה. רוצה לצאת עכשיו?"</string>
+    <string name="alert_dialog_not_available_in_ecm" msgid="3329354632010047680">"הפעולה שבחרת אינה זמינה במצב \"התקשרות חזרה בחירום\". הטלפון יהיה במצב הזה במשך <xliff:g id="TIME_REMAINING">%1$s</xliff:g>. רוצה לצאת עכשיו?"</string>
     <string name="alert_dialog_in_ecm_call" msgid="1207545603149771978">"הפעולה שנבחרה אינה זמינה במהלך שיחת חירום."</string>
     <string name="progress_dialog_exiting_ecm" msgid="9159080081676927217">"יציאה ממצב התקשרות חזרה בחירום"</string>
     <string name="alert_dialog_yes" msgid="3532525979632841417">"כן"</string>
@@ -659,7 +659,7 @@
     <string name="alert_dialog_dismiss" msgid="1336356286354517054">"סגירה"</string>
     <string name="phone_in_ecm_call_notification_text_without_data_restriction_hint" msgid="3747860785153531225">"הטלפון במצב \'התקשרות בחזרה בחירום\'"</string>
     <string name="phone_in_ecm_notification_complete_time_without_data_restriction_hint" msgid="3690292264812050858">"עד <xliff:g id="COMPLETETIME">%s</xliff:g>"</string>
-    <!-- format error in translation for alert_dialog_exit_ecm_without_data_restriction_hint (7549850847524907932) -->
+    <string name="alert_dialog_exit_ecm_without_data_restriction_hint" msgid="2589478191423222223">"הטלפון יהיה במצב \"התקשרות בחזרה בחירום\" למשך <xliff:g id="TIME_REMAINING">%1$s</xliff:g>.\nרוצה לצאת עכשיו?"</string>
     <string name="voicemail_provider" msgid="4158806657253745294">"שירות"</string>
     <string name="voicemail_settings" msgid="4451045613238972776">"הגדרות"</string>
     <string name="voicemail_number_not_set" msgid="8831561283386938155">"&lt;לא מוגדר&gt;"</string>
@@ -809,7 +809,7 @@
     <string name="messageCallBarring" msgid="5537730400652466912">"זה המקום להזין סיסמה"</string>
     <string name="call_barring_settings" msgid="4616607285790258919">"ההגדרות של חסימת שיחות"</string>
     <string name="callFailed_NetworkBusy" msgid="5437103975842913681">"יש עומס על הרשת. אפשר לנסות להתקשר שוב מאוחר יותר."</string>
-    <string name="callFailed_NetworkCongested" msgid="6801283142342775380">"יש עומס על הרשת. אפשר לפנות לספק הסלולרי לקבלת עזרה."</string>
+    <string name="callFailed_NetworkCongested" msgid="6435774140964732036">"יש עומס על הרשת. אפשר לנסות להתקשר שוב אחר כך."</string>
     <string name="supp_service_notification_call_deflected" msgid="4980942818105909813">"השיחה נותבה למספר אחר."</string>
     <string name="supp_service_notification_call_forwarded" msgid="7102930311735433088">"השיחה הועברה."</string>
     <string name="supp_service_notification_call_waiting" msgid="4577403881609445324">"שיחה ממתינה."</string>
@@ -876,6 +876,7 @@
     <string name="satellite_data_restricted_string" msgid="8729402021843670205">"מוגבל"</string>
     <string name="satellite_data_constrained_string" msgid="4594481912792241881">"עם הגבלה"</string>
     <string name="satellite_data_unConstrained_string" msgid="3957333012703408141">"בלי הגבלה"</string>
+    <string name="satellite_data_purchaseMode_string" msgid="6679321502869610051">"מצב רכישה"</string>
     <string name="esos_satellite_string" msgid="7274794226125968657">"‏מצב בדיקה שמדמה תקשורת לוויינית eSOS (גרסת build לניפוי באגים בלבד)"</string>
     <string name="esos_satellite_label" msgid="4640776617354089322">"‏בדיקה שמדמה תקשורת במצב eSOS בלוויין"</string>
     <string name="satellite_enable_non_emergency_mode_string" msgid="9005332650950637932">"‏מצב בדיקה שמדמה תקשורת לוויינית לא במצב eSOS (גרסת build לניפוי באגים בלבד)"</string>
@@ -891,7 +892,7 @@
     <string name="radio_info_ims_reg_status_not_registered" msgid="8045821447288876085">"לא רשום"</string>
     <string name="radio_info_ims_feature_status_available" msgid="6493200914756969292">"זמין"</string>
     <string name="radio_info_ims_feature_status_unavailable" msgid="8930391136839759778">"ההגדרה לא זמינה"</string>
-    <string name="radio_info_ims_reg_status" msgid="25582845222446390">"‏הרשמה ל-IMS:‏ <xliff:g id="STATUS">%1$s</xliff:g>\nVoice over LTE:‏ <xliff:g id="AVAILABILITY_0">%2$s</xliff:g>\nVoice over Wi-Fi:‏ <xliff:g id="AVAILABILITY_1">%3$s</xliff:g>\nשיחות וידאו: <xliff:g id="AVAILABILITY_2">%4$s</xliff:g>\nממשק UT:‏ <xliff:g id="AVAILABILITY_3">%5$s</xliff:g>"</string>
+    <string name="radio_info_ims_reg_status" msgid="6148299348990353595">"‏הרשמה ל-IMS: ‏ <xliff:g id="STATUS">%1$s</xliff:g>\nשיחה קולית ב-LTE: ‏ <xliff:g id="AVAILABILITY_0">%2$s</xliff:g>\nשיחה קולית ב-NR: ‏ <xliff:g id="AVAILABILITY_1">%3$s</xliff:g>\nשיחה קולית בין כרטיסי SIM: ‏ <xliff:g id="AVAILABILITY_2">%4$s</xliff:g>\nשיחה קולית ב-Wi-Fi: ‏ <xliff:g id="AVAILABILITY_3">%5$s</xliff:g>\nשיחות וידאו: <xliff:g id="AVAILABILITY_4">%6$s</xliff:g>\nממשק UT: ‏ <xliff:g id="AVAILABILITY_5">%7$s</xliff:g>"</string>
     <string name="radioInfo_service_in" msgid="45753418231446400">"בשירות"</string>
     <string name="radioInfo_service_out" msgid="287972405416142312">"לא תקין"</string>
     <string name="radioInfo_service_emergency" msgid="4763879891415016848">"שיחות חירום בלבד"</string>
@@ -993,6 +994,8 @@
     <string name="nb_iot_config_viewer" msgid="1427724000750959794">"‏צפייה בהגדרות ה-NB-IOT"</string>
     <string name="ims_registration_value" msgid="3195763957048314776">"‏רישום ב-IMS:"</string>
     <string name="voice_over_lte_value" msgid="1317318233598235658">"‏שיחת טלפון ב-LTE:"</string>
+    <string name="voice_over_nr_value" msgid="6079800359344928663">"‏שיחה קולית ב-NR:"</string>
+    <string name="voice_over_xsim_value" msgid="7006166015206853203">"‏שיחה קולית בין כרטיסי SIM:"</string>
     <string name="voice_over_wifi_value" msgid="4958925307364093356">"‏שיחת טלפון ב-Wi-Fi:"</string>
     <string name="video_calling_value" msgid="156519861684819255">"ביצוע שיחות וידאו:"</string>
     <string name="ut_interface_value" msgid="9038789989481463774">"‏ממשק UT:"</string>

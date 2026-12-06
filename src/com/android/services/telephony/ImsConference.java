@@ -256,6 +256,14 @@ public class ImsConference extends TelephonyConferenceBase implements Holdable {
                 public void onVideoStateChanged(android.telecom.Connection c, int videoState) {
                     Log.d(this, "onVideoStateChanged video state %d", videoState);
                     setVideoState(c, videoState);
+                    if (Flags.propagateConferenceVideoStateToParticipants()) {
+                        synchronized (mUpdateSyncRoot) {
+                            for (ConferenceParticipantConnection connection :
+                                    mConferenceParticipantConnections.values()) {
+                                connection.setVideoState(videoState);
+                            }
+                        }
+                    }
                 }
 
                 @Override
@@ -750,11 +758,7 @@ public class ImsConference extends TelephonyConferenceBase implements Holdable {
         if (mConferenceHost == null) {
             return;
         }
-        if (Flags.conferenceHoldUnholdChangedToSendMessage()) {
-            mConferenceHost.onHold();
-        } else {
-            mConferenceHost.performHold();
-        }
+        mConferenceHost.onHold();
     }
 
     /**
@@ -765,11 +769,7 @@ public class ImsConference extends TelephonyConferenceBase implements Holdable {
         if (mConferenceHost == null) {
             return;
         }
-        if (Flags.conferenceHoldUnholdChangedToSendMessage()) {
-            mConferenceHost.onUnhold();
-        } else {
-            mConferenceHost.performUnhold();
-        }
+        mConferenceHost.onUnhold();
     }
 
     /**
@@ -1317,15 +1317,17 @@ public class ImsConference extends TelephonyConferenceBase implements Holdable {
         // Indicate whether this is an MT or MO call to Telecom; the participant has the cached
         // data from the time of merge.
         connection.setCallDirection(participant.getCallDirection());
-
+        connection.updateState(participant.getState());
         // Ensure important attributes of the parent get copied to child.
         connection.setConnectionProperties(applyHostPropertiesToChild(
                 connection.getConnectionProperties(), parent.getConnectionProperties()));
         connection.setStatusHints(parent.getStatusHints());
         Bundle newExtras = getChildExtrasFromHostBundle(parent.getExtras());
-        if (isParticipantHost(mConferenceHostAddress, participant.getHandle())) {
-            Log.i(this,
-                    "createCallForExistingConnection: Adding TelecomManager.EXTRA_DO_NOT_LOG_CALL");
+        if (isParticipantHost(mConferenceHostAddress, participant.getHandle())
+                || participant.getCallDirection()
+                        == android.telecom.Call.Details.DIRECTION_UNKNOWN) {
+            Log.i(this, "createConferenceParticipantConnection: Adding"
+                            + " TelecomManager.EXTRA_DO_NOT_LOG_CALL (host or unknown direction)");
             newExtras.putBoolean(TelecomManager.EXTRA_DO_NOT_LOG_CALL, true);
         }
         connection.setExtras(newExtras);
@@ -1445,6 +1447,17 @@ public class ImsConference extends TelephonyConferenceBase implements Holdable {
             // Similar to the CEP participant data, the host identity in the P-Associated-Uri could
             // be a SIP URI or a TEL URI.
             String hostNumber = extractPhoneNumber(hostHandle);
+
+            // A SIP URI may include some digits in domain's parameters.
+            // For example: sip:310260123456789@ims.mnc260.mcc310.3gppnetwork.org
+            // In this case, PhoneNumberUtils.compare() cannot filter host number correctly.
+            // Since the phone number is in the user field, we get the user name from
+            // the URI for comparing, ignoring parameters in the domain name.
+            if (Flags.stripDomainForConferenceHostFiltering()) {
+                if (PhoneNumberUtils.isUriNumber(hostNumber)) {
+                    hostNumber = PhoneNumberUtils.getUsernameFromUriNumber(hostNumber);
+                }
+            }
 
             // Use a loose comparison of the phone numbers.  This ensures that numbers that differ
             // by special characters are counted as equal.
@@ -1592,7 +1605,7 @@ public class ImsConference extends TelephonyConferenceBase implements Holdable {
             return;
         }
 
-        if (mConferenceHost.isWifi()) {
+        if (mConferenceHost.isWifi() && !mConferenceHost.isCrossSimCall()) {
             Phone phone = mConferenceHost.getPhone();
             if (phone != null) {
                 Context context = phone.getContext();

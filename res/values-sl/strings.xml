@@ -650,8 +650,8 @@
     <string name="phone_in_ecm_notification_title" msgid="6825016389926367946">"Način povratnega klica v sili"</string>
     <string name="phone_in_ecm_call_notification_text" msgid="653972232922670335">"Podatkovno povezovanje onemogočeno"</string>
     <string name="phone_in_ecm_notification_complete_time" msgid="7341624337163082759">"Podatkovne povezave ne bo do <xliff:g id="COMPLETETIME">%s</xliff:g>"</string>
-    <!-- format error in translation for alert_dialog_exit_ecm (7661603870224398025) -->
-    <!-- format error in translation for alert_dialog_not_avaialble_in_ecm (8717711120099503279) -->
+    <string name="alert_dialog_exit_ecm" msgid="688793320796782136">"Telefon bo v načinu povratnega klica v sili <xliff:g id="TIME_REMAINING">%1$s</xliff:g>. V tem načinu ni mogoče uporabljati aplikacij, ki uporabljajo podatkovno povezavo. Ali želite zapreti ta način?"</string>
+    <string name="alert_dialog_not_available_in_ecm" msgid="3329354632010047680">"Izbrano dejanje ni na voljo, kadar je aktiven način povratnega klica v sili. Telefon bo v tem načinu <xliff:g id="TIME_REMAINING">%1$s</xliff:g>. Ali želite zapreti ta način?"</string>
     <string name="alert_dialog_in_ecm_call" msgid="1207545603149771978">"Izbrano dejanje ni na voljo med klicanjem v sili."</string>
     <string name="progress_dialog_exiting_ecm" msgid="9159080081676927217">"Izhod iz načina za povratni klic v sili"</string>
     <string name="alert_dialog_yes" msgid="3532525979632841417">"Da"</string>
@@ -659,7 +659,7 @@
     <string name="alert_dialog_dismiss" msgid="1336356286354517054">"Opusti"</string>
     <string name="phone_in_ecm_call_notification_text_without_data_restriction_hint" msgid="3747860785153531225">"Telefon je v načinu za povratni klic v sili"</string>
     <string name="phone_in_ecm_notification_complete_time_without_data_restriction_hint" msgid="3690292264812050858">"Do <xliff:g id="COMPLETETIME">%s</xliff:g>"</string>
-    <!-- format error in translation for alert_dialog_exit_ecm_without_data_restriction_hint (7549850847524907932) -->
+    <string name="alert_dialog_exit_ecm_without_data_restriction_hint" msgid="2589478191423222223">"Telefon bo v načinu povratnega klica v sili <xliff:g id="TIME_REMAINING">%1$s</xliff:g>.\nAli želite zapreti ta način?"</string>
     <string name="voicemail_provider" msgid="4158806657253745294">"Storitev"</string>
     <string name="voicemail_settings" msgid="4451045613238972776">"Nastavitev"</string>
     <string name="voicemail_number_not_set" msgid="8831561283386938155">"&lt;Ni nastavljeno&gt;"</string>
@@ -809,7 +809,7 @@
     <string name="messageCallBarring" msgid="5537730400652466912">"Vnesite geslo"</string>
     <string name="call_barring_settings" msgid="4616607285790258919">"Nastavitve zapore klicev"</string>
     <string name="callFailed_NetworkBusy" msgid="5437103975842913681">"Omrežje je zasedeno. Poskusite znova poklicati pozneje."</string>
-    <string name="callFailed_NetworkCongested" msgid="6801283142342775380">"Omrežje je zasedeno. Za pomoč se obrnite na mobilnega operaterja."</string>
+    <string name="callFailed_NetworkCongested" msgid="6435774140964732036">"Omrežje je zasedeno. Poskusite znova poklicati pozneje."</string>
     <string name="supp_service_notification_call_deflected" msgid="4980942818105909813">"Klic je preusmerjen z druge številke."</string>
     <string name="supp_service_notification_call_forwarded" msgid="7102930311735433088">"Klic je preusmerjen."</string>
     <string name="supp_service_notification_call_waiting" msgid="4577403881609445324">"Čakajoči klic."</string>
@@ -876,6 +876,7 @@
     <string name="satellite_data_restricted_string" msgid="8729402021843670205">"Nedovoljeno"</string>
     <string name="satellite_data_constrained_string" msgid="4594481912792241881">"Omejeno"</string>
     <string name="satellite_data_unConstrained_string" msgid="3957333012703408141">"Neomejeno"</string>
+    <string name="satellite_data_purchaseMode_string" msgid="6679321502869610051">"Način nakupa"</string>
     <string name="esos_satellite_string" msgid="7274794226125968657">"Preizkus pravega satelitskega načina eSOS (samo gradnja za odpravljanje napak)"</string>
     <string name="esos_satellite_label" msgid="4640776617354089322">"Preizkusite pravi način satelita eSOS"</string>
     <string name="satellite_enable_non_emergency_mode_string" msgid="9005332650950637932">"Preizkus pravega satelitskega (nenujnega) načina eSOS (samo gradnja za odpravljanje napak)"</string>
@@ -891,7 +892,7 @@
     <string name="radio_info_ims_reg_status_not_registered" msgid="8045821447288876085">"Niste registrirani"</string>
     <string name="radio_info_ims_feature_status_available" msgid="6493200914756969292">"Na voljo"</string>
     <string name="radio_info_ims_feature_status_unavailable" msgid="8930391136839759778">"Ni na voljo"</string>
-    <string name="radio_info_ims_reg_status" msgid="25582845222446390">"Registracija storitve IMS: <xliff:g id="STATUS">%1$s</xliff:g>\nGovor prek povezave LTE: <xliff:g id="AVAILABILITY_0">%2$s</xliff:g>\nGovor prek povezave WiFi: <xliff:g id="AVAILABILITY_1">%3$s</xliff:g>\nVideoklici: <xliff:g id="AVAILABILITY_2">%4$s</xliff:g>\nVmesnik UT: <xliff:g id="AVAILABILITY_3">%5$s</xliff:g>"</string>
+    <string name="radio_info_ims_reg_status" msgid="6148299348990353595">"Registracija storitve IMS: <xliff:g id="STATUS">%1$s</xliff:g>\nGlas prek LTE: <xliff:g id="AVAILABILITY_0">%2$s</xliff:g>\nGlas prek NR: <xliff:g id="AVAILABILITY_1">%3$s</xliff:g>\nGlas prek več kartic SIM izmenično: <xliff:g id="AVAILABILITY_2">%4$s</xliff:g>\nGlas prek povezave Wi-Fi: <xliff:g id="AVAILABILITY_3">%5$s</xliff:g>\nVideoklici: <xliff:g id="AVAILABILITY_4">%6$s</xliff:g>\nVmesnik UT: <xliff:g id="AVAILABILITY_5">%7$s</xliff:g>"</string>
     <string name="radioInfo_service_in" msgid="45753418231446400">"V uporabi"</string>
     <string name="radioInfo_service_out" msgid="287972405416142312">"Ne deluje"</string>
     <string name="radioInfo_service_emergency" msgid="4763879891415016848">"Samo klici v sili"</string>
@@ -993,6 +994,8 @@
     <string name="nb_iot_config_viewer" msgid="1427724000750959794">"Pregledovalnik konfiguracije NB-IOT"</string>
     <string name="ims_registration_value" msgid="3195763957048314776">"Registracija storitve IMS:"</string>
     <string name="voice_over_lte_value" msgid="1317318233598235658">"Glas prek LTE:"</string>
+    <string name="voice_over_nr_value" msgid="6079800359344928663">"Glas prek NR:"</string>
+    <string name="voice_over_xsim_value" msgid="7006166015206853203">"Glas prek več kartic SIM izmenično:"</string>
     <string name="voice_over_wifi_value" msgid="4958925307364093356">"Glas prek Wi-Fi:"</string>
     <string name="video_calling_value" msgid="156519861684819255">"Videoklicanje:"</string>
     <string name="ut_interface_value" msgid="9038789989481463774">"Vmesnik UT:"</string>

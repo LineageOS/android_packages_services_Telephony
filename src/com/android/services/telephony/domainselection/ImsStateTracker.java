@@ -549,6 +549,15 @@ public class ImsStateTracker {
                 || reason == ImsStateCallback.REASON_NO_IMS_SERVICE_CONFIGURED) {
             // Permanently blocked for this subscription.
             setImsStateAsUnavailable();
+            // If the device was in REASON_NO_IMS_SERVICE_CONFIGURED and the configuration becomes
+            // available, ImsStateCallbackController propagates REASON_IMS_SERVICE_DISCONNECTED
+            // to the clients.
+            // However, if the new IMS service binds very quickly, onMmTelFeatureAvailable()
+            // might be processed first internally, then it may cause the potential timing/race
+            // issues in the recovery path (REASON_IMS_SERVICE_DISCONNECTED may be missing).
+            // Therefore, unregistering the callbacks will be also performed for these reasons.
+            unregisterImsRegistrationCallback();
+            unregisterMmTelCapabilityCallback();
             notifyImsMmTelFeatureAvailableChanged();
         } else if (reason == ImsStateCallback.REASON_IMS_SERVICE_DISCONNECTED) {
             // Wait for onAvailable for some times and

@@ -50,6 +50,7 @@ android_app {
         "satellite-s2storage-ro",
         "s2-geometry-library-java",
         "dropbox_flags_lib",
+        "telephony_flags_core_java_lib",
     ],
 
     defaults: ["SettingsLibDefaults"],

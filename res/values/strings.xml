@@ -17,6 +17,7 @@
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <!-- DO NOT TRANSLATE. Internal key for a telephony attribution tag. -->
     <string name="telephony_attribution_tag">Telephony</string>
+    <string name="satellite_config_divider" translatable="false">-------------------------------------</string>
 
     <!-- Official label of the phone app, as seen in "Manage Applications"
          and other settings UIs.  This is the version of the label for
@@ -1470,20 +1471,10 @@
     <string name="phone_in_ecm_call_notification_text">Data connection disabled</string>
     <!-- ECM: Displays the time when ECM will end, Example: "No Data Connection until 10:45 AM" -->
     <string name="phone_in_ecm_notification_complete_time">No data connection until <xliff:g id="completeTime">%s</xliff:g></string>
-    <!-- ECM: Dialog box message for exiting from the notifications screen -->
-    <string name="alert_dialog_exit_ecm"> {count, plural,
-        <!-- number of minutes is one -->
-        =1    {The phone will be in Emergency Callback mode for one minute. While in this mode no apps using a data connection can be used. Do you want to exit now?}
-        <!-- number of minutes is not equal to one -->
-        other {The phone will be in Emergency Callback mode for %s minutes. While in this mode no applications using a data connection can be used. Do you want to exit now?}
-    }</string>
-    <!-- ECM: Dialog box message for exiting from any other app -->
-    <string name="alert_dialog_not_avaialble_in_ecm"> {count, plural,
-        <!-- number of minutes is one -->
-        =1    {The selected action isn\'t available while in the Emergency Callback mode. The phone will be in this mode for one minute. Do you want to exit now?}
-        <!-- number of minutes is not equal to one -->
-        other {The selected action isn\'t available while in the Emergency Callback mode. The phone will be in this mode for %s minutes. Do you want to exit now?}
-    }</string>
+    <!-- ECM: Dialog box message for exiting from the notifications screen. [CHAR_LIMIT=NONE] [SCREENSHOT=snipit/3BkgZ2Uf2iHJpg9] -->
+    <string name="alert_dialog_exit_ecm">The phone will be in Emergency Callback mode for <xliff:g id="time_remaining" example="4:59">%1$s</xliff:g>. While in this mode no applications using a data connection can be used. Do you want to exit now?</string>
+    <!-- ECM: Dialog box message for exiting from any other app. [CHAR_LIMIT=NONE] [SCREENSHOT=snipit/3BkgZ2Uf2iHJpg9] -->
+    <string name="alert_dialog_not_available_in_ecm">The selected action isn\'t available while in the Emergency Callback mode. The phone will be in this mode for <xliff:g id="time_remaining" example="4:59">%1$s</xliff:g>. Do you want to exit now?</string>
     <!-- ECM: Dialog box message while in emergency call -->
     <string name="alert_dialog_in_ecm_call">The selected action isn\'t available while in an emergency call.</string>
     <!-- ECM: Progress text -->
@@ -1498,13 +1489,8 @@
     <string name="phone_in_ecm_call_notification_text_without_data_restriction_hint">The phone is in emergency callback mode</string>
     <!-- ECM: Displays the time when ECM will end without data restriction hint, Example: "Until 10:45 AM" -->
     <string name="phone_in_ecm_notification_complete_time_without_data_restriction_hint">Until <xliff:g id="completeTime">%s</xliff:g></string>
-    <!-- ECM: Dialog box message without data restriction hint for exiting from the notifications screen -->
-    <string name="alert_dialog_exit_ecm_without_data_restriction_hint"> {count, plural,
-        <!-- number of minutes is one -->
-        =1    {The phone will be in emergency callback mode for one minute.\nDo you want to exit now?}
-        <!-- number of minutes is not equal to one -->
-        other {The phone will be in emergency callback mode for %s minutes.\nDo you want to exit now?}
-    }</string>
+    <!-- ECM: Dialog box message without data restriction hint for exiting from the notifications screen. [CHAR_LIMIT=NONE] [SCREENSHOT=snipit/3BkgZ2Uf2iHJpg9] -->
+    <string name="alert_dialog_exit_ecm_without_data_restriction_hint">The phone will be in emergency callback mode for <xliff:g id="time_remaining" example="4:59">%1$s</xliff:g>.\nDo you want to exit now?</string>
 
     <!-- For incoming calls, this is a string we can get from a CDMA network instead of
          the actual phone number, to indicate there's no number present.  DO NOT TRANSLATE. -->
@@ -1905,8 +1891,7 @@
     <string name="callFailed_NetworkBusy">Network is busy.  Please try your call again later.</string>
     <!-- In-call screen: error message shown when the user attempts to place a call, but the network
          does not have enough resources (e.g. it is congested) and the call cannot be placed. -->
-    <string name="callFailed_NetworkCongested">Network is congested.  Contact your mobile operator
-    for assistance.</string>
+    <string name="callFailed_NetworkCongested">Network is congested.  Please try your call again later.</string>
     <!-- Message displayed to the user when an outgoing call is deflected.  This means that the
          party the user is calling has chosen to send the call to another phone number. -->
     <string name="supp_service_notification_call_deflected">Call deflected.</string>
@@ -2075,6 +2060,7 @@
     <string name="satellite_data_restricted_string">Restricted</string>
     <string name="satellite_data_constrained_string">Limited</string>
     <string name="satellite_data_unConstrained_string">UnLimited</string>
+    <string name="satellite_data_purchaseMode_string">Purchase Mode</string>
     <!-- Title for trigger real satellite eSOS. -->
     <string name="esos_satellite_string">Test real satellite eSOS mode (Debug Build only)</string>
     <string name="esos_satellite_label">Test real satellite eSOS mode</string>
@@ -2108,7 +2094,7 @@
     <string name="radio_info_ims_feature_status_unavailable">Unavailable</string>
 
     <!-- Phone Info screen. IMS Registration.  Used for diagnostic info screens, precise translation isn't needed -->
-    <string name="radio_info_ims_reg_status">IMS Registration: <xliff:g id="status" example="registered">%1$s</xliff:g>\u000AVoice over LTE: <xliff:g id="availability" example="available">%2$s</xliff:g>\u000AVoice over WiFi: <xliff:g id="availability" example="available">%3$s</xliff:g>\u000AVideo Calling: <xliff:g id="availability" example="available">%4$s</xliff:g>\u000AUT Interface: <xliff:g id="availability" example="available">%5$s</xliff:g></string>
+    <string name="radio_info_ims_reg_status">IMS Registration: <xliff:g id="status" example="registered">%1$s</xliff:g>\u000AVoice over LTE: <xliff:g id="availability" example="available">%2$s</xliff:g>\u000AVoice over NR: <xliff:g id="availability" example="available">%3$s</xliff:g>\u000AVoice over Cross SIM: <xliff:g id="availability" example="available">%4$s</xliff:g>\u000AVoice over WiFi: <xliff:g id="availability" example="available">%5$s</xliff:g>\u000AVideo Calling: <xliff:g id="availability" example="available">%6$s</xliff:g>\u000AUT Interface: <xliff:g id="availability" example="available">%7$s</xliff:g></string>
 
     <!-- Phone Info screen. Status label.  Used for diagnostic info screens, precise translation isn't needed -->
     <string name="radioInfo_service_in">In Service</string>
@@ -2341,8 +2327,30 @@
     <!-- IMS Details  -->
     <string name="ims_registration_value">IMS Registration: </string>
     <string name="voice_over_lte_value">Voice Over LTE: </string>
+    <string name="voice_over_nr_value">Voice Over NR: </string>
+    <string name="voice_over_xsim_value">Voice Over Cross SIM: </string>
     <string name="voice_over_wifi_value">Voice Over Wi-Fi: </string>
     <string name="video_calling_value">Video Calling: </string>
     <string name="ut_interface_value">UT interface: </string>
+
+    <!-- Labels for Satellite Config Viewer (New Fields) -->
+    <string name="satellite_config_plmn_connect_handover_type_label"
+        translatable="false">plmn/ntnConnectType/handoverType: </string>
+    <string name="satellite_config_attach_supported_label"
+        translatable="false">Attach Supported: </string>
+    <string name="satellite_config_data_support_mode_label"
+        translatable="false">Data Support Mode: </string>
+    <string name="satellite_config_ntn_connect_type_label"
+        translatable="false">NTN Connect Type: </string>
+    <string name="satellite_config_emergency_messaging_supported_label"
+        translatable="false">Emergency Messaging Supported: </string>
+    <string name="satellite_config_entitlement_supported_label"
+        translatable="false">Entitlement Supported: </string>
+    <string name="satellite_config_entitlement_server_url_label"
+        translatable="false">Entitlement Server URL: </string>
+    <string name="satellite_config_connection_hysteresis_sec_label"
+        translatable="false">Connection Hysteresis (sec): </string>
+    <string name="satellite_config_fplmn_fallback_supported_label"
+        translatable="false">FPLMN Fallback Enabled: </string>
 
 </resources>

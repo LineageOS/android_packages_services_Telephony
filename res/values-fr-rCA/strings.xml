@@ -650,8 +650,8 @@
     <string name="phone_in_ecm_notification_title" msgid="6825016389926367946">"Mode de rappel d\'urgence"</string>
     <string name="phone_in_ecm_call_notification_text" msgid="653972232922670335">"Connexion des données désactivée"</string>
     <string name="phone_in_ecm_notification_complete_time" msgid="7341624337163082759">"Aucune connexion de données avant <xliff:g id="COMPLETETIME">%s</xliff:g>"</string>
-    <!-- format error in translation for alert_dialog_exit_ecm (7661603870224398025) -->
-    <!-- format error in translation for alert_dialog_not_avaialble_in_ecm (8717711120099503279) -->
+    <string name="alert_dialog_exit_ecm" msgid="688793320796782136">"Le mode de rappel d\'urgence sera actif sur le téléphone pendant <xliff:g id="TIME_REMAINING">%1$s</xliff:g>. Lorsque ce mode est activé, vous ne pouvez pas utiliser d\'applications nécessitant une connexion de données. Voulez-vous quitter ce mode maintenant?"</string>
+    <string name="alert_dialog_not_available_in_ecm" msgid="3329354632010047680">"L\'action sélectionnée ne peut pas être effectuée lorsque le mode de rappel d\'urgence est activé. Le téléphone sera dans ce mode pendant <xliff:g id="TIME_REMAINING">%1$s</xliff:g>. Voulez-vous quitter ce mode maintenant?"</string>
     <string name="alert_dialog_in_ecm_call" msgid="1207545603149771978">"L\'action sélectionnée n\'est pas disponible pendant un appel d\'urgence."</string>
     <string name="progress_dialog_exiting_ecm" msgid="9159080081676927217">"Sortie du mode de rappel d\'urgence…"</string>
     <string name="alert_dialog_yes" msgid="3532525979632841417">"Oui"</string>
@@ -659,7 +659,7 @@
     <string name="alert_dialog_dismiss" msgid="1336356286354517054">"Ignorer"</string>
     <string name="phone_in_ecm_call_notification_text_without_data_restriction_hint" msgid="3747860785153531225">"Le téléphone est en mode de rappel d\'urgence"</string>
     <string name="phone_in_ecm_notification_complete_time_without_data_restriction_hint" msgid="3690292264812050858">"Jusqu\'à <xliff:g id="COMPLETETIME">%s</xliff:g>"</string>
-    <!-- format error in translation for alert_dialog_exit_ecm_without_data_restriction_hint (7549850847524907932) -->
+    <string name="alert_dialog_exit_ecm_without_data_restriction_hint" msgid="2589478191423222223">"Le mode de rappel d\'urgence sera activé sur le téléphone pendant <xliff:g id="TIME_REMAINING">%1$s</xliff:g>.\nVoulez-vous quitter ce mode maintenant?"</string>
     <string name="voicemail_provider" msgid="4158806657253745294">"Service"</string>
     <string name="voicemail_settings" msgid="4451045613238972776">"Configuration"</string>
     <string name="voicemail_number_not_set" msgid="8831561283386938155">"&lt;Non défini&gt;"</string>
@@ -797,7 +797,7 @@
     <string name="call_barring_deactivate_all" msgid="7837931580047157328">"Tout désactiver"</string>
     <string name="call_barring_deactivate_all_description" msgid="4474119585042121604">"Désactiver tous les paramètres d\'interdiction d\'appel"</string>
     <string name="call_barring_deactivate_success" msgid="3545644320298275337">"Interdiction d\'appel désactivée"</string>
-    <string name="call_barring_change_pwd" msgid="1730691950940338387">"Modifiez le mot de passe"</string>
+    <string name="call_barring_change_pwd" msgid="1730691950940338387">"Modifier le mot de passe"</string>
     <string name="call_barring_change_pwd_description" msgid="1274245130382054227">"Modifiez le mot de passe d\'interdiction d\'appel"</string>
     <string name="call_barring_change_pwd_description_disabled" msgid="2911647051915343920">"Impossible de modifier le mot de passe d\'interdiction d\'appel"</string>
     <string name="call_barring_pwd_not_match" msgid="7638198747579019826">"Les mots de passe ne concordent pas"</string>
@@ -809,7 +809,7 @@
     <string name="messageCallBarring" msgid="5537730400652466912">"Entrez le mot de passe"</string>
     <string name="call_barring_settings" msgid="4616607285790258919">"Paramètres d\'interdiction d\'appel"</string>
     <string name="callFailed_NetworkBusy" msgid="5437103975842913681">"Le réseau est saturé. Veuillez rappeler plus tard."</string>
-    <string name="callFailed_NetworkCongested" msgid="6801283142342775380">"Le réseau est saturé. Communiquez avec votre fournisseur de services mobiles pour obtenir de l\'assistance."</string>
+    <string name="callFailed_NetworkCongested" msgid="6435774140964732036">"Le réseau est saturé. Veuillez rappeler plus tard."</string>
     <string name="supp_service_notification_call_deflected" msgid="4980942818105909813">"Appel redirigé."</string>
     <string name="supp_service_notification_call_forwarded" msgid="7102930311735433088">"Appel transféré."</string>
     <string name="supp_service_notification_call_waiting" msgid="4577403881609445324">"Appel en attente."</string>
@@ -876,6 +876,7 @@
     <string name="satellite_data_restricted_string" msgid="8729402021843670205">"Restreint"</string>
     <string name="satellite_data_constrained_string" msgid="4594481912792241881">"Limité"</string>
     <string name="satellite_data_unConstrained_string" msgid="3957333012703408141">"Illimité"</string>
+    <string name="satellite_data_purchaseMode_string" msgid="6679321502869610051">"Mode d\'achat"</string>
     <string name="esos_satellite_string" msgid="7274794226125968657">"Tester le mode eSOS par satellite réel (version de débogage uniquement)"</string>
     <string name="esos_satellite_label" msgid="4640776617354089322">"Tester le mode eSOS par satellite réel"</string>
     <string name="satellite_enable_non_emergency_mode_string" msgid="9005332650950637932">"Tester le mode non-eSOS par satellite réel (version de débogage uniquement)"</string>
@@ -891,7 +892,7 @@
     <string name="radio_info_ims_reg_status_not_registered" msgid="8045821447288876085">"Non enregistré"</string>
     <string name="radio_info_ims_feature_status_available" msgid="6493200914756969292">"Disponible"</string>
     <string name="radio_info_ims_feature_status_unavailable" msgid="8930391136839759778">"Indisponible"</string>
-    <string name="radio_info_ims_reg_status" msgid="25582845222446390">"Enregistrement IMS : <xliff:g id="STATUS">%1$s</xliff:g>\nVoix sur LTE : <xliff:g id="AVAILABILITY_0">%2$s</xliff:g>\nVoix sur Wi-Fi : <xliff:g id="AVAILABILITY_1">%3$s</xliff:g>\nAppels vidéo : <xliff:g id="AVAILABILITY_2">%4$s</xliff:g>\nInterface UT : <xliff:g id="AVAILABILITY_3">%5$s</xliff:g>"</string>
+    <string name="radio_info_ims_reg_status" msgid="6148299348990353595">"Enregistrement IMS : <xliff:g id="STATUS">%1$s</xliff:g>\nVoix sur LTE : <xliff:g id="AVAILABILITY_0">%2$s</xliff:g>\nVoix sur NR : <xliff:g id="AVAILABILITY_1">%3$s</xliff:g>\nVoix sur carte SIM croisée : <xliff:g id="AVAILABILITY_2">%4$s</xliff:g>\nVoix sur Wi-Fi : <xliff:g id="AVAILABILITY_3">%5$s</xliff:g>\nAppels vidéo : <xliff:g id="AVAILABILITY_4">%6$s</xliff:g>\nInterface UT : <xliff:g id="AVAILABILITY_5">%7$s</xliff:g>"</string>
     <string name="radioInfo_service_in" msgid="45753418231446400">"En service"</string>
     <string name="radioInfo_service_out" msgid="287972405416142312">"Hors service"</string>
     <string name="radioInfo_service_emergency" msgid="4763879891415016848">"Appels d\'urgence seulement"</string>
@@ -993,6 +994,8 @@
     <string name="nb_iot_config_viewer" msgid="1427724000750959794">"Lecteur de la configuration NB-IOT"</string>
     <string name="ims_registration_value" msgid="3195763957048314776">"Enregistrement IMS :"</string>
     <string name="voice_over_lte_value" msgid="1317318233598235658">"Voix sur LTE :"</string>
+    <string name="voice_over_nr_value" msgid="6079800359344928663">"Voix sur NR :"</string>
+    <string name="voice_over_xsim_value" msgid="7006166015206853203">"Voix sur carte SIM croisée :"</string>
     <string name="voice_over_wifi_value" msgid="4958925307364093356">"Voix sur Wi-Fi :"</string>
     <string name="video_calling_value" msgid="156519861684819255">"Appel vidéo :"</string>
     <string name="ut_interface_value" msgid="9038789989481463774">"Interface UT :"</string>

@@ -305,7 +305,7 @@
     <string name="data_usage_template" msgid="6287906680674061783">"<xliff:g id="ID_1">%1$s</xliff:g> داده تلفن همراه مصرف‌شده در <xliff:g id="ID_2">%2$s</xliff:g>"</string>
     <string name="advanced_options_title" msgid="9208195294513520934">"پیشرفته"</string>
     <string name="carrier_settings_euicc" msgid="1190237227261337749">"شرکت مخابراتی"</string>
-    <string name="keywords_carrier_settings_euicc" msgid="8540160967922063745">"‏شرکت مخابراتی، سیم‌کارت داخلی، سیم‌کارت، euicc، تغییر شرکت مخابراتی، افزودن شرکت مخابراتی"</string>
+    <string name="keywords_carrier_settings_euicc" msgid="8540160967922063745">"‏اپراتور تلفن همراه، سیم‌کارت داخلی، سیم‌کارت، euicc، تغییر اپراتور تلفن همراه، افزودن اپراتور تلفن همراه"</string>
     <string name="carrier_settings_euicc_summary" msgid="2027941166597330117">"<xliff:g id="CARRIER_NAME">%1$s</xliff:g> — <xliff:g id="PHONE_NUMBER">%2$s</xliff:g>"</string>
     <string name="mobile_data_settings_title" msgid="7228249980933944101">"داده تلفن همراه"</string>
     <string name="mobile_data_settings_summary" msgid="5012570152029118471">"دسترسی به داده‌ها با استفاده از شبکه تلفن همراه"</string>
@@ -493,7 +493,7 @@
     <string name="simContacts_title" msgid="2714029230160136647">"انتخاب مخاطبین برای وارد کردن"</string>
     <string name="simContacts_airplaneMode" msgid="4654884030631503808">"برای وارد کردن مخاطبین از سیم کارت، حالت هواپیما را خاموش کنید."</string>
     <string name="enable_pin" msgid="967674051730845376">"فعال کردن/غیر فعال کردن پین سیم"</string>
-    <string name="change_pin" msgid="3657869530942905790">"تغییر پین سیم"</string>
+    <string name="change_pin" msgid="3657869530942905790">"تغییردادن پین سیم‌کارت"</string>
     <string name="enter_pin_text" msgid="3182311451978663356">"پین سیم:"</string>
     <string name="oldPinLabel" msgid="8618515202411987721">"پین قدیمی"</string>
     <string name="newPinLabel" msgid="3585899083055354732">"پین جدید"</string>
@@ -557,7 +557,7 @@
     <string name="incall_error_call_failed" msgid="393508653582682539">"تماس ناموفق بود."</string>
     <string name="incall_error_cannot_add_call" msgid="5425764862628655443">"درحال حاضر برقراری تماس امکان‌پذیر نیست. می‌توانید با ارسال پیام ارتباط برقرار کنید."</string>
     <string name="incall_error_supp_service_unknown" msgid="8751177117194592623">"سرویس پشتیبانی نمی‌شود"</string>
-    <string name="incall_error_supp_service_switch" msgid="5272822448189448479">"نمی‌توانید بین تماس‌ها جابجا شوید."</string>
+    <string name="incall_error_supp_service_switch" msgid="5272822448189448479">"نمی‌توانید بین تماس‌ها جابه‌جا شوید."</string>
     <string name="incall_error_supp_service_resume" msgid="1276861499306817035">"ازسرگیری تماس ممکن نیست."</string>
     <string name="incall_error_supp_service_separate" msgid="8932660028965274353">"نمی‌توانید تماس را جدا کنید."</string>
     <string name="incall_error_supp_service_transfer" msgid="8211925891867334323">"نمی‌توانید انتقال دهید."</string>
@@ -650,8 +650,8 @@
     <string name="phone_in_ecm_notification_title" msgid="6825016389926367946">"حال پاسخ تماس اضطراری"</string>
     <string name="phone_in_ecm_call_notification_text" msgid="653972232922670335">"اتصال داده غیر فعال شد"</string>
     <string name="phone_in_ecm_notification_complete_time" msgid="7341624337163082759">"بدون اتصال داده تا <xliff:g id="COMPLETETIME">%s</xliff:g>"</string>
-    <!-- format error in translation for alert_dialog_exit_ecm (7661603870224398025) -->
-    <!-- format error in translation for alert_dialog_not_avaialble_in_ecm (8717711120099503279) -->
+    <string name="alert_dialog_exit_ecm" msgid="688793320796782136">"تلفن به‌مدت <xliff:g id="TIME_REMAINING">%1$s</xliff:g> در حالت «بازخوانی اضطراری» خواهد بود. در این حالت برنامه‌هایی که از اتصال داده استفاده می‌کنند قابل‌استفاده نیستند. می‌خواهید اکنون خارج شوید؟"</string>
+    <string name="alert_dialog_not_available_in_ecm" msgid="3329354632010047680">"عملکرد انتخاب‌شده در حالت «بازخوانی اضطراری» دردسترس نیست. تلفن به‌مدت <xliff:g id="TIME_REMAINING">%1$s</xliff:g> در این حالت است. می‌خواهید اکنون خارج شوید؟"</string>
     <string name="alert_dialog_in_ecm_call" msgid="1207545603149771978">"در حین یک تماس اضطراری، عملکرد انتخابی در دسترس نیست."</string>
     <string name="progress_dialog_exiting_ecm" msgid="9159080081676927217">"خروج از حالت پاسخ تماس اضطراری"</string>
     <string name="alert_dialog_yes" msgid="3532525979632841417">"بله"</string>
@@ -659,7 +659,7 @@
     <string name="alert_dialog_dismiss" msgid="1336356286354517054">"بستن"</string>
     <string name="phone_in_ecm_call_notification_text_without_data_restriction_hint" msgid="3747860785153531225">"تلفن در حالت «تماس اضطراری» است"</string>
     <string name="phone_in_ecm_notification_complete_time_without_data_restriction_hint" msgid="3690292264812050858">"تا<xliff:g id="COMPLETETIME">%s</xliff:g>"</string>
-    <!-- format error in translation for alert_dialog_exit_ecm_without_data_restriction_hint (7549850847524907932) -->
+    <string name="alert_dialog_exit_ecm_without_data_restriction_hint" msgid="2589478191423222223">"تلفن به‌مدت <xliff:g id="TIME_REMAINING">%1$s</xliff:g> در حالت «بازخوانی اضطراری» خواهد بود.\nمی‌خواهید اکنون خارج شوید؟"</string>
     <string name="voicemail_provider" msgid="4158806657253745294">"سرویس"</string>
     <string name="voicemail_settings" msgid="4451045613238972776">"تنظیم"</string>
     <string name="voicemail_number_not_set" msgid="8831561283386938155">"‏&lt;تنظیم نشده&gt;"</string>
@@ -809,7 +809,7 @@
     <string name="messageCallBarring" msgid="5537730400652466912">"گذرواژه را وارد کنید"</string>
     <string name="call_barring_settings" msgid="4616607285790258919">"تنظیمات محدودیت تماس"</string>
     <string name="callFailed_NetworkBusy" msgid="5437103975842913681">"شبکه مشغول است. لطفاً بعداً دوباره تماس بگیرید."</string>
-    <string name="callFailed_NetworkCongested" msgid="6801283142342775380">"شبکه شلوغ است. برای کمک، با اپراتور دستگاه همراه تماس بگیرید."</string>
+    <string name="callFailed_NetworkCongested" msgid="6435774140964732036">"شبکه شلوغ است. لطفاً بعداً دوباره تماس بگیرید."</string>
     <string name="supp_service_notification_call_deflected" msgid="4980942818105909813">"تماس برگردانده شد."</string>
     <string name="supp_service_notification_call_forwarded" msgid="7102930311735433088">"تماس هدایت شد."</string>
     <string name="supp_service_notification_call_waiting" msgid="4577403881609445324">"تماس درحال انتظار است."</string>
@@ -876,6 +876,7 @@
     <string name="satellite_data_restricted_string" msgid="8729402021843670205">"محدودشده"</string>
     <string name="satellite_data_constrained_string" msgid="4594481912792241881">"محدود"</string>
     <string name="satellite_data_unConstrained_string" msgid="3957333012703408141">"نامحدود"</string>
+    <string name="satellite_data_purchaseMode_string" msgid="6679321502869610051">"حالت خرید"</string>
     <string name="esos_satellite_string" msgid="7274794226125968657">"آزمایش کردن حالت واقعی درخواست کمک اضطراری ماهواره‌ای (فقط ساخت اشکال‌زدایی)"</string>
     <string name="esos_satellite_label" msgid="4640776617354089322">"آزمایش کردن حالت واقعی «درخواست کمک اضطراری ماهواره‌ای»"</string>
     <string name="satellite_enable_non_emergency_mode_string" msgid="9005332650950637932">"آزمایش کردن حالت واقعی درخواست کمک غیراضطراری ماهواره‌ای (فقط ساخت اشکال‌زدایی)"</string>
@@ -891,7 +892,7 @@
     <string name="radio_info_ims_reg_status_not_registered" msgid="8045821447288876085">"ثبت‌نشده"</string>
     <string name="radio_info_ims_feature_status_available" msgid="6493200914756969292">"دردسترس"</string>
     <string name="radio_info_ims_feature_status_unavailable" msgid="8930391136839759778">"دردسترس نیست"</string>
-    <string name="radio_info_ims_reg_status" msgid="25582845222446390">"‏ثبت IMS:‏ <xliff:g id="STATUS">%1$s</xliff:g>\nصدا ازطریق LTE‏: <xliff:g id="AVAILABILITY_0">%2$s</xliff:g>\nصدا ازطریق WiFi‏: <xliff:g id="AVAILABILITY_1">%3$s</xliff:g>\n‏تماس تصویری: <xliff:g id="AVAILABILITY_2">%4$s</xliff:g>\nواسط UT: <xliff:g id="AVAILABILITY_3">%5$s</xliff:g>"</string>
+    <string name="radio_info_ims_reg_status" msgid="6148299348990353595">"‏ثبت IMS: ‏ <xliff:g id="STATUS">%1$s</xliff:g>\nصدا ازطریق LTE‏: <xliff:g id="AVAILABILITY_0">%2$s</xliff:g>\nصدا ازطریق NR‏: <xliff:g id="AVAILABILITY_1">%3$s</xliff:g>\nصدا ازطریق سیم‌کارت دیگر: <xliff:g id="AVAILABILITY_2">%4$s</xliff:g>\nصدا ازطریق Wi-Fi‏: <xliff:g id="AVAILABILITY_3">%5$s</xliff:g>\nتماس تصویری: <xliff:g id="AVAILABILITY_4">%6$s</xliff:g>\nمیانای UT: <xliff:g id="AVAILABILITY_5">%7$s</xliff:g>"</string>
     <string name="radioInfo_service_in" msgid="45753418231446400">"سرویس دارد"</string>
     <string name="radioInfo_service_out" msgid="287972405416142312">"خارج از سرویس"</string>
     <string name="radioInfo_service_emergency" msgid="4763879891415016848">"فقط تماس‌های اضطراری"</string>
@@ -956,7 +957,7 @@
     <string name="radio_info_nr_frequency" msgid="1201156032796584128">"‏فرکانس NR:"</string>
     <string name="band_mode_title" msgid="7988822920724576842">"تنظیم حالت باند رادیو"</string>
     <string name="band_mode_loading" msgid="795923726636735967">"درحال بار کردن فهرست باند…"</string>
-    <string name="band_mode_set" msgid="6657819412803771421">"تنظیم"</string>
+    <string name="band_mode_set" msgid="6657819412803771421">"تعیین کردن"</string>
     <string name="band_mode_failed" msgid="1707488541847192924">"ناموفق"</string>
     <string name="band_mode_succeeded" msgid="2230018000534761063">"موفقیت‌آمیز"</string>
     <string name="phone_info_label" product="tablet" msgid="7477478709388477397">"اطلاعات رایانه لوحی"</string>
@@ -993,6 +994,8 @@
     <string name="nb_iot_config_viewer" msgid="1427724000750959794">"‏نظاره‌گر پیکربندی NB-IOT"</string>
     <string name="ims_registration_value" msgid="3195763957048314776">"‏ثبت IMS:"</string>
     <string name="voice_over_lte_value" msgid="1317318233598235658">"‏صدا ازطریق LTE:"</string>
+    <string name="voice_over_nr_value" msgid="6079800359344928663">"‏صدا ازطریق NR:"</string>
+    <string name="voice_over_xsim_value" msgid="7006166015206853203">"صدا ازطریق سیم‌کارت دیگر:"</string>
     <string name="voice_over_wifi_value" msgid="4958925307364093356">"‏صدا ازطریق Wi-Fi:"</string>
     <string name="video_calling_value" msgid="156519861684819255">"تماس تصویری:"</string>
     <string name="ut_interface_value" msgid="9038789989481463774">"‏میانای UT:"</string>
